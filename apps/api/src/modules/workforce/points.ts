@@ -15,7 +15,7 @@ import { loadPolicy } from './policy';
 import { taskPointFacts } from './task-point-facts';
 
 /** Points are for staff; partner crews and resellers are paid, not scored (PRD 3.12). */
-async function isStaff(db: DatabaseExecutor, userId: string): Promise<boolean> {
+export async function isStaff(db: DatabaseExecutor, userId: string): Promise<boolean> {
   const [row] = await db
     .select({ id: roles.id })
     .from(userRoles)
