@@ -6,12 +6,19 @@ import { useTranslations } from 'next-intl';
 import { isReturned } from './task-status';
 
 /** What the task is (from its template) and, when work came back, what to fix. */
-export function TaskCardNotes({ task }: { readonly task: ProjectTask }) {
+export function TaskCardNotes({
+  task,
+  description = true,
+}: {
+  readonly task: ProjectTask;
+  /** Off where the task's description already shows in full (the task panel). */
+  readonly description?: boolean;
+}) {
   const t = useTranslations('projects.task');
   const done = task.status === 'completed';
   return (
     <>
-      {task.description && !done && (
+      {description && task.description && !done && (
         <p className="line-clamp-2 type-body-sm text-ink-muted">{task.description}</p>
       )}
       {isReturned(task) && task.returned && (
