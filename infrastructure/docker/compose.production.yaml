@@ -1,6 +1,8 @@
 # Single-host production deployment (Oracle Cloud VM; see docs/DEPLOYMENT.md).
 # Secrets come from the env file; only Caddy publishes ports.
 #   docker compose -f infrastructure/docker/compose.production.yaml --env-file /opt/oneohm/.env up -d --build
+# CI/CD (.github/workflows/deploy.yml) sets ONEOHM_IMAGE_PREFIX and ONEOHM_TAG and pulls
+# prebuilt arm64 images from GHCR instead of building on the server.
 name: oneohm-prod
 
 x-logging: &logging
@@ -113,12 +115,14 @@ services:
 
   migrate:
     <<: *app
+    image: ${ONEOHM_IMAGE_PREFIX:-oneohm}-migrate:${ONEOHM_TAG:-local}
     build: { context: ../.., dockerfile: infrastructure/docker/Dockerfile, target: migrate }
     depends_on: { postgres: { condition: service_healthy } }
     restart: "no"
 
   api:
     <<: *app
+    image: ${ONEOHM_IMAGE_PREFIX:-oneohm}-api:${ONEOHM_TAG:-local}
     build: { context: ../.., dockerfile: infrastructure/docker/Dockerfile, target: api }
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -126,6 +130,7 @@ services:
 
   worker:
     <<: *app
+    image: ${ONEOHM_IMAGE_PREFIX:-oneohm}-worker:${ONEOHM_TAG:-local}
     build: { context: ../.., dockerfile: infrastructure/docker/Dockerfile, target: worker }
     stop_grace_period: 60s
     depends_on:
@@ -134,6 +139,7 @@ services:
 
   web:
     <<: *app
+    image: ${ONEOHM_IMAGE_PREFIX:-oneohm}-web:${ONEOHM_TAG:-local}
     build: { context: ../.., dockerfile: infrastructure/docker/Dockerfile, target: web }
     environment:
       NODE_ENV: production

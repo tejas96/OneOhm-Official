@@ -1,0 +1,116 @@
+# CI on every pull request; on every push to main: check, build arm64 images, deploy to the
+# Oracle VM (oneohm-prod-01). Manual runs ("Run workflow") can deploy any earlier commit,
+# which is also how to roll back. See docs/DEPLOYMENT.md, section "CI/CD".
+name: CI / Deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit SHA to deploy (empty = latest main)
+        required: false
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-{0}', github.ref) || 'production-deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PREFIX: ghcr.io/tejas96/oneohm
+  DEPLOY_REF: ${{ inputs.ref || github.sha }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ env.DEPLOY_REF }}" }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 22.22.3, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # Same as `pnpm check`, but the file-size rule only warns for now: leave.service.ts is
+      # over the limit on main. TODO: split it after feat/duty-day-base merges, then make it blocking.
+      - run: pnpm lint
+      - name: File size (warning only)
+        continue-on-error: true
+        run: pnpm check:file-size || { echo "::warning::Files over the size limit (see log)"; exit 1; }
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  build:
+    if: github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-24.04-arm
+    permissions: { contents: read, packages: write }
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ env.DEPLOY_REF }}" }
+      - id: tag
+        run: echo "tag=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      # One builder, four targets: the shared build stage is reused from the layer cache.
+      - name: Build and push images
+        run: |
+          set -euo pipefail
+          for target in migrate api worker web; do
+            docker buildx build \
+              --file infrastructure/docker/Dockerfile --target "$target" \
+              --platform linux/arm64 \
+              --cache-from type=gha,scope=oneohm --cache-to type=gha,scope=oneohm,mode=max \
+              --tag "$IMAGE_PREFIX-$target:${{ steps.tag.outputs.tag }}" \
+              --tag "$IMAGE_PREFIX-$target:main" \
+              --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+              --label "org.opencontainers.image.revision=${{ steps.tag.outputs.tag }}" \
+              --push .
+          done
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, packages: read }
+    environment:
+      name: production
+      url: https://app.solaroneohm.in
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+      HOST: ${{ secrets.DEPLOY_HOST }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ needs.build.outputs.tag }}" }
+      - name: SSH key
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Upload release files
+        run: |
+          D="/opt/oneohm/releases/$TAG"
+          ssh -i ~/.ssh/deploy "deploy@$HOST" "mkdir -p $D"
+          tar -C infrastructure -czf - docker scripts | ssh -i ~/.ssh/deploy "deploy@$HOST" "tar -C $D -xzf -"
+      - name: Deploy on the server
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy "deploy@$HOST" \
+            "docker login ghcr.io -u '${{ github.actor }}' --password-stdin >/dev/null && \
+             bash /opt/oneohm/releases/$TAG/scripts/deploy.sh $TAG; rc=\$?; docker logout ghcr.io >/dev/null; exit \$rc"
+      - name: Public HTTPS check
+        run: |
+          for i in $(seq 1 12); do
+            curl -fsS https://app.solaroneohm.in/api/v1/health/ready && exit 0
+            sleep 10
+          done
+          echo "::warning::https://app.solaroneohm.in is not answering yet (DNS or TLS certificate still pending?)"

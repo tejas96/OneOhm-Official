@@ -1,0 +1,12 @@
+[Unit]
+Description=OneOhm health report to OCI Monitoring
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+WorkingDirectory=/opt/oneohm
+ExecStart=/opt/oneohm/current/scripts/health-report.sh
+TimeoutStartSec=2min
