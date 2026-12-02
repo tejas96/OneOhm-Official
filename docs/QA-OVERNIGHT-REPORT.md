@@ -13,7 +13,7 @@ Tester: Claude. Live test on this Mac. Production was not touched.
 | Worker | own Temporal namespace `oneohm-qa`, task queue `oneohm-qa` |
 | WhatsApp | live, only +91 8087823247 gets messages. All other numbers are held by the worker |
 | Razorpay / RazorpayX | test keys (`rzp_test_…`) only |
-| Field app | Android emulator `Pixel_8_API_36` |
+| Field app | Run through Expo (`npx expo start --dev-client`, Metro on 8081, `EXPO_PUBLIC_API_URL=http://localhost:4210`) on the Android emulator `Pixel_8_API_36`. No real phone was used |
 | Not tested (owner asked) | Marketing module, Live map, customer mobile app |
 
 Legend: ✅ works · ❌ bug (fixed or open) · ⚠️ works with a gap · ⏭ skipped (reason given)
