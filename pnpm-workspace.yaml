@@ -18,3 +18,7 @@ catalog:
 onlyBuiltDependencies:
   - esbuild
   - sharp
+
+overrides:
+  # Security fix (GHSA advisories in multer < 2.5.0, pulled in by @nestjs/platform-express).
+  multer: 2.5.0
