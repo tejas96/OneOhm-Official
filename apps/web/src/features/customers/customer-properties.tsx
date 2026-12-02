@@ -90,7 +90,13 @@ function PropertyCard({
   const canChange = useCan('discom.manage', 'customers.manage');
   const [editing, setEditing] = useState(false);
   const [changing, setChanging] = useState(false);
-  const place = [property.city, property.district, property.pincode].filter(Boolean).join(', ');
+  // "Pune, Pune" when the city and district match: say it once.
+  const place = [property.city, property.district, property.pincode]
+    .map((part) => part?.trim() ?? '')
+    .filter(
+      (part, index, all) => part !== '' && part.toLowerCase() !== all[index - 1]?.toLowerCase(),
+    )
+    .join(', ');
   return (
     <Card className="flex h-full flex-col gap-5 rounded-[28px] p-5">
       <div className="flex items-start justify-between gap-3">
