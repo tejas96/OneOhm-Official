@@ -4,6 +4,7 @@ import { CircleAlert } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { createContext, type ReactNode, useContext, useEffect, useId, useRef } from 'react';
 import { cn } from '../lib/cn';
+import { submittedRecently, watchSubmits } from '../lib/recent-submit';
 
 interface FieldContextValue {
   readonly id: string;
@@ -45,13 +46,15 @@ export function Field({
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   const box = useRef<HTMLDivElement>(null);
   const hasError = Boolean(error);
+  useEffect(watchSubmits, []);
   // A save that fails on a long form (a sheet with many boxes) can leave the first wrong
   // box off screen, so the Save click looks like it did nothing: bring that box into view.
+  // Only right after Save: an error shown while typing must not move the page.
   useEffect(() => {
     const element = box.current;
-    if (!hasError || !element) return;
-    const scope = element.closest('form') ?? element.ownerDocument;
-    if (scope.querySelector('[data-field-error]') !== element) return;
+    const form = element?.closest('form') ?? null;
+    if (!hasError || !element || !submittedRecently(form)) return;
+    if (form?.querySelector('[data-field-error]') !== element) return;
     const { top, bottom } = element.getBoundingClientRect();
     if (top >= 80 && bottom <= window.innerHeight - 80) return; // Already in plain view.
     element.scrollIntoView?.({ block: 'center', behavior: 'smooth' });

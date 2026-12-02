@@ -1,5 +1,6 @@
 'use client';
 
+import { submittedRecently, watchSubmits } from '@oneohm/design-system/web';
 import { CircleAlert } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
@@ -9,11 +10,14 @@ import { useEffect, useRef } from 'react';
  */
 export function FormError({ message }: { readonly message: string | null }) {
   const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(watchSubmits, []);
   useEffect(() => {
     const element = ref.current;
-    if (!message || !element) return;
+    const form = element?.closest('form') ?? null;
+    // Only right after Save: a "cannot save yet" note shown while editing stays put.
+    if (!message || !element || !submittedRecently(form)) return;
     // A box with its own error is shown first (Field brings it into view).
-    if (element.closest('form')?.querySelector('[data-field-error]')) return;
+    if (form?.querySelector('[data-field-error]')) return;
     element.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   }, [message]);
   if (!message) return null;
