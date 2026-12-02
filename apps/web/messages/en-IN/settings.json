@@ -311,7 +311,7 @@
     "discoms": {
       "loading": "Loading DISCOMs",
       "title": "DISCOMs",
-      "intro": "Each DISCOM has its own task set and report formats. Expected days mark a project as late on the DISCOM desk. The dashboard alert for long DISCOM waits uses its own day limit in Settings → Dashboard.",
+      "intro": "Each DISCOM has its own task set and report formats. Expected days mark a project as late on the DISCOM desk. The dashboard alert for long DISCOM waits uses its own day limit in Settings → Late and due-soon.",
       "add": "Add DISCOM",
       "columns": {
         "discom": "DISCOM",
