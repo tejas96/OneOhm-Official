@@ -108,7 +108,7 @@ export function fieldLabel(path: string): string {
       .split('.')
       .filter((part) => !/^\d+$/.test(part))
       .pop() ?? path;
-  const bare = last.replace(/(Id|Ids|Paise|Wp|E164)$/, '') || last;
+  const bare = last.replace(/(Id|Ids|Paise|Wp|E164|Bp)$/, '') || last;
   const words = bare
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toLowerCase()

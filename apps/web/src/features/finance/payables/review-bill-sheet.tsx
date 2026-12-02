@@ -2,7 +2,7 @@
 
 import type { Payable } from '@oneohm/api-contracts';
 import { Button, Field, Sheet, useToast } from '@oneohm/design-system/web';
-import { billTds, billToPay, matchVendorInvoice } from '@oneohm/domain';
+import { billTds, billToPay, matchVendorInvoice, TDS_MAX_BP } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
@@ -140,7 +140,10 @@ export function ReviewBillSheet({
           <Field
             label={t('tds')}
             hint={gstPaise > 0 ? t('tdsHintGst') : t('tdsHint')}
-            error={form.fieldErrors.tdsBp}
+            // Over the limit says so now; the amounts below would quietly use 20%.
+            error={
+              form.fieldErrors.tdsBp ?? ((tdsBp ?? 0) > TDS_MAX_BP ? t('tdsTooHigh') : undefined)
+            }
           >
             <NumberInput unit="basisPoints" value={tdsBp} onValueChange={setTdsBp} />
           </Field>

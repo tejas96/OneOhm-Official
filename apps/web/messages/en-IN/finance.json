@@ -163,6 +163,7 @@
         "invoiceAmountHint": "With GST, as printed on their invoice.",
         "tds": "TDS to hold",
         "tdsHint": "Optional, in %. Held back and paid to the government, not to the payee.",
+        "tdsTooHigh": "At most 20%.",
         "tdsHintGst": "Optional, in %. Worked out on the amount before GST, and paid to the government.",
         "tdsHeld": "TDS held",
         "advanceUsed": "Advance used",
