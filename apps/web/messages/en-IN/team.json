@@ -441,7 +441,7 @@
         "loading": "Checking their work",
         "backup": "Who covers",
         "backupHint": "Approving hands everything above to them. Needed unless it is emergency leave.",
-        "backupHintNothing": "Nothing open is affected; they will know to stand in.",
+        "backupHintNothing": "Nothing open is affected. Pick someone only if they should stand in.",
         "noOne": "No one",
         "suggested": "{count, plural, =0 {Suggested · no open tasks} one {Suggested · # open task} other {Suggested · # open tasks}}",
         "openTasks": "{count, plural, =0 {No open tasks} one {# open task} other {# open tasks}}",
