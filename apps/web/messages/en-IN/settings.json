@@ -119,6 +119,9 @@
         "view_own": "See own leads",
         "manage": "Create and update leads"
       },
+      "marketing": {
+        "manage": "Run marketing campaigns and ad accounts"
+      },
       "customers": {
         "view": "See customers and properties",
         "manage": "Edit customers and properties"
