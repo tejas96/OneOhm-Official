@@ -11,7 +11,7 @@ import {
   unwrap,
   useTheme,
 } from '@oneohm/mobile-ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Sun } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { api, keys } from '@/api/api';
@@ -42,6 +42,7 @@ import { QuickActions } from './quick-actions';
 export function TodayScreen() {
   const theme = useTheme();
   const user = useCurrentUser();
+  const client = useQueryClient();
   const query = useQuery({ queryKey: keys.tasks, queryFn: () => unwrap(api.tasks.myTasks()) });
   const workday = useWorkday();
   const part = greetingPart(localHours(new Date(), BUSINESS_TIME_ZONE));
@@ -55,10 +56,9 @@ export function TodayScreen() {
   return (
     <Screen
       refreshing={query.isRefetching}
-      onRefresh={() => {
-        void query.refetch();
-        void workday.refetch();
-      }}
+      // Pull to refresh reloads everything on the screen: a service job, chat or
+      // announcement that came in since is there too, not only the tasks.
+      onRefresh={() => void client.invalidateQueries({ refetchType: 'active' })}
     >
       <View style={styles.header}>
         <View style={styles.dateRow}>
