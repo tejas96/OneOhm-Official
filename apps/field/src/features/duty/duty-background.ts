@@ -53,6 +53,8 @@ export async function startBackground(): Promise<void> {
     timeInterval: RECORD_EVERY_MS,
     distanceInterval: RECORD_EVERY_M,
     pausesUpdatesAutomatically: false,
+    // Android: never show Google's accuracy prompt; declining it brought it back in a loop.
+    mayShowUserSettingsDialog: false,
     showsBackgroundLocationIndicator: true,
     foregroundService: {
       notificationTitle: 'OneOhm: on duty',

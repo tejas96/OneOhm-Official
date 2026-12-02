@@ -52,7 +52,11 @@ async function quickPosition(): Promise<Fix | null> {
     });
     if (last) return asFix(last);
     const fresh = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+        // Android: never show Google's accuracy prompt; declining it brought it back in a loop.
+        mayShowUserSettingsDialog: false,
+      }),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), QUICK_FIX_MS)),
     ]);
     return fresh ? asFix(fresh) : null;

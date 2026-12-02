@@ -28,6 +28,8 @@ async function startWatch(userId: string): Promise<void> {
       accuracy: Location.Accuracy.Balanced,
       timeInterval: RECORD_EVERY_MS,
       distanceInterval: RECORD_EVERY_M,
+      // Android: never show Google's accuracy prompt; declining it brought it back in a loop.
+      mayShowUserSettingsDialog: false,
     },
     (location) => void recordLocations(userId, [location]),
   );
