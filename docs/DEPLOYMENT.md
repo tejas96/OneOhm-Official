@@ -155,6 +155,28 @@ The unit files are in `infrastructure/systemd/` (install with `sudo cp` + `syste
 - **Real restore**: download a dump with `OCI_CLI_AUTH=instance_principal oci os object get -bn oneohm-backups --name db/daily/<file> --file /tmp/x.dump`,
   stop `api` and `worker`, then `pg_restore --clean --if-exists -d oneohm` inside the postgres container.
 
+## 4d. Monitoring and alerts (live setup)
+
+Every 5 minutes `oneohm-health.timer` runs `/opt/oneohm/current/scripts/health-report.sh`, which
+posts to OCI Monitoring namespace `oneohm_health`: `site_up` (public HTTPS health check),
+`disk_used_pct`, `mem_used_pct`, `tls_days_left` and `services_down`.
+
+OCI alarms (compartment `oneohm-prod`) email topic **`oneohm-alerts`** (subscriber
+`app.oneohm@gmail.com`) and repeat every 4 hours while firing:
+
+| Alarm | Fires when |
+|---|---|
+| `oneohm-site-down` (critical) | `site_up` < 1 for 10 min |
+| `oneohm-server-silent` (critical) | no health report for 15 min (VM down) |
+| `oneohm-service-down` (critical) | any of the 7 containers not running for 10 min |
+| `oneohm-backup-missing` (critical) | nightly backup failed, or no success for 26 h |
+| `oneohm-disk-high` (warning) | disk > 80% for 15 min |
+| `oneohm-memory-high` (warning) | memory > 90% for 30 min |
+| `oneohm-tls-expiring` (warning) | certificate expires in < 14 days |
+
+Money: budget `oneohm-monthly-100` emails on the first ₹1 of real spend.
+The VM may only post metrics; it cannot change alarms (that was a one-time setup policy, deleted).
+
 ### Upgrade notes
 
 - **People lifecycle (November 2026):** migrations `0068_reseller_payout_details` (a new
