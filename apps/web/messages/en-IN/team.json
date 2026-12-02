@@ -43,7 +43,9 @@
         "partner": "I&C partners",
         "reseller": "Resellers"
       },
-      "phoneRequired": "Enter their mobile number."
+      "phoneRequired": "Enter their mobile number.",
+      "nameRequired": "Enter their name (at least 2 letters).",
+      "rolesRequired": "Choose at least one role."
     },
     "addDialog": {
       "title": "Add a person",
