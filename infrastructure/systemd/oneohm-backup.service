@@ -1,0 +1,11 @@
+[Unit]
+Description=OneOhm nightly off-server backup
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+ExecStart=/opt/oneohm/current/scripts/backup-nightly.sh
+TimeoutStartSec=2h

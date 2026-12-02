@@ -1,0 +1,10 @@
+[Unit]
+Description=Run OneOhm backup every night at 02:00 IST
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

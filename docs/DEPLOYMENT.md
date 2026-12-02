@@ -132,6 +132,51 @@ as `deploy`), `DEPLOY_KNOWN_HOSTS`.
   the VM: `cd /opt/oneohm/current && bash scripts/deploy.sh $(cat /opt/oneohm/current-tag)`).
 - **Logs**: `docker compose -f /opt/oneohm/current/docker/compose.production.yaml --env-file /opt/oneohm/.env logs -f api`
 
+## 4c. Backups (live setup)
+
+Every night at 02:00 IST the systemd timer `oneohm-backup.timer` runs
+`/opt/oneohm/current/scripts/backup-nightly.sh` as `deploy`:
+
+1. PostgreSQL dumps (`oneohm`, `temporal`, `temporal_visibility`) into `/opt/oneohm/backups`
+   (14 daily, 8 weekly; also taken before every deploy).
+2. Uploaded files mirrored from RustFS to plain files in `/opt/oneohm/backups/files`.
+3. Both copied to OCI Object Storage bucket **`oneohm-backups`** (compartment `oneohm-prod`):
+   `db/daily/`, `db/weekly/` (mirror the local rotation) and `files/` (never deleted).
+   The VM uses instance-principal auth: no keys are stored on it. Dynamic group
+   `oneohm-prod-server` + policy `oneohm-prod-server-backups` allow only this bucket and the
+   `oneohm_backup` metric.
+4. Posts metric `oneohm_backup/backup_success` (1 or 0). Alarm `oneohm-backup-missing` emails
+   topic `oneohm-alerts` when it is 0, or missing for 26 hours.
+
+The unit files are in `infrastructure/systemd/` (install with `sudo cp` + `systemctl enable --now oneohm-backup.timer`).
+
+- **Restore test** (touches nothing live): `sudo -u deploy bash /opt/oneohm/current/scripts/restore-test.sh`
+- **Run a backup now**: `sudo systemctl start oneohm-backup.service`; log: `journalctl -u oneohm-backup -n 80`
+- **Real restore**: download a dump with `OCI_CLI_AUTH=instance_principal oci os object get -bn oneohm-backups --name db/daily/<file> --file /tmp/x.dump`,
+  stop `api` and `worker`, then `pg_restore --clean --if-exists -d oneohm` inside the postgres container.
+
+## 4d. Monitoring and alerts (live setup)
+
+Every 5 minutes `oneohm-health.timer` runs `/opt/oneohm/current/scripts/health-report.sh`, which
+posts to OCI Monitoring namespace `oneohm_health`: `site_up` (public HTTPS health check),
+`disk_used_pct`, `mem_used_pct`, `tls_days_left` and `services_down`.
+
+OCI alarms (compartment `oneohm-prod`) email topic **`oneohm-alerts`** (subscriber
+`app.oneohm@gmail.com`) and repeat every 4 hours while firing:
+
+| Alarm | Fires when |
+|---|---|
+| `oneohm-site-down` (critical) | `site_up` < 1 for 10 min |
+| `oneohm-server-silent` (critical) | no health report for 15 min (VM down) |
+| `oneohm-service-down` (critical) | any of the 7 containers not running for 10 min |
+| `oneohm-backup-missing` (critical) | nightly backup failed, or no success for 26 h |
+| `oneohm-disk-high` (warning) | disk > 80% for 15 min |
+| `oneohm-memory-high` (warning) | memory > 90% for 30 min |
+| `oneohm-tls-expiring` (warning) | certificate expires in < 14 days |
+
+Money: budget `oneohm-monthly-100` emails on the first ₹1 of real spend.
+The VM may only post metrics; it cannot change alarms (that was a one-time setup policy, deleted).
+
 ### Upgrade notes
 
 - **People lifecycle (November 2026):** migrations `0068_reseller_payout_details` (a new
