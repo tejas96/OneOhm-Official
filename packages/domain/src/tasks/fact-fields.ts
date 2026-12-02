@@ -130,6 +130,8 @@ export function factProblem(key: string, value: string): string | null {
   if (typed === '') return null;
   if (input === 'number' && !/^\d+(\.\d+)?$/.test(typed))
     return `${label}: enter a number, like 12 or 12.5.`;
+  if (input === 'number' && label.endsWith('(%)') && Number(typed) > 100)
+    return `${label}: enter 100 or less.`;
   if (input === 'date' && !isRealDate(typed))
     return `${label}: enter a date as YYYY-MM-DD, like 2026-11-04.`;
   return null;
