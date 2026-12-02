@@ -55,11 +55,19 @@ export function withGstin(draft: Draft, gstin: string): Draft {
   return { ...draft, gstin, pan: wasFilled ? panFromGstin(gstin) : draft.pan };
 }
 
+/** Whole days as a number; anything else goes as typed so the API says "Enter a number."
+ * (Number("30-5") is NaN, which arrives as null and read "This is required.") */
+function termsOf(typed: string): number {
+  const days = typed.trim();
+  if (days === '') return 0;
+  return (/^\d+$/.test(days) ? Number(days) : days) as number;
+}
+
 export function vendorBody(draft: Draft): VendorInput {
   const { bankAccountName, bankIfsc, bankAccountNumber, bankAccountNumberConfirm, ...rest } = draft;
   return {
     ...rest,
-    paymentTermsDays: Number(draft.paymentTermsDays || 0),
+    paymentTermsDays: termsOf(draft.paymentTermsDays),
     ...bankBody({ bankAccountName, bankIfsc, bankAccountNumber, bankAccountNumberConfirm }),
   };
 }
