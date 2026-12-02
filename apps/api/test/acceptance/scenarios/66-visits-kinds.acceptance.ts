@@ -98,8 +98,9 @@ describe('Visits: DISCOM presence, service visits, Home', () => {
     );
     const id = request?.id ?? '';
     await openChat(customer.phone, customer.customerId);
+    const sunday = (one: string) => new Date(`${one}T00:00:00Z`).getUTCDay() === 0;
     const day = addDays(today(), 2);
-    const bookedOn = new Date(`${day}T00:00:00Z`).getUTCDay() === 0 ? addDays(day, 1) : day;
+    const bookedOn = sunday(day) ? addDays(day, 1) : day;
     const ticket = await admin.put<{ visitOn: string | null }>(
       `/service-requests/${id}/visit-day`,
       {
@@ -131,9 +132,22 @@ describe('Visits: DISCOM presence, service visits, Home', () => {
     // Clearing the day cancels the visit quietly.
     await admin.put(`/service-requests/${id}/visit-day`, { visitOn: null });
     expect((await visitsFor(customer.customerId))[0]?.status).toBe('cancelled');
+    // A Sunday (weekly off) is refused with the reason, not as a clash with another visit.
+    let off = addDays(bookedOn, 1);
+    while (!sunday(off)) off = addDays(off, 1);
+    const refused = await admin.raw<{ message: string }>(
+      'PUT',
+      `/service-requests/${id}/visit-day`,
+      { visitOn: off },
+    );
+    expect([refused.status, refused.body.message]).toEqual([
+      400,
+      'We do not visit on a day off or a holiday.',
+    ]);
     // Closed chat + the new template off: the older approved message still goes.
     await closeChat(customer.phone);
-    await admin.put(`/service-requests/${id}/visit-day`, { visitOn: addDays(bookedOn, 1) });
+    const next = sunday(addDays(bookedOn, 1)) ? addDays(bookedOn, 2) : addDays(bookedOn, 1);
+    await admin.put(`/service-requests/${id}/visit-day`, { visitOn: next });
     expect(await templatesFor(customer.phone, 'service_visit_booked')).toHaveLength(1);
   });
 });
