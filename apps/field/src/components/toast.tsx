@@ -1,3 +1,4 @@
+import { DARK_STATUS, LIGHT_STATUS } from '@oneohm/design-system/tokens';
 import {
   canShowIllustrations,
   Illustration,
@@ -7,7 +8,7 @@ import {
   useTheme,
 } from '@oneohm/mobile-ui';
 import * as Haptics from 'expo-haptics';
-import { CircleCheck } from 'lucide-react-native';
+import { CircleAlert, CircleCheck } from 'lucide-react-native';
 import { createContext, type ReactNode, use, useCallback, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +18,8 @@ export interface ToastOptions {
   readonly illustration?: IllustrationName;
   /** Makes the toast tappable (a path onward) and keeps it up a little longer. */
   readonly onPress?: () => void;
+  /** A refusal or failure: a warning mark and buzz in place of the green tick. */
+  readonly tone?: 'error';
 }
 
 type ShowToast = (message: string, options?: ToastOptions) => void;
@@ -30,6 +33,7 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
   const [message, setMessage] = useState<string | null>(null);
   const [illustration, setIllustration] = useState<IllustrationName | null>(null);
   const [onPress, setOnPress] = useState<(() => void) | null>(null);
+  const [failed, setFailed] = useState(false);
   const shown = useRef(new Animated.Value(0)).current;
   const reduced = useReducedMotion();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -39,8 +43,14 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
       setMessage(next);
       setIllustration(options?.illustration ?? null);
       setOnPress(options?.onPress ? () => options.onPress : null);
+      const error = options?.tone === 'error';
+      setFailed(error);
       if (Platform.OS !== 'web')
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        void Haptics.notificationAsync(
+          error
+            ? Haptics.NotificationFeedbackType.Warning
+            : Haptics.NotificationFeedbackType.Success,
+        );
       if (timer.current) clearTimeout(timer.current);
       // Reduced motion: the toast simply appears and disappears.
       if (reduced) shown.setValue(1);
@@ -89,18 +99,8 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
             onPress={onPress ?? undefined}
             style={[styles.toast, { backgroundColor: theme.colors.textPrimary }]}
           >
-            {illustration && canShowIllustrations() ? (
-              // The toast is inverted (dark on a light theme), so are its colours.
-              <Illustration
-                name={illustration}
-                size={28}
-                scheme={theme.scheme === 'dark' ? 'light' : 'dark'}
-                style={styles.art}
-              />
-            ) : (
-              <CircleCheck size={18} color={theme.colors.energy} />
-            )}
-            <Text variant="bodySm" color={theme.colors.canvas}>
+            <ToastMark illustration={illustration} failed={failed} />
+            <Text variant="bodySm" color={theme.colors.canvas} style={styles.message}>
               {message}
             </Text>
           </Pressable>
@@ -110,13 +110,38 @@ export function ToastProvider({ children }: { readonly children: ReactNode }) {
   );
 }
 
+/** The mark before the message: a small illustration, a warning for a failure, else a tick. */
+function ToastMark({
+  illustration,
+  failed,
+}: {
+  readonly illustration: IllustrationName | null;
+  readonly failed: boolean;
+}) {
+  const theme = useTheme();
+  // The toast is inverted (dark on a light theme), so are its colours.
+  const inverted = theme.scheme === 'dark' ? 'light' : 'dark';
+  if (illustration && canShowIllustrations())
+    return <Illustration name={illustration} size={28} scheme={inverted} style={styles.art} />;
+  if (failed)
+    return (
+      <CircleAlert
+        size={18}
+        color={(inverted === 'light' ? LIGHT_STATUS : DARK_STATUS).overdue.fg}
+      />
+    );
+  return <CircleCheck size={18} color={theme.colors.energy} />;
+}
+
 export function useToast(): ShowToast {
   return use(ToastContext);
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  wrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
   art: { marginVertical: -4, marginLeft: -6 },
+  // A long refusal wraps inside the pill instead of running past the screen edge.
+  message: { flexShrink: 1 },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',

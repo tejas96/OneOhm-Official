@@ -28,7 +28,9 @@ export function LocationSharingCard() {
         pending={consent.isPending}
         onPress={() => {
           if (consent.isPending) return;
-          consent.mutate(!sharing, { onError: (error) => toast(describeError(error)) });
+          consent.mutate(!sharing, {
+            onError: (error) => toast(describeError(error), { tone: 'error' }),
+          });
         }}
       />
     </Card>

@@ -36,7 +36,7 @@ export function OpenVisitNotice({
             { visitId: visit.id, tracking },
             {
               onSuccess: () => toast(SITE.checkedOut),
-              onError: (error) => toast(describeError(error)),
+              onError: (error) => toast(describeError(error), { tone: 'error' }),
             },
           );
         }}

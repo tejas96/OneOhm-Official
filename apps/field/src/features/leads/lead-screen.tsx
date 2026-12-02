@@ -122,7 +122,8 @@ function LeadDetailView({ lead }: { readonly lead: LeadDetail }) {
               ? openChat.mutate(lead.phone, {
                   onSuccess: (chat) =>
                     router.push({ pathname: '/chats/[id]', params: { id: chat.id } }),
-                  onError: (error) => toast(`${CHATS.openFailed}: ${describeError(error)}`),
+                  onError: (error) =>
+                    toast(`${CHATS.openFailed}: ${describeError(error)}`, { tone: 'error' }),
                 })
               : void Linking.openURL(`https://wa.me/${digits}`)
           }

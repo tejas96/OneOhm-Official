@@ -47,7 +47,7 @@ function SiteCard({ task, site }: { readonly task: ProjectTask; readonly site: T
       { tracking: site.tracking },
       {
         onSuccess: ({ missed }) => toast(missedNote(missed) ?? done),
-        onError: (error) => toast(describeError(error)),
+        onError: (error) => toast(describeError(error), { tone: 'error' }),
       },
     );
 

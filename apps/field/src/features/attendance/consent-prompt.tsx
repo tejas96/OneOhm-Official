@@ -24,7 +24,7 @@ export function ConsentPrompt({
     if (consent.isPending) return;
     setAnswer(given);
     consent.mutate(given, {
-      onError: (error) => toast(describeError(error)),
+      onError: (error) => toast(describeError(error), { tone: 'error' }),
       onSettled: () => setAnswer(null),
     });
   };

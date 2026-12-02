@@ -1,6 +1,6 @@
 import type { ProjectTask } from '@oneohm/api-contracts';
 import type { WaitingParty } from '@oneohm/domain';
-import { unwrap } from '@oneohm/mobile-ui';
+import { describeError, unwrap } from '@oneohm/mobile-ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, keys } from '@/api/api';
 import { type ToastOptions, useToast } from '@/components/toast';
@@ -26,10 +26,14 @@ export function useTaskActions(task: ProjectTask) {
     void client.invalidateQueries({ queryKey: keys.tasks });
     void client.invalidateQueries({ queryKey: activityKey(updated.id) });
   };
+  // The footer buttons sit far from the error box above the form; a toast shows it wherever
+  // the person has scrolled to.
+  const failed = (error: unknown) => toast(describeError(error), { tone: 'error' });
 
   const start = useMutation({
     mutationFn: () => unwrap(api.tasks.startTask({ params })),
     onSuccess: settle(TASK.done.started),
+    onError: failed,
   });
   const wait = useMutation({
     mutationFn: (input: { party: WaitingParty; note: string }) =>
@@ -45,7 +49,7 @@ export function useTaskActions(task: ProjectTask) {
     mutationFn: async (input: { facts: Record<string, string>; note: string }) => {
       // A roof pin kept on the phone for want of signal goes first (design 9).
       const refused = await resendPendingPin(task.id, client);
-      if (refused) toast(refused);
+      if (refused) toast(refused, { tone: 'error' });
       return unwrap(
         api.tasks.completeTask({
           params,
@@ -63,10 +67,12 @@ export function useTaskActions(task: ProjectTask) {
       updated.status === 'in_review'
         ? settle(TASK.done.review)(updated)
         : settle(TASK.done.completed, { illustration: 'success' })(updated),
+    onError: failed,
   });
   const approve = useMutation({
     mutationFn: () => unwrap(api.tasks.approveTask({ params })),
     onSuccess: settle(TASK.done.approved, { illustration: 'success' }),
+    onError: failed,
   });
   const reschedule = useMutation({
     mutationFn: (input: { dueDate: string; reason: string }) =>

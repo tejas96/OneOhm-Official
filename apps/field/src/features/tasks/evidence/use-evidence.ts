@@ -29,7 +29,7 @@ export function useEvidence(task: ProjectTask) {
       await client.invalidateQueries({ queryKey: keys.task(task.id) });
       await client.invalidateQueries({ queryKey: keys.tasks });
     },
-    onError: (error) => toast(TASK.evidence.removeFailed(describeError(error))),
+    onError: (error) => toast(TASK.evidence.removeFailed(describeError(error)), { tone: 'error' }),
   });
 
   const addPhotos = (photos: readonly PickedPhoto[]) =>

@@ -121,7 +121,7 @@ function LiveClaim({ claim }: { readonly claim: TravelClaim }) {
             if (cancel.isPending) return;
             cancel.mutate(claim.id, {
               onSuccess: () => toast(TRAVEL.cancelled),
-              onError: (error) => toast(describeError(error)),
+              onError: (error) => toast(describeError(error), { tone: 'error' }),
             });
           }}
         />

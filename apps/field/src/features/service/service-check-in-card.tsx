@@ -85,7 +85,7 @@ export function ServiceCheckInCard({ visit }: { readonly visit: ServiceVisit }) 
   const run = (action: typeof checkIn, done: string) =>
     action.mutate(visit.tracking, {
       onSuccess: ({ missed }) => toast(missedNote(missed) ?? done),
-      onError: (error) => toast(describeError(error)),
+      onError: (error) => toast(describeError(error), { tone: 'error' }),
     });
   if (!visit.canWork && visit.visits.length === 0) return null;
 

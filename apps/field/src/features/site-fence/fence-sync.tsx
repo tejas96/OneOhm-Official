@@ -130,7 +130,7 @@ function FenceReasons() {
       } catch (error) {
         // Already answered (the person tapped twice): nothing more to do.
         if ((error as { code?: unknown } | null)?.code === 'reason_given') return;
-        toast(describeError(error));
+        toast(describeError(error), { tone: 'error' });
         // The job screen is where the person can try again.
         router.push(jobHref(answered.data) as Href);
       }

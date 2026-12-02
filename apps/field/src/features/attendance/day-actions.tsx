@@ -41,7 +41,7 @@ export function DayActions({
           : locationNotice(answered?.locationResult, missed);
         if (notice) toast(notice);
       },
-      onError: (error) => toast(describeError(error)),
+      onError: (error) => toast(describeError(error), { tone: 'error' }),
     });
   const run = () =>
     state.kind === 'out'
@@ -125,7 +125,7 @@ function DoneActions({
           onPress={() =>
             resume.mutate(undefined, {
               onSuccess: () => toast(ATTENDANCE.resumed),
-              onError: (error) => toast(describeError(error)),
+              onError: (error) => toast(describeError(error), { tone: 'error' }),
             })
           }
           fullWidth

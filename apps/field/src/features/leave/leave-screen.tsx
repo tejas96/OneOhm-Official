@@ -144,7 +144,7 @@ function RequestCard({ request }: { readonly request: LeaveRequestRecord }) {
       await client.invalidateQueries({ queryKey: keys.covering });
       toast(LEAVE.cancelled);
     },
-    onError: (error) => toast(describeError(error)),
+    onError: (error) => toast(describeError(error), { tone: 'error' }),
   });
   const askToCancel = () => {
     if (cancel.isPending) return;
