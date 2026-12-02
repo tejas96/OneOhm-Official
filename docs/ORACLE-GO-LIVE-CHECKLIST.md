@@ -33,6 +33,7 @@ Tick each item when done. Items marked **switch day** wait for the Fly → Oracl
 ## Other
 - [ ] Push notifications: `EXPO_ACCESS_TOKEN`, `PUSH_DELIVERY=live` once apps are built with EAS.
 - [ ] Marketing (optional): Meta / Google Ads app keys.
+- [ ] Performance: pages are heavy (sign-in HTML 411 KB raw / 116 KB compressed, ~21 full renders/s on 2 OCPU). Fine for 46 staff; worth trimming for field staff on weak mobile data.
 - [ ] Code: split `apps/api/src/modules/workforce/leave.service.ts` (< 250 lines) after `feat/duty-day-base` merges; make the file-size step blocking in `.github/workflows/deploy.yml`.
 
 ## Switch day
