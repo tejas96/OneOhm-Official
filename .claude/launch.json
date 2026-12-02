@@ -32,21 +32,13 @@
     {
       "name": "web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@oneohm/web",
-        "dev"
-      ],
+      "runtimeArgs": ["--filter", "@oneohm/web", "dev"],
       "port": 3200
     },
     {
       "name": "field-web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@oneohm/field",
-        "web"
-      ],
+      "runtimeArgs": ["--filter", "@oneohm/field", "web"],
       "port": 8081
     }
   ]
