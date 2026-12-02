@@ -40,6 +40,8 @@ export interface SurveyRow {
     startedAt: string | null;
     sentAt: string | null;
     creditId: string | null;
+    /** When the worker gave up a survey the customer never sent. */
+    abandonedAt?: string;
   };
 }
 
