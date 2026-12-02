@@ -35,11 +35,16 @@ healthy() { # healthy <release dir> <tag>
   return 1
 }
 
-PREV_DIR="$(readlink -f "$ROOT/current" 2>/dev/null || true)"
-PREV_TAG="$(cat "$ROOT/current-tag" 2>/dev/null || true)"
+# readlink -f prints a path even when the link is missing, so test the link first.
+PREV_DIR=""; PREV_TAG=""
+if [ -L "$ROOT/current" ] && [ -s "$ROOT/current-tag" ]; then
+  PREV_DIR="$(readlink -f "$ROOT/current")"
+  PREV_TAG="$(cat "$ROOT/current-tag")"
+fi
 echo "==> Deploying $TAG (previous: ${PREV_TAG:-none})"
 
-if [ -n "$PREV_DIR" ] && [ "$(compose "$RELEASE" "$TAG" ps --status running -q postgres | wc -l)" -ge 1 ]; then
+# Back up whenever the database is already running (also before the first recorded release).
+if [ "$(compose "$RELEASE" "$TAG" ps --status running -q postgres | wc -l)" -ge 1 ]; then
   echo "==> Backing up the database"
   (cd "$RELEASE/.." && COMPOSE_FILE="$RELEASE/docker/compose.production.yaml" \
     BACKUP_DIR="$ROOT/backups" bash "$RELEASE/scripts/backup-postgres.sh")
