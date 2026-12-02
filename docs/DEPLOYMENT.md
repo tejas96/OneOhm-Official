@@ -100,6 +100,38 @@ cd /opt/oneohm/app && git pull
 docker compose -f infrastructure/docker/compose.production.yaml --env-file /opt/oneohm/.env up -d --build
 ```
 
+## 4b. CI/CD: automatic deploys (live setup)
+
+Production runs on `oneohm-prod-01` (Oracle, Mumbai, `130.210.29.172`) at
+`https://app.solaroneohm.in`. Every push to `main` deploys by itself through
+`.github/workflows/deploy.yml`:
+
+1. **check**: `pnpm check` (lint, file size, typecheck, tests). Also runs on every pull request.
+2. **build**: native arm64 runner builds `migrate`, `api`, `worker` and `web`, and pushes them to
+   GHCR as `ghcr.io/tejas96/oneohm-<target>:<commit sha>`. The VM never builds.
+3. **deploy** (GitHub environment `production`): copies `infrastructure/docker` and
+   `infrastructure/scripts` to `/opt/oneohm/releases/<sha>` and runs
+   `infrastructure/scripts/deploy.sh`, which backs up PostgreSQL, pulls the images, starts them
+   (migrations first), checks health and **rolls back to the previous release on failure**.
+
+Server layout (user `deploy`, member of `docker`):
+
+| Path | What |
+|---|---|
+| `/opt/oneohm/.env` | All secrets (chmod 600). Edit here, then re-run the last deploy. |
+| `/opt/oneohm/releases/<sha>` | Last five releases. `current` links to the live one; `current-tag` holds its sha. |
+| `/opt/oneohm/backups` | Database dumps taken before each deploy. |
+| `/opt/oneohm/deploys.log` | One line per successful deploy. |
+
+GitHub `production` environment secrets: `DEPLOY_HOST`, `DEPLOY_SSH_KEY` (key that only logs in
+as `deploy`), `DEPLOY_KNOWN_HOSTS`.
+
+- **Roll back**: Actions → CI / Deploy → Run workflow → enter an older commit sha. Database
+  migrations are not undone; restore from `/opt/oneohm/backups` if data must go back.
+- **Change a setting**: edit `/opt/oneohm/.env`, then Run workflow with the current sha (or on
+  the VM: `cd /opt/oneohm/current && bash scripts/deploy.sh $(cat /opt/oneohm/current-tag)`).
+- **Logs**: `docker compose -f /opt/oneohm/current/docker/compose.production.yaml --env-file /opt/oneohm/.env logs -f api`
+
 ### Upgrade notes
 
 - **People lifecycle (November 2026):** migrations `0068_reseller_payout_details` (a new
