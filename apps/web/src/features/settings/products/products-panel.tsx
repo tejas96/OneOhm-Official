@@ -115,7 +115,14 @@ export function ProductsPanel() {
       key: 'margin',
       header: t('columns.margin'),
       align: 'end',
-      cell: (product) => <span className="font-mono text-ink-muted">{margin(product)}</span>,
+      // A product sold below its cost loses money on every quotation: show it in red.
+      cell: (product) => (
+        <span
+          className={`font-mono ${product.costPaise > product.pricePaise && product.pricePaise > 0 ? 'text-overdue' : 'text-ink-muted'}`}
+        >
+          {margin(product)}
+        </span>
+      ),
     },
     {
       key: 'status',
