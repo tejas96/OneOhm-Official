@@ -1402,6 +1402,7 @@
         "maintenance_visits": "AMC visits opened",
         "cash_reminders": "Cash held too long",
         "travel_auto_approve": "Travel claims approved",
+        "attendance_autoclose": "Forgotten check-outs closed",
         "location_cleanup": "Old locations cleared",
         "service_sla": "Service time alerts",
         "duty_alerts": "Field duty alerts",
