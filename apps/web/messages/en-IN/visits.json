@@ -41,6 +41,10 @@
     "cancel": "Cancel visit",
     "taskDiffers": "Task starts {task}, visit is {visit}",
     "bookAgain": "Book again and tell the customer",
+    "bookQuiet": "Book",
+    "moveQuiet": "Move",
+    "bookAgainQuiet": "Book again",
+    "bookedMessageOff": "The \"Visit booked\" WhatsApp message is off in Settings → WhatsApp messages, so the customer is not told on WhatsApp. Tell them yourself.",
     "page": {
       "overline": "Delivery",
       "title": "Visits",

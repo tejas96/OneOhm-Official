@@ -64,6 +64,8 @@ function VisitBody({
   const visit = data.visits.find((one) => OPEN.has(one.status)) ?? data.visits[0];
   const can = visitActions(visit);
   const open = visit && can.open ? visit : undefined;
+  // No message goes when the step never messages, or the "Visit booked" message is off.
+  const quietBooking = !data.customerMessages || Boolean(data.bookedMessageOff);
   const mutations = useVisitMutations(scope);
   const ask = useSendAction(scope);
   const [day, setDay] = useState(open?.day ?? data.freeDays[0] ?? '');
@@ -95,9 +97,7 @@ function VisitBody({
       {open?.status === 'proposed' && (
         <p className="type-body-sm text-ink-muted">{t('proposedHint')}</p>
       )}
-      {!compact && !data.customerMessages && (
-        <p className="type-body-sm text-ink-muted">{t('noMessages')}</p>
-      )}
+      {!compact && <MessageHint data={data} />}
       {!compact && (
         <div className="flex flex-wrap items-end gap-3">
           <Field label={t('day')} className="sm:max-w-44">
@@ -144,7 +144,7 @@ function VisitBody({
               )
             }
           >
-            {t(setLabel(data.presence, visit?.status))}
+            {t(setLabel(data.presence, visit?.status, quietBooking))}
           </Button>
         </div>
       )}
@@ -198,10 +198,22 @@ function VisitBody({
   );
 }
 
-const setLabel = (presence: boolean, status: Visit['status'] | undefined) => {
+/** Why the customer is not told: the step never messages, or the message is switched off. */
+function MessageHint({ data }: { readonly data: VisitsOf }) {
+  const t = useTranslations('visits');
+  if (!data.customerMessages)
+    return <p className="type-body-sm text-ink-muted">{t('noMessages')}</p>;
+  if (data.bookedMessageOff)
+    return <p className="type-body-sm text-at-risk">{t('bookedMessageOff')}</p>;
+  return null;
+}
+
+/** "… and tell the customer" only when a message really goes. */
+const setLabel = (presence: boolean, status: Visit['status'] | undefined, quiet: boolean) => {
   if (presence) return 'tellDate';
-  if (status === 'missed') return 'bookAgain';
-  return status === 'proposed' || status === 'confirmed' ? 'move' : 'book';
+  if (status === 'missed') return quiet ? 'bookAgainQuiet' : 'bookAgain';
+  if (status === 'proposed' || status === 'confirmed') return quiet ? 'moveQuiet' : 'move';
+  return quiet ? 'bookQuiet' : 'book';
 };
 
 /** The free days plus the visit's own day, which may no longer be free. */
