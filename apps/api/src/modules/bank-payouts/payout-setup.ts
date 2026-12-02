@@ -61,8 +61,8 @@ export async function payoutSetupFor(
   db: Database,
   env: SetupEnv,
   gateway: PayoutGateway,
-  /** Unused: the check time is read from the saved runs. Kept so the caller still compiles. */
-  _ownLastRunAt: Date | null = null,
+  /** This server's last good check: a quiet check (nothing on its way) saves no run record. */
+  ownLastRunAt: Date | null = null,
   now = new Date(),
 ): Promise<PayoutSetup> {
   const [hook] = await db
@@ -90,7 +90,7 @@ export async function payoutSetupFor(
     mode: gateway.mode,
     ...setupFlags(env),
     lastWebhookAt: iso(hook?.at),
-    lastCheckAt: iso(later(run.lastRunAt, looked?.at)),
+    lastCheckAt: iso(later(run.lastRunAt, looked?.at, ownLastRunAt)),
     lastCheckError: run.lastError,
     openPayouts: open.length,
     stuckPayouts: open.filter((row) => payoutStuck(row.mode, row.createdAt, now)).length,

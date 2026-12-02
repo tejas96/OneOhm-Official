@@ -37,7 +37,8 @@ export class PayoutSyncService implements OnApplicationBootstrap, OnModuleDestro
    * Kept only so older callers still compile. The failed-run count and the last check time
    * are read from the saved run records (see `syncRunState`), never from memory.
    */
-  readonly lastRunAt: Date | null = null;
+  /** The last check that worked. A quiet check (nothing on its way) saves no run record. */
+  lastRunAt: Date | null = null;
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
@@ -86,6 +87,7 @@ export class PayoutSyncService implements OnApplicationBootstrap, OnModuleDestro
       firstError ??= error;
     }
     if (firstError === undefined) {
+      this.lastRunAt = new Date();
       if (updated) this.logger.log(`Updated ${updated} payouts.`);
       await noteBackgroundRun(this.db, 'payout_sync', { count: updated });
     } else {
