@@ -24,6 +24,7 @@ import { COMMON } from '@/copy/common';
 import { LEAD, LEAD_SITE, LEADS } from '@/copy/sales';
 import { useOpenChat } from '@/features/chats/use-chats';
 import { shortDate, shortMoment } from '@/lib/dates';
+import { formatPhone } from '@/lib/phone';
 import { useCan, useCurrentUser } from '@/session/session-provider';
 import { whenLabel } from './follow-up-dates';
 import { FollowUpSheet } from './follow-up-sheet';
@@ -86,7 +87,7 @@ function LeadDetailView({ lead }: { readonly lead: LeadDetail }) {
     <Screen
       footer={<Button label={LEAD.log} size="lg" fullWidth onPress={() => setLogging(true)} />}
     >
-      <ScreenHeader overline={lead.phone} title={lead.name} />
+      <ScreenHeader overline={formatPhone(lead.phone)} title={lead.name} />
       <View style={styles.row}>
         <StatusPill tone={lead.overdue ? 'overdue' : 'neutral'} label={LEADS.stage[lead.stage]} />
         {lead.revisitDue ? <StatusPill tone="atRisk" label={LEAD.revisitDue} /> : null}

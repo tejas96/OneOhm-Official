@@ -16,6 +16,7 @@ import { api, keys } from '@/api/api';
 import { SectionTitle } from '@/components/screen-header';
 import { COMMON } from '@/copy/common';
 import { QUOTE } from '@/copy/quote';
+import { formatPhone } from '@/lib/phone';
 import { useCan } from '@/session/session-provider';
 import type { QuoteSite } from './quote-options';
 import { newSite, siteFromLead, siteFromProperty } from './use-quote-site';
@@ -111,7 +112,7 @@ export function SiteSheet({
               >
                 <Text variant="titleMd">{item.name}</Text>
                 <Text variant="bodySm" tone="secondary">
-                  {item.phone}
+                  {formatPhone(item.phone)}
                 </Text>
               </Card>
               {customerId === item.id
