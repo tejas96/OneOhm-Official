@@ -1,5 +1,5 @@
 import type { MyWorkday } from '@oneohm/api-contracts';
-import { Button, PressableScale, Sheet, StatusPill, Text } from '@oneohm/mobile-ui';
+import { Button, PressableScale, Sheet, StatusPill } from '@oneohm/mobile-ui';
 import { useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { DUTY } from '@/copy/duty';
@@ -27,7 +27,9 @@ export function DutySection({ workday }: { readonly workday: MyWorkday }) {
   const recording = useRecordingWanted(workday);
   const status = useSyncExternalStore(dutyStatus.subscribe, dutyStatus.get);
   const waiting = useSyncExternalStore(dutyQueue.subscribe, () => dutyQueue.waiting(user.id));
-  if (Platform.OS === 'web' || !recording) return null;
+  // Outside work hours nothing is recorded; the location pill above already says so, and a
+  // "Route on" line here would contradict it.
+  if (Platform.OS === 'web' || !recording || workday.tracking === 'outside_hours') return null;
   const line = routeLineOf({ recording, mode: status.mode, waiting, stalled: status.stalled });
   const open = () => dutyStatus.set({ explain: true });
   const close = () => dutyStatus.set({ explain: false });
@@ -67,9 +69,8 @@ export function DutySection({ workday }: { readonly workday: MyWorkday }) {
           </View>
         }
       >
-        <Text variant="bodySm" tone="secondary">
-          {DUTY.sheetBody}
-        </Text>
+        {/* The body is the sheet's description; showing it again here printed it twice. */}
+        {null}
       </Sheet>
     </View>
   );
