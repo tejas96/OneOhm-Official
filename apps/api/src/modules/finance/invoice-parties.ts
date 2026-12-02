@@ -28,8 +28,14 @@ export interface InvoiceParties {
   readonly subsidyPaise: number;
 }
 
+/** Address parts joined with commas; a repeat ("Pune, Pune" when city and district match) is left out. */
 const joined = (...parts: (string | null | undefined)[]) =>
-  parts.filter((part) => part && part.trim() !== '').join(', ');
+  parts
+    .map((part) => part?.trim() ?? '')
+    .filter(
+      (part, index, all) => part !== '' && part.toLowerCase() !== all[index - 1]?.toLowerCase(),
+    )
+    .join(', ');
 
 export function partiesOf(source: InvoiceSource): InvoiceParties {
   const { company, customer, property, quotation, supplier } = source;

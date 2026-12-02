@@ -78,7 +78,13 @@ export class ProjectReadService {
     return {
       ...summary,
       customer: { id: customer.id, name: customer.name, phone: customer.phoneE164 },
-      address: `${property.addressLine}, ${property.city}, ${property.district}`,
+      // "Pune, Pune" when the city and district match: say it once.
+      address: [property.addressLine, property.city, property.district]
+        .map((part) => part?.trim() ?? '')
+        .filter(
+          (part, index, all) => part !== '' && part.toLowerCase() !== all[index - 1]?.toLowerCase(),
+        )
+        .join(', '),
       manager:
         project.managerUserId && managerName
           ? { id: project.managerUserId, fullName: managerName }
