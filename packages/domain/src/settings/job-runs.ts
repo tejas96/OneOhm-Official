@@ -97,14 +97,22 @@ export const DAILY_JOBS: readonly JobName[] = [
 ];
 const MISSING_AFTER_MS = 26 * 3_600_000;
 
-/** Daily jobs whose latest run is more than 26 hours old, or that have no run at all. */
+/**
+ * Daily jobs whose latest run is more than 26 hours old, or that have no run at all. On a
+ * new install (`installedAt` less than 26 hours ago) a job with no run has simply not
+ * reached its time yet, so it is not reported.
+ */
 export function missingDailyJobs(
   lastRun: ReadonlyMap<string, Date>,
   now = new Date(),
+  installedAt: Date | null = null,
 ): readonly JobName[] {
+  const newInstall =
+    installedAt !== null && now.getTime() - installedAt.getTime() <= MISSING_AFTER_MS;
   return DAILY_JOBS.filter((name) => {
     const at = lastRun.get(name);
-    return !at || now.getTime() - at.getTime() > MISSING_AFTER_MS;
+    if (!at) return !newInstall;
+    return now.getTime() - at.getTime() > MISSING_AFTER_MS;
   });
 }
 
