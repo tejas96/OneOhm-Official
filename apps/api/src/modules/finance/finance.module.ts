@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CustomerPortalModule } from '../customer-portal/customer-portal.module';
+import { DocumentsModule } from '../documents/documents.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { ReportsModule } from '../reports/reports.module';
 import { BillingController } from './billing.controller';
@@ -27,7 +28,7 @@ import { ReceivablesService } from './receivables.service';
  * and the double-entry ledger (PRD 3.11).
  */
 @Module({
-  imports: [ProjectsModule, ReportsModule, CustomerPortalModule],
+  imports: [ProjectsModule, ReportsModule, CustomerPortalModule, DocumentsModule],
   controllers: [
     FinanceController,
     BillingController,

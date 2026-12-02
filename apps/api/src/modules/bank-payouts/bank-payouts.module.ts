@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
+import { DocumentsModule } from '../documents/documents.module';
 import { ReportsModule } from '../reports/reports.module';
 import { BankHoldService } from './bank-hold.service';
 import { BankPayoutsController } from './bank-payouts.controller';
@@ -15,7 +16,7 @@ import { PayoutSyncService } from './payout-sync.service';
 
 /** Bank transfers of approved bills through RazorpayX (PRD 3.11). */
 @Module({
-  imports: [ReportsModule],
+  imports: [ReportsModule, DocumentsModule],
   controllers: [BankPayoutsController],
   providers: [
     BankPayoutsService,

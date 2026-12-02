@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DocumentsModule } from '../documents/documents.module';
 import { ReportsModule } from '../reports/reports.module';
 import { ContractorCrewService } from './contractor-crew.service';
 import { ContractorsController } from './contractors.controller';
@@ -10,7 +11,7 @@ import { WorkOrdersService } from './work-orders.service';
 
 /** Contractors, crews, rate cards and work orders (PRD 3.13). */
 @Module({
-  imports: [ReportsModule],
+  imports: [ReportsModule, DocumentsModule],
   controllers: [ContractorsController],
   providers: [
     ContractorsService,

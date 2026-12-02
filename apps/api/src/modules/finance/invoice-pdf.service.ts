@@ -3,6 +3,7 @@ import { customerInvoiceLines, customerInvoices, projects } from '@oneohm/databa
 import { asc, eq } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { CompanyAssetsService } from '../documents/company-assets.service';
 import { pdfFileName } from '../reports/pdf-file-name';
 import { PdfRendererService } from '../reports/pdf-renderer.service';
 import { assetText, brandFontCss, logoDataUri, stampDataUri } from '../reports/report-assets';
@@ -22,6 +23,7 @@ export class InvoicePdfService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly renderer: PdfRendererService,
+    private readonly assets: CompanyAssetsService,
   ) {}
 
   async render(invoiceId: string): Promise<PdfFile> {
@@ -51,9 +53,11 @@ export class InvoicePdfService {
       replaces: await numberOf(invoice.replacesInvoiceId, 'id'),
       replacedBy: await numberOf(invoice.id, 'replacesInvoiceId'),
     };
+    // The logo, signature and stamp uploaded in Settings → Company, as on the quotation.
+    const images = await this.assets.dataUris();
     const view = invoiceView(invoice, lines, row.code, links, {
-      logo: logoDataUri(),
-      stamp: stampDataUri(),
+      logo: images.logo ?? logoDataUri(),
+      stamp: images.signature ?? images.stamp ?? stampDataUri(),
     });
     compiled ??= engine.compile(assetText('invoice', 'invoice.hbs'));
     const css = [
