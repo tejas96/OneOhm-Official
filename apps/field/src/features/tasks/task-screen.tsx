@@ -97,7 +97,26 @@ function TaskDetail({ task }: { readonly task: ProjectTask }) {
   };
   // The waiting sheet shows its own error, in front of the screen.
   const failure = actions.complete.error ?? actions.start.error ?? actions.approve.error;
-  const errors = fieldErrorsOf(actions.complete.error);
+  // A box changed since the last refusal stops showing that refusal's error.
+  const [changed, setChanged] = useState<{ after: unknown; keys: ReadonlySet<string> }>({
+    after: null,
+    keys: new Set(),
+  });
+  const changedKeys = changed.after === actions.complete.error ? changed.keys : new Set<string>();
+  const errors = Object.fromEntries(
+    Object.entries(fieldErrorsOf(actions.complete.error)).filter(
+      ([key]) => !changedKeys.has(key.replace(/^facts\./, '')),
+    ),
+  );
+  const editFact = (key: string, value: string) => {
+    setFacts((current) => ({ ...current, [key]: value }));
+    // A cable run sets three facts at once, so each change builds on the one before.
+    setChanged((current) => {
+      const after = actions.complete.error;
+      const kept = current.after === after ? current.keys : [];
+      return { after, keys: new Set([...kept, key]) };
+    });
+  };
   const meta = [
     { label: TASK.stage, value: COMMON.stages[task.stage] },
     { label: TASK.dueDate, value: shortDate(task.dueDate) },
@@ -175,7 +194,7 @@ function TaskDetail({ task }: { readonly task: ProjectTask }) {
           facts={facts}
           note={note}
           errors={errors}
-          onFact={(key, value) => setFacts((current) => ({ ...current, [key]: value }))}
+          onFact={editFact}
           onNote={setNote}
         />
       ) : null}

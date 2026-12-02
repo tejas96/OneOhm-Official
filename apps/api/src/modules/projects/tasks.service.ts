@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ProjectTask } from '@oneohm/api-contracts';
 import { projectActivities, projectFacts, projectTasks } from '@oneohm/database';
-import { factLabel, measurementsFor, type WaitingParty } from '@oneohm/domain';
+import { factLabel, factProblems, measurementsFor, type WaitingParty } from '@oneohm/domain';
 import { and, eq, ne } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, assertCan, can } from '../../common/auth/actor';
@@ -150,10 +150,17 @@ export class TasksService {
     // Measurements are facts too: one message names every empty field at once.
     const fields = [...new Set([...task.captures, ...measurementsFor(task)])];
     const missing = missingCaptures(fields, facts, knownKeys);
-    if (missing.length > 0) {
+    // A number box holding words or a date in another form would print wrong on the reports.
+    const misfits = factProblems(facts);
+    if (missing.length > 0 || Object.keys(misfits).length > 0) {
       throw invalid(
-        'Add the details this task records before completing it.',
-        Object.fromEntries(missing.map((key) => [key, `${factLabel(key)} is required.`])),
+        missing.length > 0
+          ? 'Add the details this task records before completing it.'
+          : 'Some details are not in the right form.',
+        {
+          ...Object.fromEntries(missing.map((key) => [key, `${factLabel(key)} is required.`])),
+          ...misfits,
+        },
       );
     }
     await assertEvidence(this.db, task, facts, knownKeys);

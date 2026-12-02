@@ -116,4 +116,32 @@ export function factField(key: string): FactField {
   return { key, label: factLabel(key), input, ...(hint ? { hint } : {}) };
 }
 
+const isRealDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
+/**
+ * Why a typed value does not fit its fact's kind of input, or null. Numbers are plain and
+ * not negative (reports add and print them); dates are real ones written YYYY-MM-DD.
+ */
+export function factProblem(key: string, value: string): string | null {
+  const { label, input } = factField(key);
+  const typed = value.trim();
+  if (typed === '') return null;
+  if (input === 'number' && !/^\d+(\.\d+)?$/.test(typed))
+    return `${label}: enter a number, like 12 or 12.5.`;
+  if (input === 'date' && !isRealDate(typed))
+    return `${label}: enter a date as YYYY-MM-DD, like 2026-11-04.`;
+  return null;
+}
+
+/** Every typed value that does not fit its fact, keyed by fact. */
+export function factProblems(facts: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(facts)
+      .map(([key, value]) => [key, factProblem(key, value)] as const)
+      .filter((entry): entry is readonly [string, string] => entry[1] !== null),
+  );
+}
+
 export const KNOWN_FACT_KEYS: readonly string[] = Object.keys(SPECS);

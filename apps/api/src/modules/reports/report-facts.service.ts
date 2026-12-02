@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ReportStatus } from '@oneohm/api-contracts';
 import { projectActivities, projectFacts, projects } from '@oneohm/database';
-import { factLabel, KNOWN_FACT_KEYS } from '@oneohm/domain';
+import { factLabel, factProblems, KNOWN_FACT_KEYS } from '@oneohm/domain';
 import { and, eq, inArray } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, assertCan } from '../../common/auth/actor';
@@ -56,6 +56,9 @@ export class ReportFactsService {
         Object.fromEntries(unknown.map(([key]) => [key, 'Not a report detail.'])),
       );
     if (entries.length === 0) throw invalid('Fill in at least one detail.');
+    const misfits = factProblems(Object.fromEntries(entries));
+    if (Object.keys(misfits).length > 0)
+      throw invalid('Some details are not in the right form.', misfits);
     const keys = entries.map(([key]) => key);
     const before = await this.db
       .select({ key: projectFacts.key, value: projectFacts.value })
