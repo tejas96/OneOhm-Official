@@ -772,7 +772,21 @@
         "layout_reminder": "Reminder: look at the roof layout",
         "loan_sanctioned": "Loan sanctioned",
         "loan_disbursed": "Loan money sent",
-        "loan_rejected": "Loan not approved"
+        "loan_rejected": "Loan not approved",
+        "chat_follow_up": "Staff reply in a quiet chat",
+        "contact_changed": "Your OneOhm contact changed",
+        "inspection_presence": "Be at home for the DISCOM visit",
+        "problem_fixed_check": "Is the problem fixed?",
+        "reward_upi_ask": "Ask for a UPI ID to pay a reward",
+        "self_survey_approved": "Your own roof survey approved",
+        "staff_welcome": "Welcome and app link for new staff",
+        "visit_booked": "Visit booked",
+        "visit_check": "Was this visit done?",
+        "visit_delayed": "Team running late",
+        "visit_pick": "Pick a day for a visit",
+        "visit_reminder": "Visit reminder",
+        "worker_arrived": "Team has arrived",
+        "worker_on_way": "Team on the way (live link)"
       },
       "dialog": {
         "title": "Edit {name}",
