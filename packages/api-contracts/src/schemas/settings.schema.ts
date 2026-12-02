@@ -49,6 +49,21 @@ export const productInputSchema = z.object({
 });
 export type ProductInput = z.infer<typeof productInputSchema>;
 
+/** A product offered on new quotations needs a selling price: ₹0 is almost always a slip. */
+function priceWhenQuoted(
+  product: { pricePaise?: number | undefined; active?: boolean | undefined },
+  context: z.RefinementCtx,
+): void {
+  if (product.pricePaise === 0 && product.active !== false)
+    context.addIssue({
+      code: 'custom',
+      path: ['pricePaise'],
+      message: 'Set a selling price above ₹0, or turn off "Available for new quotations".',
+    });
+}
+export const productCreateSchema = productInputSchema.superRefine(priceWhenQuoted);
+export const productUpdateSchema = productInputSchema.partial().superRefine(priceWhenQuoted);
+
 export const discomInputSchema = z.object({
   code: z.string().trim().min(2, 'Use at least 2 characters.').max(20).toUpperCase(),
   name: nameSchema,
