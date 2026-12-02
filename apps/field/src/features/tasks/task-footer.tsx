@@ -36,6 +36,8 @@ export function TaskFooter({
 }) {
   const user = useCurrentUser();
   const blocked = task.blockedBy.length > 0;
+  // A finished task (opened from an alert or search) has no next step.
+  if (task.status === 'completed') return null;
   if (task.status === 'in_review') {
     return task.reviewerIds.includes(user.id) ? (
       <>

@@ -103,7 +103,33 @@ export function FactsForm({
   );
 }
 
+/** A finished task's details, to read: nothing on it changes any more. */
+export function RecordedFacts({
+  task,
+  facts,
+}: {
+  readonly task: ProjectTask;
+  readonly facts: Readonly<Record<string, string>>;
+}) {
+  const recorded = task.captureFields.filter((field) => (facts[field.key] ?? '').trim() !== '');
+  if (recorded.length === 0) return null;
+  return (
+    <Card style={styles.card}>
+      <Text variant="titleMd">{TASK.recordedTitle}</Text>
+      {recorded.map((field) => (
+        <View key={field.key} style={styles.recorded}>
+          <Text variant="label" tone="tertiary">
+            {field.label}
+          </Text>
+          <Text variant="body">{facts[field.key]}</Text>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { gap: 14 },
   heading: { gap: 4 },
+  recorded: { gap: 2 },
 });
