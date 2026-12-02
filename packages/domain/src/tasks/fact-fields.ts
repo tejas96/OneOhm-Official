@@ -116,6 +116,14 @@ export function factField(key: string): FactField {
   return { key, label: factLabel(key), input, ...(hint ? { hint } : {}) };
 }
 
+/** Counts and years: a fraction of a floor or a panel makes no sense on a report. */
+const WHOLE_NUMBERS = new Set([
+  'site_floors',
+  'module_count',
+  'cmc_period_years',
+  'inverter_year_of_manufacturing',
+]);
+
 const isRealDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
@@ -132,6 +140,10 @@ export function factProblem(key: string, value: string): string | null {
     return `${label}: enter a number, like 12 or 12.5.`;
   if (input === 'number' && label.endsWith('(%)') && Number(typed) > 100)
     return `${label}: enter 100 or less.`;
+  if (WHOLE_NUMBERS.has(key) && !/^\d+$/.test(typed)) return `${label}: enter a whole number.`;
+  // Printed on the Work Completion Report: the 12 digits, spaced in fours or not.
+  if (key === 'consumer_aadhaar_number' && !/^\d{4} ?\d{4} ?\d{4}$/.test(typed))
+    return `${label}: enter the 12 digits from the Aadhaar card.`;
   if (input === 'date' && !isRealDate(typed))
     return `${label}: enter a date as YYYY-MM-DD, like 2026-11-04.`;
   return null;
