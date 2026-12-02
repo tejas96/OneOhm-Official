@@ -57,6 +57,32 @@ export const workforcePolicySchema = z.object({
 });
 export type WorkforcePolicyInput = z.infer<typeof workforcePolicySchema>;
 
+/**
+ * What Settings saves: the policy, plus no two leave kinds with one name or short name (they
+ * could not be told apart in a request). Only on save, so a policy saved before still reads.
+ */
+export const workforcePolicyBodySchema = workforcePolicySchema.superRefine((policy, context) => {
+  const names = new Set<string>();
+  const keys = new Set<string>();
+  policy.leaveTypes.forEach((kind, index) => {
+    const name = kind.label.trim().toLowerCase();
+    if (names.has(name))
+      context.addIssue({
+        code: 'custom',
+        path: ['leaveTypes', index, 'label'],
+        message: 'Another kind already has this name.',
+      });
+    if (keys.has(kind.key))
+      context.addIssue({
+        code: 'custom',
+        path: ['leaveTypes', index, 'key'],
+        message: 'Another kind already uses this short name.',
+      });
+    names.add(name);
+    keys.add(kind.key);
+  });
+});
+
 export const workLocationSchema = z.object({
   id: idSchema,
   name: z.string(),

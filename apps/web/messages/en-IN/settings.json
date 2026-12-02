@@ -446,6 +446,7 @@
           "keyFixed": "Fixed once requests can use it.",
           "keyError": "Use 2 to 30 lowercase letters or underscores.",
           "keyTaken": "Another kind already uses this short name.",
+          "labelTaken": "Another kind already has this name.",
           "days": "Days a year",
           "daysHint": "Whole days a person can take in a calendar year.",
           "daysError": "Between 0 and 366.",

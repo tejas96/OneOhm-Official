@@ -17,10 +17,14 @@ const keyFrom = (label: string) =>
     .slice(0, 30);
 
 /** Add or edit one kind of leave; the change is kept with the page's other edits until saved. */
+const sameName = (a: string, b: string) =>
+  a.trim().toLocaleLowerCase('en-IN') === b.trim().toLocaleLowerCase('en-IN');
+
 export function LeaveKindDialog({
   open,
   kind,
   takenKeys,
+  takenLabels,
   keyLocked,
   onSave,
   onClose,
@@ -29,6 +33,8 @@ export function LeaveKindDialog({
   /** null adds a new kind. */
   readonly kind: Kind | null;
   readonly takenKeys: readonly string[];
+  /** Names of the other kinds: two kinds with one name cannot be told apart in a request. */
+  readonly takenLabels: readonly string[];
   /** True once the kind is saved: requests may already be stored with its short name. */
   readonly keyLocked: boolean;
   readonly onSave: (kind: Kind) => void;
@@ -54,7 +60,12 @@ export function LeaveKindDialog({
 
   const shownKey = keyTouched ? key : keyFrom(label);
   const errors = {
-    label: label.trim().length < 2 ? t('labelError') : null,
+    label:
+      label.trim().length < 2
+        ? t('labelError')
+        : takenLabels.some((taken) => sameName(taken, label))
+          ? t('labelTaken')
+          : null,
     key: !/^[a-z_]{2,30}$/.test(shownKey)
       ? t('keyError')
       : takenKeys.includes(shownKey)

@@ -110,6 +110,7 @@ export function LeaveKindsSection({
         open={editing !== null}
         kind={editedKind}
         takenKeys={kinds.filter((_, index) => index !== editing).map((kind) => kind.key)}
+        takenLabels={kinds.filter((_, index) => index !== editing).map((kind) => kind.label)}
         keyLocked={!keyEditable(editedKind, savedKeys)}
         onSave={save}
         onClose={() => setEditing(null)}
