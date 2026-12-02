@@ -123,6 +123,7 @@ export class ProjectReadService {
           amountPaise: milestone.amountPaise,
           paidPaise: paid,
           status: milestone.status,
+          fallenDue: milestone.dueAt !== null,
           trigger: milestone.trigger,
           link: links.get(milestone.id) ?? null,
         };

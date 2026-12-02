@@ -44,10 +44,17 @@ function Row({
 export function PaymentsTab({ project }: { readonly project: ProjectDetail }) {
   const t = useTranslations('projects.paymentsTab');
   const { milestones } = project;
-  const dueNow = milestones.filter(
-    (milestone) => milestone.status === 'due' || milestone.status === 'partly_paid',
+  // A milestone part paid before its event is money held in advance, not money due now
+  // (Finance counts it the same way).
+  const fellDue = (milestone: (typeof milestones)[number]) =>
+    milestone.status === 'due' ||
+    (milestone.status === 'partly_paid' && milestone.fallenDue !== false);
+  const dueNow = milestones.filter(fellDue);
+  const later = milestones.filter(
+    (milestone) =>
+      milestone.status === 'upcoming' ||
+      (milestone.status === 'partly_paid' && !fellDue(milestone)),
   );
-  const later = milestones.filter((milestone) => milestone.status === 'upcoming');
   const bank = milestones.filter((milestone) => milestone.payer === 'bank');
 
   return (

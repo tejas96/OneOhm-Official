@@ -149,6 +149,8 @@ export const milestoneSchema = z.object({
   amountPaise: paiseSchema,
   paidPaise: paiseSchema,
   status: z.enum(['upcoming', 'due', 'partly_paid', 'paid']),
+  /** Its event has happened (it fell due). A part paid before that is money held in advance. */
+  fallenDue: z.boolean().optional(),
   trigger: z.string(),
   link: openLinkSchema,
 });
