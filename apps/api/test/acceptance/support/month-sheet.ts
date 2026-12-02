@@ -50,6 +50,18 @@ export const workDay = (userId: string, day: string, from: string, to: string, l
     [userId, day, from, to, late],
   );
 
+/**
+ * A worked day on each working day of the month's first week (Mon–Sun) that falls in the
+ * month before; none when the month starts on a Monday. The offs rule reads that week across
+ * the edge, so without it a month that starts on a Sunday (November 2026) does not pay its
+ * first day off: the person, back-dated as if they joined long ago, never worked the days before.
+ */
+export async function workedWeekBefore(userId: string, month: string, weeklyOff: number[]) {
+  const { start } = monthRange(month);
+  for (let day = addDays(start, -((weekday(start) + 6) % 7)); day < start; day = addDays(day, 1))
+    if (!weeklyOff.includes(weekday(day))) await workDay(userId, day, '09:30', '18:30');
+}
+
 export const leave = (userId: string, kind: string, day: string, half = false) =>
   rows(
     `INSERT INTO leave_requests (user_id, leave_type, from_date, to_date, half_day, half_days, status, reason)

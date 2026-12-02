@@ -1,5 +1,5 @@
 // The full month every month sheet scenario (91-*) starts from: last month, one holiday, and
-// a worker with a short day, an absence, paid leave, unpaid leave (approved through the API, so
+// a worker (who also worked the days of the first week before the 1st) with a short day, an absence, paid leave, unpaid leave (approved through the API, so
 // its paid flag is frozen), a half-day leave, three lates, travel, a bonus and a monthly pay.
 import { closeDb, rows } from './db';
 import type { Session } from './http';
@@ -13,6 +13,7 @@ import {
   weekday,
   withSheetRules,
   workDay,
+  workedWeekBefore,
 } from './month-sheet';
 import { type OwnPerson, ownPerson, retire } from './people';
 
@@ -64,6 +65,7 @@ export async function setUpMonth(admin: Session, label: string): Promise<MonthSe
   ]);
   const W = working.filter((day) => day !== holiday);
   const id = worker.id;
+  await workedWeekBefore(id, month, saved.weeklyOff);
   const special = new Set(W.slice(2, 7));
   for (const [index, day] of W.entries()) {
     if (special.has(day)) continue;

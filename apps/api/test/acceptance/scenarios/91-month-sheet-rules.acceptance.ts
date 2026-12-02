@@ -3,7 +3,7 @@ import { addDays } from '@oneohm/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { rows } from '../support/db';
 import { Session } from '../support/http';
-import { weekday, workDay } from '../support/month-sheet';
+import { weekday, workDay, workedWeekBefore } from '../support/month-sheet';
 import {
   grossOf,
   joinedLongAgo,
@@ -35,6 +35,7 @@ describe('Month sheet: rules', () => {
     const away = await ownPerson(admin, 'Rules Away Week (test)', ['sales']);
     extra.push(away);
     await joinedLongAgo([away.id], set.month);
+    await workedWeekBefore(away.id, set.month, set.saved.weeklyOff);
     // The second full week of the month, after the test holiday.
     const monday = set.all.filter((day) => weekday(day) === 1 && day > set.holiday)[0] as string;
     const week = new Set(Array.from({ length: 7 }, (_, i) => addDays(monday, i)));
