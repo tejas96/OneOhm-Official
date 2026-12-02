@@ -76,31 +76,7 @@ export async function finishTask(tx: Transaction, task: TaskRow, userId: string)
       .set({ status: 'operational', operationalAt: now, updatedAt: now })
       .where(eq(projects.id, task.projectId));
   } else if (task.onComplete) {
-    // A self-survey discount that had no payment to come off goes on the one about to fall due (still upcoming now).
-    await applyPendingCredit(tx, task.projectId, userId);
-    // "Not due yet" is an empty due date: an advance may already have part-paid it.
-    const due = await tx
-      .update(paymentMilestones)
-      .set({
-        status: sql`case when ${paymentMilestones.status} = 'upcoming' then 'due'::milestone_status else ${paymentMilestones.status} end`,
-        dueAt: now,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(paymentMilestones.projectId, task.projectId),
-          eq(paymentMilestones.trigger, task.onComplete),
-          isNull(paymentMilestones.dueAt),
-        ),
-      )
-      .returning({ id: paymentMilestones.id });
-    // The receivable is booked in the same transaction (PRD 3.11, Flow D).
-    for (const milestone of due) await postMilestoneDue(tx, milestone.id, userId);
-    // The customer hears that a payment is due, with a pay link when online payments are on.
-    await tellCustomerMilestonesDue(
-      tx,
-      due.map((milestone) => milestone.id),
-    );
+    await milestonesFallDue(tx, task.projectId, task.onComplete, userId, now);
   }
 
   // Commissioning records the installed system and starts its warranties (PRD 3.17), even
@@ -161,4 +137,43 @@ export async function projectIdsOf(tx: Transaction, taskIds: readonly string[]):
     .from(projectTasks)
     .where(inArray(projectTasks.id, [...taskIds]));
   return [...new Set(rows.map((row) => row.projectId))];
+}
+
+/**
+ * The project's payments that wait on this event fall due: the receivable is booked and
+ * the customer is told. Once only: a payment already due is left alone, so the task and
+ * the store's dispatch can both call it.
+ */
+export async function milestonesFallDue(
+  tx: Transaction,
+  projectId: string,
+  trigger: string,
+  userId: string | null,
+  now = new Date(),
+): Promise<void> {
+  // A self-survey discount that had no payment to come off goes on the one about to fall due (still upcoming now).
+  await applyPendingCredit(tx, projectId, userId);
+  // "Not due yet" is an empty due date: an advance may already have part-paid it.
+  const due = await tx
+    .update(paymentMilestones)
+    .set({
+      status: sql`case when ${paymentMilestones.status} = 'upcoming' then 'due'::milestone_status else ${paymentMilestones.status} end`,
+      dueAt: now,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(paymentMilestones.projectId, projectId),
+        eq(paymentMilestones.trigger, trigger),
+        isNull(paymentMilestones.dueAt),
+      ),
+    )
+    .returning({ id: paymentMilestones.id });
+  // The receivable is booked in the same transaction (PRD 3.11, Flow D).
+  for (const milestone of due) await postMilestoneDue(tx, milestone.id, userId);
+  // The customer hears that a payment is due, with a pay link when online payments are on.
+  await tellCustomerMilestonesDue(
+    tx,
+    due.map((milestone) => milestone.id),
+  );
 }

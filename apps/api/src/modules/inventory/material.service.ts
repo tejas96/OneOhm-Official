@@ -7,6 +7,7 @@ import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { milestonesFallDue } from '../projects/task-completion';
 import { contractorOnProject } from './custody-checks';
 import { handOverDispatch } from './custody-handover';
 import { projectMaterial, projectNeeds } from './material-read';
@@ -197,6 +198,9 @@ export class MaterialService {
             userId: actor.userId,
           })
         : null;
+      // Goods leaving for site is what "before dispatch" waits on, whether or not the
+      // dispatch task has been ticked yet: the customer is asked to pay now.
+      await milestonesFallDue(tx, projectId, 'material_dispatch', actor.userId);
       await tx.insert(projectActivities).values({
         projectId,
         kind: 'material',
