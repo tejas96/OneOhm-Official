@@ -345,7 +345,7 @@
       "reconcileTitle": "Reconciliation",
       "reconcileDescription": "Every goods line on the accepted quotation, from the store to the roof.",
       "installed": "Installation done",
-      "inProgress": "Installation in progress",
+      "inProgress": "Not installed yet",
       "warningsTitle": "{count, plural, =1 {One line does not add up} other {# lines do not add up}}",
       "warningsBody": "After installation, everything issued should be used or back in the store.",
       "columns": {
