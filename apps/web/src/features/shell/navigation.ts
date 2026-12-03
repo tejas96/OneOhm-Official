@@ -46,7 +46,14 @@ export const NAVIGATION: readonly NavGroup[] = [
     key: null,
     items: [
       { key: 'today', href: '/today', icon: Sun, built: true },
-      { key: 'rewards', href: '/rewards', icon: Award, built: true },
+      {
+        key: 'rewards',
+        href: '/rewards',
+        icon: Award,
+        built: true,
+        // Staff only, like the API: partners and resellers have no attendance or rewards.
+        requires: ['attendance.mark', 'leave.request'],
+      },
       {
         key: 'visits',
         href: '/visits',
