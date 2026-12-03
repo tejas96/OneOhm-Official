@@ -20,7 +20,7 @@ Legend: ✅ works · ❌ bug (fixed or open) · ⚠️ works with a gap · ⏭ s
 
 ## Summary
 
-**66 bugs found. 64 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).** Day 2 (3 Dec, 09:00–10:30) finished the areas left untested: see "Day-2 run".
+**67 bugs found. 65 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).** Day 2 (3 Dec, 09:00–10:30) finished the areas left untested: see "Day-2 run".
 
 Most important fixes:
 
@@ -40,7 +40,6 @@ What you need to decide (details in "Open findings"):
 - **F21** A returned item cannot be sent again to the same project.
 - **F26** Installed panel serials are not checked against the serials sent to the site ("XYZ-999" was accepted and is now on the warranty record).
 - **F29** A loan disbursement can be recorded before the loan is sanctioned.
-- **F38** I&C partners and resellers can set a web password and use the web, though the sign-in page says they use the phone apps.
 
 Morning run: the project went all the way to Completed and Closed, with a contractor RazorpayX test payout, AMC, ratings and a loan project (see "Morning run"). I did not type real-looking Aadhaar, PAN, UPI or bank numbers anywhere (my safety rules); please try those saves once.
 
@@ -124,6 +123,7 @@ Morning run: the project went all the way to Completed and Closed, with a contra
 | 64 | Field Me | Mobile shown raw (+919000000103) | Low | Fixed: +91 90000 00103; checked on the emulator | `9b76000f` |
 | 65 | Accepted price rise (F43, owner's rule) | When the last customer payment could not take a price rise (a loan with the bank paying it all), finance was told to "adjust the schedule" but no screen could: the extra could never be collected | High | Fixed by your rule: the extra becomes its own payment "Extra for the revised price", due now: booked (receivable + GST), finance told, customer asked to pay (named so in en / mr / hi). It goes before an unpaid last payment; otherwise the final-link sweep sends its link. A price fall still goes to finance (refund or credit). Checked live twice: ₹21,089 at the end (pay link sent by the sweep) and ₹21,090 before an unpaid one (asked at once) | `eec3dcfc` |
 | 66 | Approvals (F41) | One person with both rights could raise and approve a scope change, or record and approve a vendor advance or a bill they entered, alone | High | Fixed: the maker is refused ("Someone else approves … It is waiting with them.") while someone else holds the right; when they are the only one, it goes through and the audit marks it self-approved. Bills keep who entered them (migration 0111). Checked live: admin refused on a scope change, an advance and a bill; Amit / Deepa approved them; with the admin as the only payment approver a bill went through marked `only_approver` | `abdae7ea` |
+| 67 | Web sign-in (F38) | I&C partner crews and resellers could set a web password and use the web, though the sign-in page sends them to the phone apps | Medium | Fixed: web sign-in and set-password refuse them (after the right password / code, so nothing is revealed) with "Crews and resellers sign in on the OneOhm Field app…"; their web sessions or cookies are not accepted. Checked live: crew and reseller refused on both pages, wrong password still the usual answer, staff sign in, crew phone sign-in with a code still works, the same token as a web cookie refused | `a5a2814a` |
 
 ## Decisions I took alone
 
@@ -309,7 +309,7 @@ Same QA stack in dev mode (API and web dev scripts, worker on `oneohm-qa`). Metr
 | F35 | Refunds | "Back through Razorpay" only records the refund; it must be done in the Razorpay dashboard. The customer is not told of a refund | Design |
 | F36 | Payments received | "Reverse this payment" is shown on a milestone that had a refund, but is always refused there | Low |
 | F37 | Customer page (sales role) | Sales sees project cards that open "Not part of your role" | Owner: give sales a read-only project, or show plain text |
-| F38 | Sign-in | I&C partners and resellers can set a web password and use the web (Today; reseller: own leads) though the sign-in page says they use the phone apps | Owner: allow or block |
+| F38 | Sign-in | **Fixed as bug 67**: the web is for staff; crews and resellers use the Field app | — |
 | F39 | No-access pages | Three wordings: "You don't have access to finance.", "You do not have permission to change settings.", "Not part of your role" | Low, copy |
 | F40 | Change scope | Opens with "System size 2 kWp" (the size first asked) while the project says 2.4 kWp (panels rounded up); impact repeats "2.4 kWp → 3 kWp" | Low, design |
 | F41 | Approvals | **Fixed as bug 66** (maker-checker on scope changes, vendor advances and bills; the only approver still can, marked self-approved). Note: in the test data only the Super Admin can approve payments, so payment approvals there are always self-approved | Give a second person "Approve outgoing payments" |
