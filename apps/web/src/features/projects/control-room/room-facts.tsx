@@ -6,6 +6,7 @@ import { formatInr } from '@oneohm/shared';
 import { Phone } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { formatPhone } from '@/lib/format/contact';
 import { swatchFor } from '../tasks/task-card';
 
 function Cell({
@@ -41,7 +42,7 @@ export function RoomFacts({ project }: { readonly project: ProjectDetail }) {
         <span className="flex min-w-0 flex-col">
           <span className="truncate">{project.customer.name}</span>
           <a
-            href={`tel:${project.customer.phone}`}
+            href={`tel:${formatPhone(project.customer.phone)}`}
             className="inline-flex items-center gap-1 self-start font-mono text-[0.75rem] text-accent hover:underline"
           >
             <Phone aria-hidden className="size-3" />

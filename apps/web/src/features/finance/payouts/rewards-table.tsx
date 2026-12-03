@@ -4,6 +4,7 @@ import type { ReferralReward } from '@oneohm/api-contracts';
 import { ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import { formatInr, formatKwp } from '@oneohm/shared';
 import { useFormatter, useTranslations } from 'next-intl';
+import { formatPhone } from '@/lib/format/contact';
 import { type PayoutActions, PayoutStatus } from './payout-status';
 import { RewardUpi } from './reward-upi';
 import type { PayoutTarget } from './use-payouts';
@@ -37,7 +38,9 @@ export function RewardsTable({
       cell: (reward) => (
         <span className="flex flex-col">
           <span className="type-body font-medium text-ink">{reward.referrer.name}</span>
-          <span className="font-mono text-[0.75rem] text-ink-faint">{reward.referrer.phone}</span>
+          <span className="font-mono text-[0.75rem] text-ink-faint">
+            {formatPhone(reward.referrer.phone)}
+          </span>
         </span>
       ),
     },
