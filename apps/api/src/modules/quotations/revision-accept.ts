@@ -1,4 +1,5 @@
 import {
+  customerInvoices,
   type DatabaseExecutor,
   notifyHolders,
   PRICE_RISE_KEY,
@@ -121,7 +122,36 @@ export async function adjustFinalPayment(
     });
   // A payment that is upcoming with room can now take a self-survey discount that had nowhere to go.
   await applyPendingCredit(tx, project.id, null);
+  if (difference !== 0) await tellInvoiceOutdated(tx, project, difference, quotationId);
   return { fits, last, added };
+}
+
+/**
+ * QA F43: a tax invoice issued before the price changed stays at the old price (an issued
+ * invoice is never edited). Whoever can cancel invoices hears it, to cancel it and issue
+ * the new one; the project's invoice card says so too.
+ */
+async function tellInvoiceOutdated(
+  tx: Transaction,
+  project: { readonly id: string; readonly code: string },
+  difference: number,
+  quotationId: string,
+): Promise<void> {
+  const [issued] = await tx
+    .select({ number: customerInvoices.number, totalPaise: customerInvoices.totalPaise })
+    .from(customerInvoices)
+    .where(and(eq(customerInvoices.projectId, project.id), eq(customerInvoices.status, 'issued')))
+    .limit(1);
+  if (!issued) return;
+  const change =
+    difference > 0 ? `rose by ${formatInr(difference)}` : `fell by ${formatInr(-difference)}`;
+  await notifyHolders(tx, 'finance.approve_payments', {
+    kind: 'invoice_outdated',
+    title: `Invoice ${issued.number} is at the old price`,
+    body: `The price on ${project.code} ${change}; the invoice says ${formatInr(issued.totalPaise)}. Cancel it and issue a new one.`,
+    subject: { type: 'project', id: project.id, projectId: project.id },
+    dedupeKey: `invoice_outdated:${quotationId}`,
+  });
 }
 
 /**
