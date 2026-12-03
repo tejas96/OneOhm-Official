@@ -1,20 +1,27 @@
 import {
   type DatabaseExecutor,
   notifyHolders,
+  PRICE_RISE_KEY,
+  PRICE_RISE_NAMES,
   paymentMilestones,
+  postMilestoneDue,
   projectActivities,
   projects,
   quotations,
   type Transaction,
 } from '@oneohm/database';
 import { formatInr } from '@oneohm/shared';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { tellCustomerMilestonesDue } from '../online-payments/milestone-due-notice';
 import { applyPendingCredit } from '../self-survey/survey-credit';
+
+/** The payment a price rise adds when the last customer payment cannot take it. */
+export const PRICE_RISE_LABEL = PRICE_RISE_NAMES['en-IN'];
 
 /**
  * A survey revision the customer accepted (Flow A step 6): the project moves to it and
  * the budget locks. The price difference goes on the final customer payment while that
- * is still upcoming (nothing is booked for it yet); otherwise finance is asked to settle it.
+ * is still upcoming (nothing is booked for it yet); see `adjustFinalPayment` otherwise.
  */
 export async function applyAcceptedRevision(
   tx: Transaction,
@@ -40,14 +47,26 @@ export async function applyAcceptedRevision(
       updatedAt: new Date(),
     })
     .where(eq(projects.id, project.id));
-  const { fits, last } = await adjustFinalPayment(tx, project, difference, quotationId);
+  const { fits, last, added } = await adjustFinalPayment(
+    tx,
+    project,
+    difference,
+    quotationId,
+    userId,
+  );
+  const where =
+    fits && last
+      ? `; ${last.label} is now ${formatInr(last.amount + difference)}`
+      : added
+        ? `; a new payment of ${formatInr(added.amount)} is due now`
+        : '';
   await tx.insert(projectActivities).values({
     projectId: project.id,
     kind: 'budget',
     message:
       difference === 0
         ? 'Customer accepted the survey revision. Budget locked.'
-        : `Customer accepted the survey revision (${formatInr(difference)}). Budget locked${fits && last ? `; ${last.label} is now ${formatInr(last.amount + difference)}` : ''}.`,
+        : `Customer accepted the survey revision (${formatInr(difference)}). Budget locked${where}.`,
     userId,
   });
 }
@@ -60,6 +79,7 @@ export async function lastCustomerPayment(db: DatabaseExecutor, projectId: strin
       amount: paymentMilestones.amountPaise,
       status: paymentMilestones.status,
       label: paymentMilestones.label,
+      position: paymentMilestones.position,
     })
     .from(paymentMilestones)
     .where(and(eq(paymentMilestones.projectId, projectId), eq(paymentMilestones.payer, 'customer')))
@@ -70,13 +90,15 @@ export async function lastCustomerPayment(db: DatabaseExecutor, projectId: strin
 
 /**
  * Puts a price difference on the final customer payment while that is still upcoming and
- * can take it; otherwise finance is asked to adjust the schedule (PRD 3.5, 3.11).
+ * can take it (PRD 3.5, 3.11). A rise it cannot take (it already fell due, or the bank pays
+ * it all) becomes a new customer payment, due now; a fall it cannot take goes to finance.
  */
 export async function adjustFinalPayment(
   tx: Transaction,
   project: { readonly id: string; readonly code: string },
   difference: number,
   quotationId: string,
+  userId: string | null = null,
 ) {
   const last = await lastCustomerPayment(tx, project.id);
   const fits = last?.status === 'upcoming' && last.amount + difference > 0;
@@ -85,15 +107,72 @@ export async function adjustFinalPayment(
       .update(paymentMilestones)
       .set({ amountPaise: last.amount + difference, updatedAt: new Date() })
       .where(eq(paymentMilestones.id, last.id));
-  if (difference !== 0 && !fits)
+  const added =
+    difference > 0 && !fits
+      ? await addPriceRisePayment(tx, project, difference, last, quotationId, userId)
+      : null;
+  if (difference < 0 && !fits)
     await notifyHolders(tx, 'finance.record_payments', {
       kind: 'schedule_adjust',
-      title: `Adjust the payment schedule on ${project.code}`,
-      body: `The accepted revision changed the price by ${formatInr(difference)}; the final payment could not absorb it.`,
+      title: `The price on ${project.code} fell by ${formatInr(-difference)}`,
+      body: 'The last customer payment could not take it. Refund the customer, or hold it as credit.',
       subject: { type: 'project', id: project.id, projectId: project.id },
       dedupeKey: `schedule_adjust:${quotationId}`,
     });
   // A payment that is upcoming with room can now take a self-survey discount that had nowhere to go.
   await applyPendingCredit(tx, project.id, null);
-  return { fits, last };
+  return { fits, last, added };
+}
+
+/**
+ * The rise as its own customer payment, due now: booked as a receivable and asked for. It goes
+ * just before an unpaid last payment, so that one stays the final payment; after a paid one (or
+ * when the bank pays the rest) it is the final payment, and its link goes the usual final way.
+ */
+async function addPriceRisePayment(
+  tx: Transaction,
+  project: { readonly id: string; readonly code: string },
+  amount: number,
+  last: Awaited<ReturnType<typeof lastCustomerPayment>>,
+  quotationId: string,
+  userId: string | null,
+): Promise<{ readonly label: string; readonly amount: number }> {
+  const [end] = await tx
+    .select({ position: sql<number>`coalesce(max(${paymentMilestones.position}), 0)` })
+    .from(paymentMilestones)
+    .where(eq(paymentMilestones.projectId, project.id));
+  const before = last && last.status !== 'paid' ? last.position : null;
+  if (before !== null)
+    await tx
+      .update(paymentMilestones)
+      .set({ position: sql`${paymentMilestones.position} + 1`, updatedAt: new Date() })
+      .where(
+        and(eq(paymentMilestones.projectId, project.id), gte(paymentMilestones.position, before)),
+      );
+  const now = new Date();
+  const [row] = await tx
+    .insert(paymentMilestones)
+    .values({
+      projectId: project.id,
+      key: PRICE_RISE_KEY,
+      label: PRICE_RISE_LABEL,
+      payer: 'customer',
+      amountPaise: amount,
+      trigger: PRICE_RISE_KEY,
+      status: 'due',
+      dueAt: now,
+      position: before ?? Number(end?.position ?? 0) + 1,
+    })
+    .returning({ id: paymentMilestones.id });
+  if (!row) throw new Error('Price rise payment insert returned nothing.');
+  await postMilestoneDue(tx, row.id, userId);
+  await tellCustomerMilestonesDue(tx, [row.id]);
+  await notifyHolders(tx, 'finance.record_payments', {
+    kind: 'schedule_adjust',
+    title: `${formatInr(amount)} more is due on ${project.code}`,
+    body: `The accepted revision raised the price. "${PRICE_RISE_LABEL}" (${formatInr(amount)}) is a new payment, due now; the customer is asked to pay.`,
+    subject: { type: 'project', id: project.id, projectId: project.id },
+    dedupeKey: `schedule_adjust:${quotationId}`,
+  });
+  return { label: PRICE_RISE_LABEL, amount };
 }

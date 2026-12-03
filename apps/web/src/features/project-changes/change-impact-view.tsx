@@ -81,7 +81,9 @@ function MoneyBlock({ impact }: { readonly impact: ProjectChangeImpact }) {
                     label: payment.label,
                     amount: formatInr(payment.newAmountPaise),
                   })
-                : t('paymentFinance')
+                : price.differencePaise > 0
+                  ? t('paymentNew', { amount: formatInr(price.differencePaise) })
+                  : t('paymentFinance')
           }
         />
         <MoneyRow

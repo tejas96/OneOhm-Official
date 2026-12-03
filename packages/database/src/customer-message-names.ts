@@ -1,5 +1,5 @@
 import type { CustomerLanguage } from '@oneohm/domain';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import type { DatabaseExecutor } from './client';
 import { properties } from './schema/crm.schema';
 import { paymentMilestones } from './schema/finance.schema';
@@ -27,6 +27,16 @@ export const INSTALMENT_NAMES: Readonly<Record<CustomerLanguage, Name>> = {
       : `${['पहली', 'दूसरी', 'तीसरी'][index] ?? `${index + 1}वीं`} किस्त`,
 };
 
+/** The key of a payment added when an accepted revision raised the price past the last payment. */
+export const PRICE_RISE_KEY = 'price_rise';
+
+/** That payment as the customer reads it: not an instalment of the agreed schedule. */
+export const PRICE_RISE_NAMES: Readonly<Record<CustomerLanguage, string>> = {
+  'en-IN': 'Extra for the revised price',
+  'mr-IN': 'सुधारित किमतीची जादा रक्कम',
+  'hi-IN': 'संशोधित कीमत की अतिरिक्त राशि',
+};
+
 /** The bank's share of the price, paid from the customer's loan. */
 export const BANK_SHARE_NAMES: Readonly<Record<CustomerLanguage, string>> = {
   'en-IN': 'Bank loan',
@@ -40,13 +50,16 @@ export interface Instalment {
   readonly percent: number;
 }
 
-/** How the payload carries an instalment for the worker: "1/3/65", or "bank". */
-export const instalmentTag = (instalment: Instalment | 'bank') =>
-  instalment === 'bank' ? 'bank' : `${instalment.index}/${instalment.count}/${instalment.percent}`;
+/** How the payload carries an instalment for the worker: "1/3/65", "bank" or "price_rise". */
+export const instalmentTag = (instalment: Instalment | 'bank' | typeof PRICE_RISE_KEY) =>
+  typeof instalment === 'string'
+    ? instalment
+    : `${instalment.index}/${instalment.count}/${instalment.percent}`;
 
 /** "2nd instalment (65%)" in the language, from the payload's tag; undefined for no tag. */
 export function instalmentWords(language: CustomerLanguage, tag: string | undefined) {
   if (tag === 'bank') return BANK_SHARE_NAMES[language];
+  if (tag === PRICE_RISE_KEY) return PRICE_RISE_NAMES[language];
   const [index, count, percent] = (tag ?? '').split('/').map(Number);
   if (index === undefined || count === undefined || percent === undefined) return undefined;
   if (![index, count, percent].every(Number.isInteger)) return undefined;
@@ -97,12 +110,17 @@ export async function plainNames(db: DatabaseExecutor, payload: Payload): Promis
 /** A milestone's place among the project's customer shares and its share of them. */
 async function instalmentOf(db: DatabaseExecutor, milestoneId: string) {
   const [milestone] = await db
-    .select({ projectId: paymentMilestones.projectId, payer: paymentMilestones.payer })
+    .select({
+      projectId: paymentMilestones.projectId,
+      payer: paymentMilestones.payer,
+      key: paymentMilestones.key,
+    })
     .from(paymentMilestones)
     .where(eq(paymentMilestones.id, milestoneId))
     .limit(1);
   if (!milestone) return null;
   if (milestone.payer === 'bank') return 'bank' as const;
+  if (milestone.key === PRICE_RISE_KEY) return PRICE_RISE_KEY;
   const customer = await db
     .select({ id: paymentMilestones.id, amount: paymentMilestones.amountPaise })
     .from(paymentMilestones)
@@ -110,6 +128,8 @@ async function instalmentOf(db: DatabaseExecutor, milestoneId: string) {
       and(
         eq(paymentMilestones.projectId, milestone.projectId),
         eq(paymentMilestones.payer, 'customer'),
+        // The agreed schedule only: an extra for a price rise is not one of its instalments.
+        ne(paymentMilestones.key, PRICE_RISE_KEY),
       ),
     )
     .orderBy(paymentMilestones.position);

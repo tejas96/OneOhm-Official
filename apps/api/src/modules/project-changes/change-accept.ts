@@ -119,7 +119,7 @@ export async function applyAcceptedChange(
     .set({ quotationId, capacityWp: next.capacityWp, ...flags, ...survey, updatedAt: new Date() })
     .where(eq(projects.id, project.id));
   const difference = next.totalPaise - old.totalPaise;
-  const payment = await adjustFinalPayment(tx, project, difference, quotationId);
+  const payment = await adjustFinalPayment(tx, project, difference, quotationId, userId);
   await applyTaskPlan(tx, project, planInput, plan, userId);
   await refreshFacts(tx, project, next);
   const store = await followChangeInStore(tx, project, change.id, userId);
