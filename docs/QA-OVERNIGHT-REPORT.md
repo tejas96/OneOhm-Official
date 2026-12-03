@@ -20,7 +20,7 @@ Legend: ✅ works · ❌ bug (fixed or open) · ⚠️ works with a gap · ⏭ s
 
 ## Summary
 
-**54 bugs found. 52 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).**
+**64 bugs found. 62 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).** Day 2 (3 Dec, 09:00–10:30) finished the areas left untested: see "Day-2 run".
 
 Most important fixes:
 
@@ -40,11 +40,15 @@ What you need to decide (details in "Open findings"):
 - **F21** A returned item cannot be sent again to the same project.
 - **F26** Installed panel serials are not checked against the serials sent to the site ("XYZ-999" was accepted and is now on the warranty record).
 - **F29** A loan disbursement can be recorded before the loan is sanctioned.
+- **F43 (money)** When an accepted change raises the price and the last customer payment cannot take it (e.g. a loan where the bank pays it all), finance is told to "adjust the payment schedule", but no screen can do that. The extra (₹21,089 in the test) cannot be collected.
+- **F41** One person with both rights can raise and approve a scope change, or record, approve and pay a vendor advance, alone.
+- **F38** I&C partners and resellers can set a web password and use the web, though the sign-in page says they use the phone apps.
 
 Morning run: the project went all the way to Completed and Closed, with a contractor RazorpayX test payout, AMC, ratings and a loan project (see "Morning run"). I did not type real-looking Aadhaar, PAN, UPI or bank numbers anywhere (my safety rules); please try those saves once.
 
 ## After the run
 
+- Day 2 ended at about 10:20: production build again (API ✅, web ✅, built for the normal API 127.0.0.1:4200). QA API, web, Metro (8082), the QA worker and the emulator stopped. HelioGrid's Metro on 8081 was not touched. Test data from day 2 (projects OH-2026-003 Farm and OH-2026-004 Warehouse, invoices, refunds, cheque, PO/2026/0002, advance, travel claim) stays in `oneohm_test`.
 - Morning run ended at about 08:45: web rebuilt for the QA API and re-checked, then rebuilt for the normal API (127.0.0.1:4200); API rebuilt. QA API, web, Metro, worker, emulator and `caffeinate` stopped again.
 
 - Production build at 03:50: API `tsc` ✅, web `next build` ✅ (built with the normal API address, 127.0.0.1:4200). The production server boots and renders.
@@ -110,6 +114,16 @@ Morning run: the project went all the way to Completed and Closed, with a contra
 | 52 | Web project, quotation, quote builder, resellers, rewards, account menu | Phone shown raw (+918087823247) | Low | Fixed; checked live | `adb1427f` |
 | 53 | Projects list | A completed project (23 of 23 tasks done) showed stage "Survey 1/7" | Low | Fixed: "Subsidy 7/7"; checked live | `884faae6` |
 | 54 | Finance overview (loan project) | The bank's undisbursed share (₹40,229) showed under "Customers owe … more falls due"; "Banks owe" said nothing of it | Medium | Fixed: split by payer ("₹40,229 more to come from banks"); checked live | `ded2292e` |
+| 55 | Refund, apply credit, cheque and referral forms | When the form's own check failed, the last server error stayed: ₹500 showed "At most ₹37,662…" and "That is more than can be refunded" | Medium | Fixed: old server errors clear on a new try; checked live | `d7c84893` |
+| 56 | Payment receipt PDF | Customer phone printed raw (+918087823247) | Low | Fixed; checked on the PDF | `d7c84893` |
+| 57 | Finance → Payments received | A reversal showed "-₹1,000" (short dash); refunds showed "−₹100" | Low | Fixed: true minus; checked live | `d7c84893` |
+| 58 | Web sidebar (I&C partner, reseller) | "My rewards" shown; it opened "Not part of your role" | Low | Fixed: staff only, like the API; checked live | `c2dba700` |
+| 59 | Project → Material → Reconciliation | Said "Installation in progress" on a project still at survey | Low | Fixed: "Not installed yet" | `b6b62e66` |
+| 60 | Quotation PDF | A ground-mount system printed "Hybrid rooftop solar" | Low | Fixed: "Hybrid ground-mounted solar"; rooftop ones unchanged; checked on the PDF | `9f5d080a` |
+| 61 | Record vendor advance | With no sent purchase order the list opened empty, no reason given | Low | Fixed: says to send an order first; checked live | `4e26a51f` |
+| 62 | Field + customer app (all scrolling screens) | Scrolled content ran under the status bar: text over the clock and icons, light and dark | Medium | Fixed: a strip behind the status bar that matches the glow; no seam at rest; pull-to-refresh spinner moved below it; checked on the emulator | `2564cb8d` |
+| 63 | Automatic travel claim | Costed to the first visit's project (a visit with no location that added no km), not the project the km went to | Medium | Fixed: visits with a location count first; claim remade and checked (OH-2026-003) | `d7b3767e` |
+| 64 | Field Me | Mobile shown raw (+919000000103) | Low | Fixed: +91 90000 00103; checked on the emulator | `9b76000f` |
 
 ## Decisions I took alone
 
@@ -132,6 +146,7 @@ Morning run: the project went all the way to Completed and Closed, with a contra
 | `pnpm lint` | ✅ pass |
 | `pnpm typecheck` | ✅ pass |
 | `pnpm test` (unit) | ✅ 18/18 packages pass (re-run at 03:45 and again at 08:50 after the morning fixes: lint ✅, typecheck ✅, tests ✅ 18/18) |
+| Day 2 (10:05, after fixes 55–64) | lint ✅ (warnings only, as before) · typecheck ✅ · tests ✅ 18/18 |
 | `pnpm test:acceptance` | ⚠️ 18 failures were outdated tests: fixed, the 9 files now pass 106/106. After midnight 2 duty-day files (87, 90) failed because their test data goes back 40–150 minutes into the previous day. Re-run them in the daytime |
 
 ## Web — results by area
@@ -231,6 +246,29 @@ After the owner asked to continue, I restarted the QA stack in dev mode (API and
 | Dark mode | ✅ | Project, quotation, finance pages read well in dark mode. F32 |
 | Production re-check | ✅ | Web built for the QA API and re-checked: task panel, no ghost survey card, phones, "Subsidy 7/7", bank share, address, filter label. Then rebuilt for the normal API (4200) |
 
+## Day-2 run (3 Dec, 09:00–10:30) — the areas left untested
+
+Same QA stack in dev mode (API and web dev scripts, worker on `oneohm-qa`). Metro ran on port 8082 because HelioGrid's own Metro holds 8081 (left alone). Test web passwords for the QA staff users are in `qa-backups/QA-USERS.md`.
+
+| Area | Result | What I did |
+|---|---|---|
+| Tax invoice | ✅ | Issued, bad GSTIN refused, cancelled with a reason (PDF gets a red "Cancelled … Replaced by" band), issued again as 0003 "replaces 0002" |
+| Payment reversal | ✅ | ₹1,000 recorded and reversed: reversal row, reversing ledger entry, receipt PDF red band, milestone open again. Refused on a milestone that had a refund (clear message). F36 |
+| Refunds | ✅ after fix 55 | From a milestone (reopens it; project shows "payment outstanding"), above the paid amount refused, future date refused. F35 |
+| Customer credit | ✅ | A manual payment cancels the open pay link. A signed webhook for that link (customer paid just before) → part applied, rest held as credit. Refund from credit; apply credit to the next milestone (receipt made); above the credit refused |
+| Role access (web) | ✅ after fix 58 | Set-password flow (short password refused, code, lands on Today). Customer / unknown phone: same answer, nothing set. Each role's menu opened page by page and tab by tab: sales, accounts, loan, execution, liaison, store, service, HR, admin (25 settings sections). Blocked pages say so; the API answers 403. F37–F39 |
+| Scope change | ⚠️ F43 | 2.4 → 3 kWp on the loan project: impact (price, material, dates) clear, approve, revision R2 sent (WhatsApp to the test number), accepted → project 3 kWp ₹1,61,318, material 5 panels. Withdraw works. F40–F43 |
+| DISCOM change request | ✅ | Load change: 0 kW refused, phase required, application number required; last step updates the site (5 kW, single phase); customer told when raised and done. F44 |
+| Loan tasks | ⚠️ F45 | Collect documents, submit file, sanction: start, upload, complete; next steps unlock. Loan record: application number, sanctioned amount, mismatch warning. Claim-disbursement step waits for commissioning (not reached) |
+| Battery + ground mount (home) | ✅ after fix 60 | New site "Farm": hybrid 5 kW + 5 kWh battery, ground mount. Battery and ground-mount options come ticked; tasks added (ground-mount survey, battery procure/test, foundations, battery install). F47–F49 |
+| Commercial ground mount | ✅ | Type switched back on. New site "Warehouse": 10.45 kWp three-phase, no subsidy (clear reason), non-DCR default, "collect company papers" step. Not tested: invoice with a real GSTIN (owner) |
+| Cheques and cash | ✅ | Cheque (number, bank, collected by) and cash → "not yet in the bank" → deposit slip DEP/2026-27/0001 → cheque bounced: payment and ledger reversed, milestone due again. F50 |
+| Vendor advance → bill | ✅ after fix 61 | PO filled from the project, sent, advance (above the order refused), approved, paid; goods received with serials; bill approved showing "₹50,000 advance used". A bill already sent by RazorpayX says "Do not pay again". F51–F52 |
+| Reports | ✅ | Collections adds up (₹1,600 returned = ₹1,000 reversal + ₹500 + ₹100 refunds; by method); Team and Delays reports read right; trial balance balanced |
+| Travel claim with a route | ⚠️ F53 | Amit checked in 9:31; GPS driven Kothrud → Farm (≈9.2 km); checked in at the site and saved its location from the phone; drove back; ended the day → claim made by itself: 9.2 km × ₹8 = ₹73.91. Review shows its reasons; approved → payable. Resume withdraws the claim; ending again remakes it. Fix 63 |
+| Field light mode | ✅ after fix 62 | Today, Me, Travel, task screen read well in light; status bar fix checked in light and dark |
+| Web at phone size | ⏭ | Low priority (owner); not done |
+
 ## Open findings (not fixed — owner decision or design)
 
 | # | Where | Finding | Why not fixed |
@@ -257,7 +295,7 @@ After the owner asked to continue, I restarted the QA stack in dev mode (API and
 | F21 | Material return | After "Return to store" of a needed item (inverter), the project still counts it as sent, so it can never be reserved or sent again for that project | Stock custody rule; needs owner's view of returns |
 | F22 | DISCOM change request | After "Cancel request" its steps still show owner and due dates (not marked cancelled) | Low |
 | F23 | Web alerts | "Waiting for your approval" alerts stay unread after the task is approved | Low |
-| F24 | Not tested | A full travel claim with a recorded route (needs work hours, 9:30 onward) and the loan's own tasks (documents, sanction steps) | Time |
+| F24 | (Tested on day 2) | Travel claim with a route and the loan's own tasks — see "Day-2 run", F45 and F53 | — |
 | F25 | Leave | An employee can cancel an approved leave on its first day with no manager step; both days (today included) go back to the balance | Policy |
 | F26 | Install panels task | Installed panel serials are not checked against the serials sent to the project: "XYZ-999" was accepted in place of QA-SN-005. These serials go on the warranty record and subsidy papers | Business rule (block, or warn?) |
 | F27 | Seed products | Starter products have the brand "Starter catalog"; it lands on warranty records ("Inverter: Starter catalog") and reports. Edit brands before go-live | Data |
@@ -266,4 +304,25 @@ After the owner asked to continue, I restarted the QA stack in dev mode (API and
 | F30 | Quotations | A draft can be marked accepted without ever being sent to the customer | Rule |
 | F31 | Field "My month" | The calendar does not mark Sundays or holidays (25 Dec) differently from working days | Design |
 | F32 | Web project header | Narrow cells cut names ("Amit Jadhav (…") and stage labels ("Commissioni…") at laptop width | Design |
-
+| F33 | Every web form | A field error shows twice: under the box and again in the red bar ("Check Customer GSTIN: …"); the bar can name the field differently ("Why" vs "Reason") | Design (app-wide) |
+| F34 | Web session | When the API restarts (a deploy), a user who opens a page is sent to sign-in though their session is fine, and the page they wanted is lost | Needs an error page; design |
+| F35 | Refunds | "Back through Razorpay" only records the refund; it must be done in the Razorpay dashboard. The customer is not told of a refund | Design |
+| F36 | Payments received | "Reverse this payment" is shown on a milestone that had a refund, but is always refused there | Low |
+| F37 | Customer page (sales role) | Sales sees project cards that open "Not part of your role" | Owner: give sales a read-only project, or show plain text |
+| F38 | Sign-in | I&C partners and resellers can set a web password and use the web (Today; reseller: own leads) though the sign-in page says they use the phone apps | Owner: allow or block |
+| F39 | No-access pages | Three wordings: "You don't have access to finance.", "You do not have permission to change settings.", "Not part of your role" | Low, copy |
+| F40 | Change scope | Opens with "System size 2 kWp" (the size first asked) while the project says 2.4 kWp (panels rounded up); impact repeats "2.4 kWp → 3 kWp" | Low, design |
+| F41 | Approvals | One person with both rights can raise and approve a scope change (+₹21,089, one click), or record, approve and pay a vendor advance (₹50,000) or a bill, alone. Roles split the rights; the admin has both | Owner: block same-person approvals? |
+| F42 | Revised quotation | The WhatsApp reads like a brand-new quote ("is ready"); the "What changed" note is not in it | Template (Meta approval) |
+| F43 | Payment schedule (money) | After an accepted price rise that the last customer payment cannot take (loan with the bank paying all), finance gets "Adjust the payment schedule" but no screen or API can change a schedule: the ₹21,089 cannot be collected. The issued invoice stays at the old price with no warning; a matching new loan sanction (₹1,61,318) only shows a mismatch | Owner: how to bill the extra (new customer milestone? due when?) |
+| F44 | DISCOM change request | "Collect documents from the customer" completes with no document; "Start" shows no "in progress" on the step | Low |
+| F45 | Loans | Loan tasks and the loan record are not linked: "Submit loan file … note the reference number" and "Bank loan sanction … record the amount" have no boxes; the loan record has them; tasks do not move its status (status can go Disbursing → Sanctioned) | Design |
+| F46 | Web task panel | "History" lists the whole project's activity (payments, invoices, changes), not this task's | Design |
+| F47 | Quote builder | Inverter products have no on-grid / hybrid type: Hybrid + battery still suggests "On-grid inverter 3 kW", with no warning | Data model |
+| F48 | Projects | A project on a site other than "Home" is named by the site only ("Farm", "Warehouse"); lists and phone cards do not show the customer | Owner: name "QA Customer Pune · Farm"? |
+| F49 | Ground mount / commercial | Commercial bill check still asks "Consumer Aadhaar number"; ground-mount survey asks "Number of floors"; the quote asks "Floors to the roof" (0 accepted); commercial quotes still show the DCR / non-DCR comparison | Low, design |
+| F50 | Cheques | The customer is told "payment received" when a cheque is recorded, but not when it bounces; the deposit slip still lists the bounced cheque with no mark | Design |
+| F51 | Bill review | Shows "To pay ₹1,63,680"; the ₹50,000 advance only shows after approving | Low |
+| F52 | Vendor advance | Can only be marked paid; no "Send by bank" (RazorpayX) as bills have | Design |
+| F53 | Travel (emulator) | The emulator gave no location fixes at the app's "balanced" accuracy: check-in and site check-out saved without location (8 s wait), only 2 route points, return leg paid 0 km. A missing check-out fix always pays the last leg as 0. **Check route recording on a real phone** | Owner check on a real phone; consider using the last fix (≤2 min) when a fresh one does not come |
+| F54 | Small copy | "In the bank" includes money still at Razorpay; "Paid out to the bank, with fees" shows only fees before any payout; Travel says "no route was recorded" while points wait on the phone; Me says "every 2 minutes or every 100 metres" (Android needs both); the vendor-advance dialog has no Cancel button; /reports has no page title | Low, copy |
