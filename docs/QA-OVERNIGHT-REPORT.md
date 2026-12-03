@@ -131,7 +131,7 @@ Morning run: the project went all the way to Completed and Closed, with a contra
 |---|---|
 | `pnpm lint` | ✅ pass |
 | `pnpm typecheck` | ✅ pass |
-| `pnpm test` (unit) | ✅ 18/18 packages pass (re-run at 03:45 after all fixes: lint ✅, typecheck ✅ 18/18, tests ✅ 18/18) |
+| `pnpm test` (unit) | ✅ 18/18 packages pass (re-run at 03:45 and again at 08:50 after the morning fixes: lint ✅, typecheck ✅, tests ✅ 18/18) |
 | `pnpm test:acceptance` | ⚠️ 18 failures were outdated tests: fixed, the 9 files now pass 106/106. After midnight 2 duty-day files (87, 90) failed because their test data goes back 40–150 minutes into the previous day. Re-run them in the daytime |
 
 ## Web — results by area
