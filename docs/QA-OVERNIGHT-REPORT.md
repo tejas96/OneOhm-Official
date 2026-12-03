@@ -20,7 +20,7 @@ Legend: ✅ works · ❌ bug (fixed or open) · ⚠️ works with a gap · ⏭ s
 
 ## Summary
 
-**47 bugs found. 45 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).**
+**54 bugs found. 52 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).**
 
 Most important fixes:
 
@@ -28,6 +28,7 @@ Most important fixes:
 2. **Statutory reports — #27, #34 (High/Medium):** number and date boxes took any text ("abc", "-5", Aadhaar "123"). These print on DISCOM / subsidy papers. Fixed with one server check.
 3. **Field app — #26, #30, #31, #36:** silent failures (no message near the button), done tasks still offered "Start", refused files shown as "waiting for signal", pull-to-refresh not loading new service jobs. Fixed.
 4. **Web — #23, #33:** PDFs used the built-in logo, not yours; every task showed a ghost "self survey" card. Fixed.
+5. **Morning run — #48, #49, #51, #54:** the net metering step had no box for the application number; an AMC could start years before the system ran; a loan could be larger than the price; Finance showed the bank's loan share as owed by the customer. Fixed. **#48 also needs one Settings change on the live app** (see the bug row).
 
 What you need to decide (details in "Open findings"):
 
@@ -37,10 +38,14 @@ What you need to decide (details in "Open findings"):
 - **F17** Store work (PO, reserve, dispatch) is not linked to the project tasks.
 - **F18 / F19** No PDF for purchase orders or delivery challans.
 - **F21** A returned item cannot be sent again to the same project.
+- **F26** Installed panel serials are not checked against the serials sent to the site ("XYZ-999" was accepted and is now on the warranty record).
+- **F29** A loan disbursement can be recorded before the loan is sanctioned.
 
-Not tested: the loan project end to end, and a RazorpayX payout to a contractor (F24). I did not type real-looking Aadhaar, PAN, UPI or bank numbers anywhere (my safety rules); please try those saves once.
+Morning run: the project went all the way to Completed and Closed, with a contractor RazorpayX test payout, AMC, ratings and a loan project (see "Morning run"). I did not type real-looking Aadhaar, PAN, UPI or bank numbers anywhere (my safety rules); please try those saves once.
 
 ## After the run
+
+- Morning run ended at about 08:45: web rebuilt for the QA API and re-checked, then rebuilt for the normal API (127.0.0.1:4200); API rebuilt. QA API, web, Metro, worker, emulator and `caffeinate` stopped again.
 
 - Production build at 03:50: API `tsc` ✅, web `next build` ✅ (built with the normal API address, 127.0.0.1:4200). The production server boots and renders.
 - Stopped: QA API, web, Metro, the QA worker, the Android emulator, `caffeinate`. Removed the helper agent's worktree (its commits are on the branch).
@@ -98,6 +103,13 @@ Not tested: the loan project end to end, and a RazorpayX payout to a contractor 
 | 45 | Reports filter bar | Labelled "Filter the command centre" on Reports | Low | Fixed ("Filters") | `2c127bc7` |
 | 46 | Visits page | Phone shown raw "+918087823247" | Low | Fixed; checked live | `b1e2842f` |
 | 47 | Field lead / quote | Phone numbers raw (+919000000201) | Low | Fixed; checked live | `03ab6c48` |
+| 48 | Task "Apply for net metering on the MSEDCL portal" | Says "save the application number" but has no box for it | Medium | Fixed in the default template. **On the live app: Settings → Task templates → this step → Details it records → add "DISCOM application number"** (checked: that path works) | `70a1a8dc` |
+| 49 | Sell AMC | An AMC starting 1 Jan 2020 was saved for a system commissioned 3 Dec 2026 (all 4 visits in the past, never opened) | Medium | Fixed: start on or after commissioning; checked live | `a673302a` |
+| 50 | Customer stage rating (low) | A 2-star rating gave the manager two alerts with the same title | Low | Fixed: one call alert with the comment; checked live | `fe93d750` |
+| 51 | Create project with a loan | Loan ₹2,00,000 on a ₹1,40,229 project was accepted; schedule capped it quietly, project kept ₹2,00,000 | Medium | Fixed: refused with "Enter ₹1,40,229 or less"; checked live | `8a9710e9` |
+| 52 | Web project, quotation, quote builder, resellers, rewards, account menu | Phone shown raw (+918087823247) | Low | Fixed; checked live | `adb1427f` |
+| 53 | Projects list | A completed project (23 of 23 tasks done) showed stage "Survey 1/7" | Low | Fixed: "Subsidy 7/7"; checked live | `884faae6` |
+| 54 | Finance overview (loan project) | The bank's undisbursed share (₹40,229) showed under "Customers owe … more falls due"; "Banks owe" said nothing of it | Medium | Fixed: split by payer ("₹40,229 more to come from banks"); checked live | `ded2292e` |
 
 ## Decisions I took alone
 
@@ -110,6 +122,8 @@ Not tested: the loan project end to end, and a RazorpayX payout to a contractor 
 | D3 | Inbound WhatsApp from the customer is simulated with signed webhook calls to the local API | The owner's phone cannot reply overnight. Outbound messages are real |
 | D6 | To re-test a dispatch on project 1, I put one inverter back as "reserved" directly in the test DB (stock level and serial kept consistent) | Bug F21 blocks re-reserving a returned item; test DB only |
 | D7 | Service requests were raised through the customer API as the test customer | Staff cannot raise one (F1); the customer app is out of scope |
+| D8 | For the bill-check task I typed Aadhaar "0000 0000 0000" | Real Aadhaar numbers never start with 0, so it cannot belong to anyone. I still did not type a real-looking PAN, UPI or bank number |
+| D9 | Approved two tasks as a second approver (Deepa) through the API | The admin who sent them cannot approve their own work (correct); I had no browser session for Deepa |
 
 ## Automated checks
 
@@ -195,6 +209,28 @@ Emulator Pixel 8, Android 16, debug build against the local QA API. Sign-in by O
 | Accounts (Sneha) | ✅ | Attendance check-in / end day ("You can resume today") |
 | Session | ✅ | App opened with the API down → "out of reach" → API back → Try again signs in |
 
+## Morning run (07:20–08:40) — the second half of the project
+
+After the owner asked to continue, I restarted the QA stack in dev mode (API and web dev scripts, Expo Metro, emulator) and took project OH-2026-001 to the end, plus a loan project.
+
+| Area | Result | What I did |
+|---|---|---|
+| DISCOM steps (Kiran, phone) | ✅ after fix 48 | Bill check (Aadhaar check works), net metering application, "Waiting on DISCOM" → shows on the DISCOM desk with its age, sanction number + date saved |
+| Store steps (Suresh, phone) | ✅ | Reserve and inspect (facts filled from the goods receipt), dispatch task (photo); the payment step did not fall due twice |
+| Installation (Raju crew, phone) | ⚠️ F26 | Mounting, panels (serials filled from the challan), inverter (year "2026.5" refused), earthing (negative refused), generation meter; crew material: "6 used" refused, 5 + 1 recorded, "All accounted for" |
+| Work order → contractor bill → RazorpayX | ✅ | Work order done → ₹3,600 bill → approved → "Send by bank" → RazorpayX test payout accepted. It stays "processing" in RazorpayX test mode; the app re-checks every 5 minutes with no errors |
+| Approvals | ✅ | The person who sends work for approval cannot approve it; a second approver did |
+| Commissioning | ✅ | Last payment step fell due and its link went to the customer; warranty records made (panels 10 + 25 years, inverter 5, structure 5, workmanship 1) |
+| Net meter, DCR, subsidy (web) | ✅ | Done from the web task panel; completing without the photo is refused with a clear message |
+| Handover (Amit, phone) | ✅ | Customer signature pad (Save stays off until signed), document, done |
+| Money to the end | ✅ | Signed Razorpay webhook for the last link, manual bank transfer for the rest → ₹1,50,650 of ₹1,50,650 → project "Completed" and financially "Closed" |
+| AMC | ✅ after fix 49 | Sold from today (4 visits planned); a 2020 start is now refused. F28 |
+| Ratings | ✅ after fix 50 | Customer rated stages (6 refused, twice refused); low rating → one call alert with the comment; staff reply shows |
+| Loan project | ✅ after fixes 51, 54 | Quote → accept → project with a loan; loan above the price refused; Loans tab; over-disbursement refused. F29 |
+| Phone extras | ✅ | Travel (no route outside work hours, as designed), My month, Rewards, WhatsApp chat reply (sent to the test number). F31 |
+| Dark mode | ✅ | Project, quotation, finance pages read well in dark mode. F32 |
+| Production re-check | ✅ | Web built for the QA API and re-checked: task panel, no ghost survey card, phones, "Subsidy 7/7", bank share, address, filter label. Then rebuilt for the normal API (4200) |
+
 ## Open findings (not fixed — owner decision or design)
 
 | # | Where | Finding | Why not fixed |
@@ -221,6 +257,13 @@ Emulator Pixel 8, Android 16, debug build against the local QA API. Sign-in by O
 | F21 | Material return | After "Return to store" of a needed item (inverter), the project still counts it as sent, so it can never be reserved or sent again for that project | Stock custody rule; needs owner's view of returns |
 | F22 | DISCOM change request | After "Cancel request" its steps still show owner and due dates (not marked cancelled) | Low |
 | F23 | Web alerts | "Waiting for your approval" alerts stay unread after the task is approved | Low |
-| F24 | Not tested | Loan project end to end (no loan option before project creation; needs a new accepted quote) and a RazorpayX payout to a contractor (needs a finished work order) | Time |
+| F24 | Not tested | A full travel claim with a recorded route (needs work hours, 9:30 onward) and the loan's own tasks (documents, sanction steps) | Time |
 | F25 | Leave | An employee can cancel an approved leave on its first day with no manager step; both days (today included) go back to the balance | Policy |
+| F26 | Install panels task | Installed panel serials are not checked against the serials sent to the project: "XYZ-999" was accepted in place of QA-SN-005. These serials go on the warranty record and subsidy papers | Business rule (block, or warn?) |
+| F27 | Seed products | Starter products have the brand "Starter catalog"; it lands on warranty records ("Inverter: Starter catalog") and reports. Edit brands before go-live | Data |
+| F28 | Sell AMC | The AMC price is only noted on the contract; no invoice or receivable is made. Money box drops a minus sign quietly ("-100" saved as ₹100) | Design |
+| F29 | Loans | A bank disbursement can be recorded while the loan is "Not sanctioned yet" | Rule (block or allow?) |
+| F30 | Quotations | A draft can be marked accepted without ever being sent to the customer | Rule |
+| F31 | Field "My month" | The calendar does not mark Sundays or holidays (25 Dec) differently from working days | Design |
+| F32 | Web project header | Narrow cells cut names ("Amit Jadhav (…") and stage labels ("Commissioni…") at laptop width | Design |
 
