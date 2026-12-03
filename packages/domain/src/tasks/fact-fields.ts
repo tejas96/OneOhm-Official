@@ -2,20 +2,36 @@
  * The facts tasks record (they feed the statutory reports), with the label people read
  * and the kind of input to show. One list for the API's errors, the web and the apps.
  */
-export type FactInput = 'text' | 'number' | 'date' | 'long';
+export type FactInput = 'text' | 'number' | 'date' | 'long' | 'choice';
 
 export interface FactField {
   readonly key: string;
   readonly label: string;
   readonly input: FactInput;
   readonly hint?: string;
+  /** The values to pick from, for a `choice`. */
+  readonly options?: readonly string[];
 }
 
-type FieldSpec = readonly [label: string, input?: FactInput, hint?: string];
+type FieldSpec = readonly [
+  label: string,
+  input?: FactInput,
+  hint?: string,
+  options?: readonly string[],
+];
+
+/** The structures OneOhm builds, as reports print them (QA F14: picked, not typed). */
+export const STRUCTURE_CHOICES = [
+  'Elevated on RCC roof',
+  'Aluminium rail on RCC roof',
+  'Tin shed',
+  'Ground mount',
+  'Custom',
+] as const;
 
 const SPECS: Readonly<Record<string, FieldSpec>> = {
   site_floors: ['Number of floors', 'number'],
-  structure_type: ['Structure type', 'text', 'For example RCC elevated, tin shed or ground mount'],
+  structure_type: ['Structure type', 'choice', 'The structure the site needs.', STRUCTURE_CHOICES],
   dc_cable_meters: ['DC cable length (m)', 'number'],
   ac_cable_meters: ['AC cable length (m)', 'number'],
   cable_runs: [
@@ -117,7 +133,14 @@ export function factField(key: string): FactField {
   const spec = SPECS[key];
   const input = spec?.[1] ?? (key.endsWith('_date') ? 'date' : 'text');
   const hint = spec?.[2];
-  return { key, label: factLabel(key), input, ...(hint ? { hint } : {}) };
+  const options = spec?.[3];
+  return {
+    key,
+    label: factLabel(key),
+    input,
+    ...(hint ? { hint } : {}),
+    ...(options ? { options } : {}),
+  };
 }
 
 /** Counts and years: a fraction of a floor or a panel makes no sense on a report. */
@@ -128,6 +151,8 @@ const WHOLE_NUMBERS = new Set([
   'inverter_year_of_manufacturing',
 ]);
 
+const sameText = (left: string, right: string) => left.toLowerCase() === right.toLowerCase();
+
 const isRealDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
@@ -137,7 +162,7 @@ const isRealDate = (value: string) =>
  * not negative (reports add and print them); dates are real ones written YYYY-MM-DD.
  */
 export function factProblem(key: string, value: string): string | null {
-  const { label, input } = factField(key);
+  const { label, input, options } = factField(key);
   const typed = value.trim();
   if (typed === '') return null;
   if (input === 'number' && !/^\d+(\.\d+)?$/.test(typed))
@@ -150,6 +175,8 @@ export function factProblem(key: string, value: string): string | null {
     return `${label}: enter the 12 digits from the Aadhaar card.`;
   if (input === 'date' && !isRealDate(typed))
     return `${label}: enter a date as YYYY-MM-DD, like 2026-11-04.`;
+  if (input === 'choice' && options && !options.some((option) => sameText(option, typed)))
+    return `${label}: pick one of ${options.join(', ')}.`;
   return null;
 }
 

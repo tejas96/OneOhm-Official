@@ -158,6 +158,7 @@ export function ChangeFormFields({
           catalog.panels.find((panel) => panel.id === draft.panelProductId),
         )}
         error={inverterError(errors)}
+        needsBattery={draft.batteryProductId !== null}
       />
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t('battery')} error={errors.batteryProductId}>

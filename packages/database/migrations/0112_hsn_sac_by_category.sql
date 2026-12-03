@@ -1,0 +1,1 @@
+ALTER TABLE "company_profile" ADD COLUMN "hsn_sac_by_category" jsonb DEFAULT '{}'::jsonb NOT NULL;

@@ -275,6 +275,11 @@
         "liaisoning": "Liaisoning",
         "other": "Other"
       },
+      "hsn": {
+        "title": "HSN/SAC codes on tax invoices",
+        "description": "A product's own code prints first. Lines with no product code (structure, cables, installation, transport, DISCOM work) print the code of their kind. Check the codes with your CA.",
+        "save": "Save codes"
+      },
       "dialog": {
         "createTitle": "Add product",
         "editTitle": "Edit product",
@@ -299,6 +304,16 @@
         "efficiencyHint": "Printed on quotations, for example 21.5.",
         "technology": "Technology",
         "technologyHint": "For example Mono PERC bifacial or TOPCon.",
+        "inverterType": "Inverter type",
+        "inverterTypeHint": "Hybrid and off-grid inverters can run a battery.",
+        "inverterTypePick": "Choose the type",
+        "inverterTypes": {
+          "On-grid": "On-grid",
+          "Hybrid": "Hybrid (runs a battery)",
+          "Off-grid": "Off-grid"
+        },
+        "hsnSac": "HSN/SAC code",
+        "hsnSacHint": "Printed on tax invoices. 4, 6 or 8 digits.",
         "warrantyYears": "Warranty (years)",
         "datasheetLater": "Save the product first, then add its datasheet.",
         "noDatasheet": "No datasheet yet",

@@ -14,8 +14,11 @@ export interface ChoiceChipsProps<T extends string> {
   readonly value: T | null;
   readonly onChange: (value: T) => void;
   readonly label: string;
-  /** Segmented: equal-width tabs in one track. Chips: a scrollable row. */
-  readonly kind?: 'chips' | 'segmented';
+  /**
+   * Segmented: equal-width tabs in one track. Chips: a scrollable row. Wrap: chips on as
+   * many lines as they need, so long labels are never hidden off the edge.
+   */
+  readonly kind?: 'chips' | 'segmented' | 'wrap';
 }
 
 /** Pick one of a few options: a segmented track or a row of chips. */
@@ -53,6 +56,13 @@ export function ChoiceChips<T extends string>({
         accessibilityLabel={label}
         style={[styles.track, { backgroundColor: colors.surfaceSunken }]}
       >
+        {items}
+      </View>
+    );
+  }
+  if (kind === 'wrap') {
+    return (
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.wrap}>
         {items}
       </View>
     );
@@ -96,6 +106,7 @@ function chipStyle(colors: Colors, segmented: boolean, selected: boolean) {
 
 const styles = StyleSheet.create({
   row: { gap: 8, paddingVertical: 2 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 },
   chip: {
     borderWidth: 1,
     borderRadius: RADIUS.full,

@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { StarterNotice } from '../starter-notice';
 import { useAllProducts } from '../use-settings';
+import { HsnCodesCard } from './hsn-codes-card';
 import { ProductDialog } from './product-dialog';
 
 /** The seed marks its placeholder products with this brand. */
@@ -179,6 +180,7 @@ export function ProductsPanel() {
           rowKey={(product) => product.id}
         />
       )}
+      <HsnCodesCard />
       <ProductDialog
         open={adding || editing !== null}
         product={editing}

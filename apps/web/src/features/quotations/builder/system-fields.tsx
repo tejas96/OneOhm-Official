@@ -125,6 +125,7 @@ export function SystemFields({
         )}
         error={inverterError(errors)}
         hint={state.inverterChosen ? undefined : t('inverterHint')}
+        needsBattery={state.systemType !== 'on_grid' || state.batteryProductId !== null}
       />
 
       {state.systemType !== 'on_grid' && (

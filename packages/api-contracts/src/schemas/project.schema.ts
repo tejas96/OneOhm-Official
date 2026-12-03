@@ -16,8 +16,10 @@ export const projectTypeSchema = z.enum(PROJECT_TYPES);
 export const factFieldSchema = z.object({
   key: z.string(),
   label: z.string(),
-  input: z.enum(['text', 'number', 'date', 'long']),
+  input: z.enum(['text', 'number', 'date', 'long', 'choice']),
   hint: z.string().optional(),
+  /** The values to pick from, for a `choice` (QA F14). */
+  options: z.array(z.string()).readonly().optional(),
 });
 export type FactFieldInfo = z.infer<typeof factFieldSchema>;
 export const taskStatusSchema = z.enum([

@@ -1,5 +1,5 @@
 import type { FactFieldInfo, ProjectTask } from '@oneohm/api-contracts';
-import { Card, Field, Input, Text } from '@oneohm/mobile-ui';
+import { Card, ChoiceChips, Field, Input, Text } from '@oneohm/mobile-ui';
 import { StyleSheet, View } from 'react-native';
 import { COMMON } from '@/copy/common';
 import { TASK } from '@/copy/tasks';
@@ -28,17 +28,27 @@ function FactFields({ fields, facts, errors, onFact }: FieldsProps) {
       hint={field.input === 'date' ? (field.hint ?? TASK.dateHint) : field.hint}
       error={factError(errors, field.key)}
     >
-      <Input
-        value={facts[field.key] ?? ''}
-        onChangeText={(value) => onFact(field.key, value)}
-        maxLength={2000}
-        invalid={Boolean(factError(errors, field.key))}
-        multiline={field.input === 'long'}
-        keyboardType={
-          field.input === 'number' || field.input === 'date' ? KEYBOARD[field.input] : 'default'
-        }
-        accessibilityLabel={field.label}
-      />
+      {field.input === 'choice' && field.options ? (
+        <ChoiceChips
+          kind="wrap"
+          label={field.label}
+          choices={field.options.map((option) => ({ value: option, label: option }))}
+          value={field.options.find((option) => option === facts[field.key]) ?? null}
+          onChange={(value) => onFact(field.key, value)}
+        />
+      ) : (
+        <Input
+          value={facts[field.key] ?? ''}
+          onChangeText={(value) => onFact(field.key, value)}
+          maxLength={2000}
+          invalid={Boolean(factError(errors, field.key))}
+          multiline={field.input === 'long'}
+          keyboardType={
+            field.input === 'number' || field.input === 'date' ? KEYBOARD[field.input] : 'default'
+          }
+          accessibilityLabel={field.label}
+        />
+      )}
     </Field>
   ));
 }
