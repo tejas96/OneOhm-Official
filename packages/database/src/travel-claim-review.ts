@@ -132,7 +132,9 @@ export async function reviewDayClaim(
     },
     manual ? { ...policy.travel, autoApprove: true } : policy.travel,
   );
-  return { review, projectId: busiestProject(visits), amountPaise };
+  // The cost goes to a project the paid km went to: visits with a location count first.
+  const located = visits.filter((visit) => visit.latitude !== null || visit.cleared !== null);
+  return { review, projectId: busiestProject(located.length > 0 ? located : visits), amountPaise };
 }
 
 export const sameReasons = (left: readonly string[] | null, right: readonly string[]): boolean =>
