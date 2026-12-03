@@ -3,6 +3,7 @@ import type {
   FeedbackEntry,
   ServiceAssignee,
   ServiceTicket,
+  serviceTicketInputSchema,
   serviceTicketQuerySchema,
 } from '@oneohm/api-contracts';
 import {
@@ -12,6 +13,7 @@ import {
   type DatabaseExecutor,
   holdersOf,
   notify,
+  openServiceRequest,
   projects,
   serviceCategories,
   serviceRequests,
@@ -23,7 +25,9 @@ import type { z } from 'zod';
 import { recordAudit } from '../../common/audit';
 import { invalid, notFound } from '../../common/http/errors';
 import { queueWhatsApp } from '../../common/outbox';
+import { pickableCategory } from '../../common/read-models/service-categories';
 import { serviceRequestRows, toTicket } from '../../common/read-models/service-request-rows';
+import { announceServiceRequest } from '../../common/service-request-notice';
 import { DATABASE, type Database } from '../../config/core.module';
 import { tellFixed } from '../care/fixed-check';
 import { tellServiceStatus } from '../care/service-status';
@@ -32,6 +36,7 @@ import { changesFor, type Patch } from './service-ticket-changes';
 
 type Ticket = ServiceTicket;
 type Query = z.infer<typeof serviceTicketQuerySchema>;
+type TicketInput = z.infer<typeof serviceTicketInputSchema>;
 const STATUS_LABEL: Readonly<Record<Ticket['status'], string>> = {
   open: 'received',
   in_progress: 'being worked on',
@@ -79,6 +84,30 @@ function assignedNotice(current: Row, owner: string, now: Date) {
     subject: { type: 'service_request' as const, id: request.id, projectId: request.projectId },
     dedupeKey: `service_assigned:${request.id}:${owner}:${now.getTime()}`,
   };
+}
+
+/** The customer must exist, and a project named must be theirs. */
+async function assertCustomerProject(
+  tx: DatabaseExecutor,
+  customerId: string,
+  projectId: string | null,
+): Promise<void> {
+  const [customer] = await tx
+    .select({ id: customers.id })
+    .from(customers)
+    .where(eq(customers.id, customerId))
+    .limit(1);
+  if (!customer) throw notFound('That customer');
+  if (!projectId) return;
+  const [project] = await tx
+    .select({ customerId: projects.customerId })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .limit(1);
+  if (project?.customerId !== customerId)
+    throw invalid('Pick one of this customer’s projects.', {
+      projectId: 'That project is not this customer’s.',
+    });
 }
 
 /** Customer service requests and ratings, as the office sees and works them. */
@@ -130,6 +159,37 @@ export class ServiceDeskService {
           left.open - right.open ||
           left.name.localeCompare(right.name),
       );
+  }
+
+  /**
+   * QA F1: a request the office logs for a customer who phoned or walked in. Same service
+   * levels and owner as one raised in the app; the customer gets a WhatsApp note.
+   */
+  async log(actorId: string, input: TicketInput): Promise<Ticket> {
+    const id = await this.db.transaction(async (tx) => {
+      await assertCustomerProject(tx, input.customerId, input.projectId ?? null);
+      const projectId = input.projectId ?? null;
+      const created = await openServiceRequest(tx, {
+        customerId: input.customerId,
+        projectId,
+        category: await pickableCategory(tx, input.category),
+        description: input.description,
+      });
+      await announceServiceRequest(
+        tx,
+        created,
+        { projectId, description: input.description },
+        actorId,
+      );
+      const [row] = await serviceRequestRows(tx, eq(serviceRequests.id, created.id));
+      if (row) await tellStatus(tx, row, 'open', new Date());
+      await recordAudit(tx, actorId, 'service_request.logged', 'service_request', created.id, {
+        customerId: input.customerId,
+        category: input.category,
+      });
+      return created.id;
+    });
+    return toTicket(await this.one(id), new Date());
   }
 
   /** Changes a request; `tellCustomer` false keeps a reassignment quiet to the customer ("Send nearest"). */

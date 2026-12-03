@@ -212,9 +212,20 @@ function MaterialLinks({ material }: { readonly material: ProjectMaterial }) {
       {material.dispatches.length > 0 && (
         <p>
           {t('challans')}:{' '}
-          <span className="font-mono text-ink">
-            {material.dispatches.map((dispatch) => dispatch.number).join(', ')}
-          </span>
+          {material.dispatches.map((dispatch, index) => (
+            <span key={dispatch.id}>
+              {index > 0 && ', '}
+              {/* QA F19: the challan PDF that travels with the goods. */}
+              <a
+                href={`/api/v1/inventory/dispatches/${dispatch.id}/pdf?disposition=inline`}
+                target="_blank"
+                rel="noopener"
+                className="font-mono text-accent hover:underline"
+              >
+                {dispatch.number}
+              </a>
+            </span>
+          ))}
         </p>
       )}
     </div>

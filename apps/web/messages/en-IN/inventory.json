@@ -190,7 +190,8 @@
         "close": "{number} closed"
       },
       "failed": "That did not work",
-      "totals": "Before GST {subtotal} · GST {tax}"
+      "totals": "Before GST {subtotal} · GST {tax}",
+      "pdf": "Purchase order PDF"
     },
     "receive": {
       "title": "Receive goods on {number}",
@@ -302,7 +303,8 @@
       "serials": "{count, plural, one {# serial} other {# serials}}",
       "search": "Search by challan, project, vehicle, item or serial",
       "noMatchTitle": "No dispatches match",
-      "noMatchBody": "Try another word, or clear the search."
+      "noMatchBody": "Try another word, or clear the search.",
+      "pdf": "Delivery challan PDF"
     },
     "material": {
       "title": "Material",

@@ -1,8 +1,8 @@
 'use client';
 
 import type { Dispatch } from '@oneohm/api-contracts';
-import { cn, EmptyState, Input, listItemEnter } from '@oneohm/design-system/web';
-import { Search, Truck } from 'lucide-react';
+import { Button, cn, EmptyState, Input, listItemEnter } from '@oneohm/design-system/web';
+import { FileDown, Search, Truck } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -134,6 +134,21 @@ export function DispatchCard({
             .join(' · ')}
         </p>
       )}
+      <Button
+        asChild
+        variant="quiet"
+        size="sm"
+        leadingIcon={<FileDown />}
+        className="mt-auto self-start"
+      >
+        <a
+          href={`/api/v1/inventory/dispatches/${dispatch.id}/pdf?disposition=inline`}
+          target="_blank"
+          rel="noopener"
+        >
+          {t('pdf')}
+        </a>
+      </Button>
     </article>
   );
 }

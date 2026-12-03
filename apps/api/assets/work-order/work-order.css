@@ -22,7 +22,8 @@
   vertical-align: top;
 }
 
-.w-num {
+.w-num,
+.w-table th.w-num {
   text-align: right;
   white-space: nowrap;
 }
