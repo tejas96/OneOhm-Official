@@ -125,7 +125,10 @@ export const financeOverviewSchema = z.object({
     customerPaise: paiseSchema,
     bankPaise: paiseSchema,
     advancesPaise: paiseSchema,
+    /** Customer payments not due yet. */
     notDueYetPaise: paiseSchema,
+    /** Loan disbursements not due yet (the bank's share still to come). */
+    bankNotDueYetPaise: paiseSchema,
     ageing: ageingSchema,
   }),
   payables: z.object({

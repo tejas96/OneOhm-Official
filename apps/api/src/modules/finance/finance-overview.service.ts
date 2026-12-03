@@ -90,7 +90,11 @@ export class FinanceOverviewService {
         customerPaise: sumOf((item) => item.nextAction === 'collect_from_customer'),
         bankPaise: sumOf((item) => item.nextAction === 'claim_from_bank'),
         advancesPaise: -(balances.get(ACCOUNT.advancesReceived) ?? 0),
-        notDueYetPaise: sumOf((item) => item.nextAction === 'not_due_yet'),
+        // Not due yet, split by who pays: a loan's share is the bank's, not the customer's.
+        notDueYetPaise: sumOf((item) => item.nextAction === 'not_due_yet' && item.payer !== 'bank'),
+        bankNotDueYetPaise: sumOf(
+          (item) => item.nextAction === 'not_due_yet' && item.payer === 'bank',
+        ),
         ageing,
       },
       payables: {

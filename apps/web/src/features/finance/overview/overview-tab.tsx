@@ -68,7 +68,11 @@ export function OverviewTab() {
         <Tile
           label={t('banksOwe')}
           value={formatInrCompact(receivables.bankPaise)}
-          note={t('banksNote')}
+          note={
+            receivables.bankNotDueYetPaise > 0
+              ? t('banksLater', { amount: formatInrCompact(receivables.bankNotDueYetPaise) })
+              : t('banksNote')
+          }
         />
         <Tile
           label={t('billsOpen')}
