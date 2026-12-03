@@ -20,7 +20,7 @@ Legend: ✅ works · ❌ bug (fixed or open) · ⚠️ works with a gap · ⏭ s
 
 ## Summary
 
-**65 bugs found. 63 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).** Day 2 (3 Dec, 09:00–10:30) finished the areas left untested: see "Day-2 run".
+**66 bugs found. 64 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).** Day 2 (3 Dec, 09:00–10:30) finished the areas left untested: see "Day-2 run".
 
 Most important fixes:
 
@@ -40,7 +40,6 @@ What you need to decide (details in "Open findings"):
 - **F21** A returned item cannot be sent again to the same project.
 - **F26** Installed panel serials are not checked against the serials sent to the site ("XYZ-999" was accepted and is now on the warranty record).
 - **F29** A loan disbursement can be recorded before the loan is sanctioned.
-- **F41** One person with both rights can raise and approve a scope change, or record, approve and pay a vendor advance, alone.
 - **F38** I&C partners and resellers can set a web password and use the web, though the sign-in page says they use the phone apps.
 
 Morning run: the project went all the way to Completed and Closed, with a contractor RazorpayX test payout, AMC, ratings and a loan project (see "Morning run"). I did not type real-looking Aadhaar, PAN, UPI or bank numbers anywhere (my safety rules); please try those saves once.
@@ -124,6 +123,7 @@ Morning run: the project went all the way to Completed and Closed, with a contra
 | 63 | Automatic travel claim | Costed to the first visit's project (a visit with no location that added no km), not the project the km went to | Medium | Fixed: visits with a location count first; claim remade and checked (OH-2026-003) | `d7b3767e` |
 | 64 | Field Me | Mobile shown raw (+919000000103) | Low | Fixed: +91 90000 00103; checked on the emulator | `9b76000f` |
 | 65 | Accepted price rise (F43, owner's rule) | When the last customer payment could not take a price rise (a loan with the bank paying it all), finance was told to "adjust the schedule" but no screen could: the extra could never be collected | High | Fixed by your rule: the extra becomes its own payment "Extra for the revised price", due now: booked (receivable + GST), finance told, customer asked to pay (named so in en / mr / hi). It goes before an unpaid last payment; otherwise the final-link sweep sends its link. A price fall still goes to finance (refund or credit). Checked live twice: ₹21,089 at the end (pay link sent by the sweep) and ₹21,090 before an unpaid one (asked at once) | `eec3dcfc` |
+| 66 | Approvals (F41) | One person with both rights could raise and approve a scope change, or record and approve a vendor advance or a bill they entered, alone | High | Fixed: the maker is refused ("Someone else approves … It is waiting with them.") while someone else holds the right; when they are the only one, it goes through and the audit marks it self-approved. Bills keep who entered them (migration 0111). Checked live: admin refused on a scope change, an advance and a bill; Amit / Deepa approved them; with the admin as the only payment approver a bill went through marked `only_approver` | `abdae7ea` |
 
 ## Decisions I took alone
 
@@ -312,7 +312,7 @@ Same QA stack in dev mode (API and web dev scripts, worker on `oneohm-qa`). Metr
 | F38 | Sign-in | I&C partners and resellers can set a web password and use the web (Today; reseller: own leads) though the sign-in page says they use the phone apps | Owner: allow or block |
 | F39 | No-access pages | Three wordings: "You don't have access to finance.", "You do not have permission to change settings.", "Not part of your role" | Low, copy |
 | F40 | Change scope | Opens with "System size 2 kWp" (the size first asked) while the project says 2.4 kWp (panels rounded up); impact repeats "2.4 kWp → 3 kWp" | Low, design |
-| F41 | Approvals | One person with both rights can raise and approve a scope change (+₹21,089, one click), or record, approve and pay a vendor advance (₹50,000) or a bill, alone. Roles split the rights; the admin has both | Owner: block same-person approvals? |
+| F41 | Approvals | **Fixed as bug 66** (maker-checker on scope changes, vendor advances and bills; the only approver still can, marked self-approved). Note: in the test data only the Super Admin can approve payments, so payment approvals there are always self-approved | Give a second person "Approve outgoing payments" |
 | F42 | Revised quotation | The WhatsApp reads like a brand-new quote ("is ready"); the "What changed" note is not in it | Template (Meta approval) |
 | F43 | Payment schedule (money) | **Fixed as bug 65** (your rule: a new payment, due now). Still open: an invoice issued before the change stays at the old price (cancel and issue again), and the ₹21,089 from change 1 (accepted before the fix) has no payment on the test project | Finance to re-issue the invoice |
 | F44 | DISCOM change request | "Collect documents from the customer" completes with no document; "Start" shows no "in progress" on the step | Low |
