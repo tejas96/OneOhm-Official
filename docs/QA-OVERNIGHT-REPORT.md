@@ -20,7 +20,7 @@ Legend: ✅ works · ❌ bug (fixed or open) · ⚠️ works with a gap · ⏭ s
 
 ## Summary
 
-**64 bugs found. 62 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).** Day 2 (3 Dec, 09:00–10:30) finished the areas left untested: see "Day-2 run".
+**65 bugs found. 63 fixed (checked live) and pushed to `feat/duty-day-base`. 2 stay open for your decision: #5 (zod 3 → 4 upgrade for a security advisory) and #25 (HSN/SAC codes).** Day 2 (3 Dec, 09:00–10:30) finished the areas left untested: see "Day-2 run".
 
 Most important fixes:
 
@@ -40,7 +40,6 @@ What you need to decide (details in "Open findings"):
 - **F21** A returned item cannot be sent again to the same project.
 - **F26** Installed panel serials are not checked against the serials sent to the site ("XYZ-999" was accepted and is now on the warranty record).
 - **F29** A loan disbursement can be recorded before the loan is sanctioned.
-- **F43 (money)** When an accepted change raises the price and the last customer payment cannot take it (e.g. a loan where the bank pays it all), finance is told to "adjust the payment schedule", but no screen can do that. The extra (₹21,089 in the test) cannot be collected.
 - **F41** One person with both rights can raise and approve a scope change, or record, approve and pay a vendor advance, alone.
 - **F38** I&C partners and resellers can set a web password and use the web, though the sign-in page says they use the phone apps.
 
@@ -124,6 +123,7 @@ Morning run: the project went all the way to Completed and Closed, with a contra
 | 62 | Field + customer app (all scrolling screens) | Scrolled content ran under the status bar: text over the clock and icons, light and dark | Medium | Fixed: a strip behind the status bar that matches the glow; no seam at rest; pull-to-refresh spinner moved below it; checked on the emulator | `2564cb8d` |
 | 63 | Automatic travel claim | Costed to the first visit's project (a visit with no location that added no km), not the project the km went to | Medium | Fixed: visits with a location count first; claim remade and checked (OH-2026-003) | `d7b3767e` |
 | 64 | Field Me | Mobile shown raw (+919000000103) | Low | Fixed: +91 90000 00103; checked on the emulator | `9b76000f` |
+| 65 | Accepted price rise (F43, owner's rule) | When the last customer payment could not take a price rise (a loan with the bank paying it all), finance was told to "adjust the schedule" but no screen could: the extra could never be collected | High | Fixed by your rule: the extra becomes its own payment "Extra for the revised price", due now: booked (receivable + GST), finance told, customer asked to pay (named so in en / mr / hi). It goes before an unpaid last payment; otherwise the final-link sweep sends its link. A price fall still goes to finance (refund or credit). Checked live twice: ₹21,089 at the end (pay link sent by the sweep) and ₹21,090 before an unpaid one (asked at once) | `eec3dcfc` |
 
 ## Decisions I took alone
 
@@ -257,7 +257,7 @@ Same QA stack in dev mode (API and web dev scripts, worker on `oneohm-qa`). Metr
 | Refunds | ✅ after fix 55 | From a milestone (reopens it; project shows "payment outstanding"), above the paid amount refused, future date refused. F35 |
 | Customer credit | ✅ | A manual payment cancels the open pay link. A signed webhook for that link (customer paid just before) → part applied, rest held as credit. Refund from credit; apply credit to the next milestone (receipt made); above the credit refused |
 | Role access (web) | ✅ after fix 58 | Set-password flow (short password refused, code, lands on Today). Customer / unknown phone: same answer, nothing set. Each role's menu opened page by page and tab by tab: sales, accounts, loan, execution, liaison, store, service, HR, admin (25 settings sections). Blocked pages say so; the API answers 403. F37–F39 |
-| Scope change | ⚠️ F43 | 2.4 → 3 kWp on the loan project: impact (price, material, dates) clear, approve, revision R2 sent (WhatsApp to the test number), accepted → project 3 kWp ₹1,61,318, material 5 panels. Withdraw works. F40–F43 |
+| Scope change | ✅ after fix 65 | 2.4 → 3 kWp on the loan project: impact (price, material, dates) clear, approve, revision R2 sent (WhatsApp to the test number), accepted → project 3 kWp ₹1,61,318, material 5 panels. Withdraw works. F40–F43 |
 | DISCOM change request | ✅ | Load change: 0 kW refused, phase required, application number required; last step updates the site (5 kW, single phase); customer told when raised and done. F44 |
 | Loan tasks | ⚠️ F45 | Collect documents, submit file, sanction: start, upload, complete; next steps unlock. Loan record: application number, sanctioned amount, mismatch warning. Claim-disbursement step waits for commissioning (not reached) |
 | Battery + ground mount (home) | ✅ after fix 60 | New site "Farm": hybrid 5 kW + 5 kWh battery, ground mount. Battery and ground-mount options come ticked; tasks added (ground-mount survey, battery procure/test, foundations, battery install). F47–F49 |
@@ -314,7 +314,7 @@ Same QA stack in dev mode (API and web dev scripts, worker on `oneohm-qa`). Metr
 | F40 | Change scope | Opens with "System size 2 kWp" (the size first asked) while the project says 2.4 kWp (panels rounded up); impact repeats "2.4 kWp → 3 kWp" | Low, design |
 | F41 | Approvals | One person with both rights can raise and approve a scope change (+₹21,089, one click), or record, approve and pay a vendor advance (₹50,000) or a bill, alone. Roles split the rights; the admin has both | Owner: block same-person approvals? |
 | F42 | Revised quotation | The WhatsApp reads like a brand-new quote ("is ready"); the "What changed" note is not in it | Template (Meta approval) |
-| F43 | Payment schedule (money) | After an accepted price rise that the last customer payment cannot take (loan with the bank paying all), finance gets "Adjust the payment schedule" but no screen or API can change a schedule: the ₹21,089 cannot be collected. The issued invoice stays at the old price with no warning; a matching new loan sanction (₹1,61,318) only shows a mismatch | Owner: how to bill the extra (new customer milestone? due when?) |
+| F43 | Payment schedule (money) | **Fixed as bug 65** (your rule: a new payment, due now). Still open: an invoice issued before the change stays at the old price (cancel and issue again), and the ₹21,089 from change 1 (accepted before the fix) has no payment on the test project | Finance to re-issue the invoice |
 | F44 | DISCOM change request | "Collect documents from the customer" completes with no document; "Start" shows no "in progress" on the step | Low |
 | F45 | Loans | Loan tasks and the loan record are not linked: "Submit loan file … note the reference number" and "Bank loan sanction … record the amount" have no boxes; the loan record has them; tasks do not move its status (status can go Disbursing → Sanctioned) | Design |
 | F46 | Web task panel | "History" lists the whole project's activity (payments, invoices, changes), not this task's | Design |
