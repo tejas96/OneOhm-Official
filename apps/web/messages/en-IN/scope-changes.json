@@ -141,6 +141,7 @@
       },
       "next": {
         "toApprove": "A project manager approves it. The customer then confirms the new revision.",
+        "toApproveOwn": "You raised it, so another project manager approves it. The customer then confirms the new revision.",
         "toSend": "Open the revision and send it to the customer.",
         "withCustomer": "Record the customer's answer on the revision. Accepting it applies the change.",
         "accepted": "",

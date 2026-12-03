@@ -30,9 +30,11 @@ export async function raiseBill(
     readonly input: ReceiptData;
     readonly amountPaise: number;
     readonly gstPaise: number;
+    /** Who recorded the receipt: they do not approve the bill it raises while someone else can. */
+    readonly createdByUserId: string;
   },
 ): Promise<string | null> {
-  const { number, order, vendor, input, amountPaise, gstPaise } = context;
+  const { number, order, vendor, input, amountPaise, gstPaise, createdByUserId } = context;
   if (amountPaise <= 0) return null;
   const invoice = input.vendorInvoiceNumber ? ` · invoice ${input.vendorInvoiceNumber}` : '';
   const [payable] = await tx
@@ -47,6 +49,7 @@ export async function raiseBill(
       gstPaise,
       vendorInvoicePaise: input.vendorInvoicePaise,
       dueOn: addDays(input.receivedOn, vendor.paymentTermsDays),
+      createdByUserId,
     })
     .returning({ id: payables.id });
   return payable?.id ?? null;

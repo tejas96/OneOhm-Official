@@ -56,6 +56,7 @@ export class ReceivingService {
         input,
         amountPaise: amount,
         gstPaise,
+        createdByUserId: actor.userId,
       });
       const [receipt] = await tx
         .insert(goodsReceipts)

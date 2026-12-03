@@ -16,6 +16,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
+import { approvingOwn } from '../../common/own-approval';
 import { DATABASE, type Database } from '../../config/core.module';
 import { assertBillWithinLimit } from '../business-settings/approval-limit';
 import { type ManualPayment, recordManualPayment } from './payable-manual-payment';
@@ -124,6 +125,7 @@ export class PayablesService {
           billNumber: input.billNumber ?? null,
           amountPaise: input.amountPaise,
           dueOn: input.dueOn,
+          createdByUserId: actor.userId,
           tdsBp: input.tdsBp ?? 0,
           tdsPaise: billTds({
             amountPaise: input.amountPaise,
@@ -181,6 +183,18 @@ export class PayablesService {
   async approve(actor: Actor, id: string): Promise<Payable> {
     await assertBillWithinLimit(this.db, actor, id);
     await this.db.transaction(async (tx) => {
+      const [bill] = await tx
+        .select({ createdBy: payables.createdByUserId })
+        .from(payables)
+        .where(eq(payables.id, id))
+        .limit(1);
+      const own = await approvingOwn(
+        tx,
+        actor,
+        bill?.createdBy ?? null,
+        'finance.approve_payments',
+        'Someone else approves a bill you entered. It is waiting with them.',
+      );
       const [updated] = await tx
         .update(payables)
         .set({
@@ -202,6 +216,7 @@ export class PayablesService {
       if (receipt) await applyVendorAdvances(tx, receipt.orderId, actor.userId);
       await recordAudit(tx, actor.userId, 'payable.approved', 'payable', id, {
         amountPaise: updated.amount,
+        ...(own ? { selfApproved: true, reason: 'only_approver' } : {}),
       });
     });
     return this.get(id);

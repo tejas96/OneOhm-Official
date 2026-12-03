@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { describeError } from '@/lib/api/api-error';
-import { useCan } from '@/providers/current-user';
+import { useCan, useCurrentUser } from '@/providers/current-user';
 import { ChangeImpactView } from './change-impact-view';
 import { useChangeActions, useProjectChanges } from './use-project-changes';
 import { WithdrawChangeDialog } from './withdraw-change-dialog';
@@ -60,6 +60,9 @@ function OpenChange({
   const now = useNow();
   const toast = useToast();
   const canManage = useCan('projects.manage');
+  const me = useCurrentUser();
+  // Who raised it does not approve it while another manager can (the API decides).
+  const own = change.raisedById === me.id;
   const { approve } = useChangeActions(change.projectId);
   const [approving, setApproving] = useState(false);
   const step = stage(change);
@@ -103,7 +106,7 @@ function OpenChange({
       <div className="flex flex-wrap gap-2">
         {canManage && change.status === 'raised' && (
           <Button
-            variant="primary"
+            variant={own ? 'secondary' : 'primary'}
             size="sm"
             leadingIcon={<Check />}
             pending={approving}
@@ -129,7 +132,9 @@ function OpenChange({
           </Button>
         )}
       </div>
-      <p className="type-body-sm text-ink-faint">{t(`next.${step.key}`)}</p>
+      <p className="type-body-sm text-ink-faint">
+        {t(own && step.key === 'toApprove' ? 'next.toApproveOwn' : `next.${step.key}`)}
+      </p>
     </div>
   );
 }
