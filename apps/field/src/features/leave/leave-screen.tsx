@@ -23,6 +23,7 @@ import { COMMON } from '@/copy/common';
 import { LEAVE } from '@/copy/workforce';
 import { useWorkday } from '@/features/attendance/use-workday';
 import { confirmAction } from '@/lib/confirm';
+import { businessToday } from '@/lib/dates';
 import { BackupStatus } from './backup-status';
 import { CoverCard } from './cover-card';
 import { dateRange } from './date-range';
@@ -181,7 +182,9 @@ function RequestCard({ request }: { readonly request: LeaveRequestRecord }) {
         </Text>
       ) : null}
       <BackupStatus request={request} />
-      {request.status === 'pending' || request.status === 'approved' ? (
+      {/* QA F25: once approved leave has begun, only the manager changes it. */}
+      {request.status === 'pending' ||
+      (request.status === 'approved' && request.fromDate > businessToday()) ? (
         <Button
           label={LEAVE.cancel}
           size="sm"

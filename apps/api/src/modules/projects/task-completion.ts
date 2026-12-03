@@ -24,6 +24,7 @@ import { finishVisit } from '../visits/visit-store';
 import { awardTaskPoints } from '../workforce/points';
 import { askForStageRating } from '../workforce/rating-request';
 import { closeIfSettled } from './financial-closure';
+import { syncSiteFromTask } from './site-from-survey';
 import { tellCustomerAbout, tellManagerDone } from './task-messages';
 import { followLateFinish } from './task-schedule';
 
@@ -102,6 +103,8 @@ export async function finishTask(tx: Transaction, task: TaskRow, userId: string)
   // The journey runs first: a step with a richer message of its own skips the generic update.
   // A loan step writes what it recorded into the loan record (QA F45).
   await syncLoanFromTask(tx, task, userId);
+  // A survey's floors become the site's (QA F5).
+  await syncSiteFromTask(tx, task, userId);
   const toldInJourney = await journeyOnComplete(tx, task, userId);
   await tellCustomerAbout(tx, task, 'completed', toldInJourney);
   await tellManagerDone(tx, task, userId);

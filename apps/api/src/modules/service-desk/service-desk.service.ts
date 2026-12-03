@@ -15,8 +15,10 @@ import {
   notify,
   openServiceRequest,
   projects,
+  readBusinessCalendar,
   serviceCategories,
   serviceRequests,
+  siteVisits,
   users,
 } from '@oneohm/database';
 import { slaBreached } from '@oneohm/domain';
@@ -37,6 +39,8 @@ import { changesFor, type Patch } from './service-ticket-changes';
 type Ticket = ServiceTicket;
 type Query = z.infer<typeof serviceTicketQuerySchema>;
 type TicketInput = z.infer<typeof serviceTicketInputSchema>;
+/** Letters a fix note needs when no one visited the site. */
+const NOTE_WITHOUT_VISIT = 10;
 const STATUS_LABEL: Readonly<Record<Ticket['status'], string>> = {
   open: 'received',
   in_progress: 'being worked on',
@@ -192,6 +196,22 @@ export class ServiceDeskService {
     return toTicket(await this.one(id), new Date());
   }
 
+  /**
+   * QA F2: a request closed with no check-in at the site says how it was fixed (a phone
+   * call, a setting changed remotely), so "resolved" never stands for nothing done.
+   */
+  private async assertFixExplained(id: string, note: string | null | undefined): Promise<void> {
+    const [visit] = await this.db
+      .select({ id: siteVisits.id })
+      .from(siteVisits)
+      .where(eq(siteVisits.serviceRequestId, id))
+      .limit(1);
+    if (visit || (note?.trim().length ?? 0) >= NOTE_WITHOUT_VISIT) return;
+    throw invalid('No one checked in at the site. Say how it was fixed, for example on a call.', {
+      resolutionNote: 'Say how it was fixed without a site visit.',
+    });
+  }
+
   /** Changes a request; `tellCustomer` false keeps a reassignment quiet to the customer ("Send nearest"). */
   async update(
     actorId: string,
@@ -205,8 +225,14 @@ export class ServiceDeskService {
     if (moved) await this.assertCategory(moved);
     // The new category's reply-by and fix-by times replace the old ones.
     const recategory = moved
-      ? { hours: await categoryHours(this.db, moved), scheduledFor: current.visitDueOn ?? null }
+      ? {
+          hours: await categoryHours(this.db, moved),
+          scheduledFor: current.visitDueOn ?? null,
+          calendar: await readBusinessCalendar(this.db),
+        }
       : undefined;
+    const resolving = patch.status === 'resolved' && before.status !== 'resolved';
+    if (resolving) await this.assertFixExplained(id, patch.resolutionNote ?? before.resolutionNote);
     const now = new Date();
     await this.db.transaction(async (tx) => {
       if (patch.assigneeUserId !== undefined) await lockVisitTarget(tx, { serviceRequestId: id });

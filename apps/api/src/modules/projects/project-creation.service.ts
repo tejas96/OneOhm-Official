@@ -157,8 +157,11 @@ export class ProjectCreationService {
     await checkManagerCandidate(this.db, managerUserId);
     return this.db.transaction(async (tx) => {
       const code = await nextCode(tx, input.startDate.slice(0, 4));
+      // QA F48: "Farm" alone hides whose farm it is in lists and on phones.
       const name =
-        property.label && property.label !== 'Home' ? property.label : `${customer.name}`;
+        property.label && property.label !== 'Home'
+          ? `${customer.name} · ${property.label}`
+          : customer.name;
       const [project] = await tx
         .insert(projects)
         .values({

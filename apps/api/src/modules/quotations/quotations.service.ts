@@ -142,7 +142,7 @@ export class QuotationsService {
       if (whatChanged !== undefined) await saveChangeNote(tx, id, whatChanged);
       // In an open chat the PDF and buttons are the message; the app inbox is told either way.
       const chatted = await queueQuotePdf(tx, this.env, quotation);
-      const message = quoteMessage(this.env, quotation);
+      const message = quoteMessage(this.env, quotation, whatChanged);
       const key = `quotation_sent:${id}`;
       if (chatted)
         await noticeCustomer(tx, quotation.customerPhone, 'quotation_sent', message, key);

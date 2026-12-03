@@ -72,9 +72,10 @@ export class LeaveService {
     this.assertKnownType(policy.leaveTypes, input.leaveType);
     if (input.halfDay && input.fromDate !== input.toDate)
       throw invalid('A half day is a single day.', { halfDay: 'Pick one day.' });
-    if (!input.emergency && input.fromDate < todayIn())
-      throw invalid('Leave starts today or later; use emergency leave for days already gone.', {
-        fromDate: 'In the past.',
+    // QA F6: planned leave is asked for ahead; today or a day gone is emergency leave.
+    if (!input.emergency && input.fromDate <= todayIn())
+      throw invalid('Planned leave starts tomorrow or later. For today, choose Emergency.', {
+        fromDate: 'Pick tomorrow or later, or choose Emergency.',
       });
     const impact = await leaveImpact(this.db, policy, actor.userId, input);
     if (impact.halfDays === 0)
@@ -131,6 +132,9 @@ export class LeaveService {
         .limit(1);
       if (!before || (before.status !== 'pending' && before.status !== 'approved'))
         throw conflict('This leave can no longer be cancelled.', 'closed');
+      // QA F25: once approved leave has begun, the days taken are a manager's call.
+      if (before.status === 'approved' && before.fromDate <= todayIn())
+        throw conflict('This leave has started. Ask your manager to change it.', 'started');
       await tx
         .update(leaveRequests)
         .set({ status: 'cancelled', updatedAt: new Date() })
