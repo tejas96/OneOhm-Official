@@ -92,7 +92,11 @@ export function SettlementsCard() {
         <dl className="grid grid-cols-1 gap-x-8 gap-y-3 px-5 pb-4 sm:grid-cols-3">
           {[
             { key: 'received', value: received },
-            { key: 'paidOut', value: paidOut },
+            // QA F54: before the first payout the figure is only fees; say so.
+            {
+              key: (settlements.data?.length ?? 0) > 0 ? 'paidOut' : 'feesOnly',
+              value: paidOut,
+            },
             { key: 'held', value: held },
           ].map((figure) => (
             <div key={figure.key} className="flex flex-col gap-0.5">

@@ -43,7 +43,7 @@ export async function backgroundRunning(): Promise<boolean> {
 }
 
 /**
- * Starts the background recording: about every 2 minutes or 100 m, balanced accuracy, with
+ * Starts the background recording: every 100 m moved (Android: at most every 2 minutes), with
  * the fixed notice Android requires and the blue indicator on iOS (nothing is hidden).
  */
 export async function startBackground(): Promise<void> {

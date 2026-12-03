@@ -14,6 +14,22 @@ import { useInvalidateFinance } from '../use-finance';
 import { InvoiceFlag } from './bill-amount';
 
 /**
+ * The TDS held, the paid advance approval will set against the bill (shown before
+ * approving, QA F51) and what is left to pay.
+ */
+function billSums(bill: Payable | null, tdsBp: number) {
+  const amountPaise = bill?.amountPaise ?? 0;
+  const tdsPaise = billTds({ amountPaise, gstPaise: bill?.gstPaise ?? 0, tdsBp });
+  const beforeAdvance = billToPay({
+    amountPaise,
+    tdsPaise,
+    advanceAdjustedPaise: bill?.advanceAdjustedPaise ?? 0,
+  });
+  const advanceOnApproval = Math.min(bill?.advanceOpenPaise ?? 0, beforeAdvance);
+  return { tdsPaise, advanceOnApproval, toPay: beforeAdvance - advanceOnApproval };
+}
+
+/**
  * A bill waiting for approval: the vendor's invoice total next to the order amount, the
  * TDS to hold, and what the payee gets. Approving books the cost and the TDS.
  */
@@ -45,12 +61,7 @@ export function ReviewBillSheet({
 
   const amountPaise = bill?.amountPaise ?? 0;
   const gstPaise = bill?.gstPaise ?? 0;
-  const tdsPaise = billTds({ amountPaise, gstPaise, tdsBp: tdsBp ?? 0 });
-  const toPay = billToPay({
-    amountPaise,
-    tdsPaise,
-    advanceAdjustedPaise: bill?.advanceAdjustedPaise ?? 0,
-  });
+  const { tdsPaise, advanceOnApproval, toPay } = billSums(bill, tdsBp ?? 0);
   const match = matchVendorInvoice({ expectedPaise: amountPaise, invoicePaise });
 
   const run = async (approve: boolean) => {
@@ -151,6 +162,9 @@ export function ReviewBillSheet({
             {tdsPaise > 0 && <Row label={t('tdsHeld')}>{formatInr(tdsPaise)}</Row>}
             {bill.advanceAdjustedPaise > 0 && (
               <Row label={t('advanceUsed')}>{formatInr(bill.advanceAdjustedPaise)}</Row>
+            )}
+            {advanceOnApproval > 0 && (
+              <Row label={t('advanceOnApproval')}>{formatInr(advanceOnApproval)}</Row>
             )}
             <Row label={t('toPay')} strong>
               {formatInr(toPay)}

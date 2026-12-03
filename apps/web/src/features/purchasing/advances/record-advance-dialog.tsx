@@ -92,9 +92,14 @@ export function RecordAdvanceDialog({
       description={t('description')}
       autoFocusField
       footer={
-        <Button type="submit" form={formId} variant="primary" pending={form.pending}>
-          {t('submit')}
-        </Button>
+        <>
+          <Button type="button" variant="quiet" onClick={onClose}>
+            {t('dismiss')}
+          </Button>
+          <Button type="submit" form={formId} variant="primary" pending={form.pending}>
+            {t('submit')}
+          </Button>
+        </>
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">

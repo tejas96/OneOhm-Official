@@ -31,7 +31,7 @@
       "workingTime": "Working time & holidays",
       "visits": "Visits & bookings"
     },
-    "noAccess": "You do not have permission to change settings.",
+    "noAccess": "Settings are not part of your role. Ask an admin if you need them.",
     "save": "Save changes",
     "saved": "Saved",
     "cancel": "Cancel",

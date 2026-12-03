@@ -24,12 +24,12 @@ export const ATTENDANCE = {
   /** Shown on top when the person agreed to older words: the words changed, so they are asked again. */
   consentChanged: 'We changed how location works. Please read this and answer again.',
   /**
-   * The consent words, version 3 (LOCATION_CONSENT_VERSION in @oneohm/domain). Change
+   * The consent words, version 4 (LOCATION_CONSENT_VERSION in @oneohm/domain). Change
    * them only together with that version, so everyone is asked again. The 2 minutes and
    * 100 m are the recording settings in features/duty/duty-settings.ts.
    */
   consentBody: (days: number) =>
-    `While you are on duty, from check-in (Start) to check-out (End), OneOhm records where you are about every 2 minutes or every 100 metres. It keeps recording in the background; if you force-close the app on iPhone, it stops until you open it again. It stops when you end duty. Your managers can see it. It also reads your location when you check in or out and when you take a site photo. Nothing is recorded before you start or after you end duty. The location is deleted after ${days} days.`,
+    `While you are on duty, from check-in (Start) to check-out (End), OneOhm records where you are about every 100 metres you move (on Android, at most once every 2 minutes). It keeps recording in the background; if you force-close the app on iPhone, it stops until you open it again. It stops when you end duty. Your managers can see it. It also reads your location when you check in or out and when you take a site photo. Nothing is recorded before you start or after you end duty. The location is deleted after ${days} days.`,
   allow: 'Share during work',
   notNow: 'Not now',
   locationTitle: 'Location during work',

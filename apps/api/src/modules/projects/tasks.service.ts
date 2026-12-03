@@ -1,7 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ProjectTask } from '@oneohm/api-contracts';
-import { projectActivities, projectFacts, projectTasks } from '@oneohm/database';
-import { factLabel, factProblems, measurementsFor, type WaitingParty } from '@oneohm/domain';
+import { projectActivities, projectFacts, projects, projectTasks } from '@oneohm/database';
+import {
+  factApplies,
+  factLabel,
+  factProblems,
+  measurementsFor,
+  type WaitingParty,
+} from '@oneohm/domain';
 import { and, eq, ne } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, assertCan, can } from '../../common/auth/actor';
@@ -149,8 +155,14 @@ export class TasksService {
       .from(projectFacts)
       .where(eq(projectFacts.projectId, task.projectId));
     const knownKeys = new Set(known.map((fact) => fact.key));
-    // Measurements are facts too: one message names every empty field at once.
-    const fields = [...new Set([...task.captures, ...measurementsFor(task)])];
+    const [site] = await this.db
+      .select({ projectType: projects.type, groundMount: projects.groundMount })
+      .from(projects)
+      .where(eq(projects.id, task.projectId))
+      .limit(1);
+    // A fact the site cannot have is never required (QA F49); measurements are facts too.
+    const asked = site ? task.captures.filter((key) => factApplies(key, site)) : task.captures;
+    const fields = [...new Set([...asked, ...measurementsFor(task)])];
     const missing = missingCaptures(fields, facts, knownKeys);
     // A number box holding words or a date in another form would print wrong on the reports.
     const misfits = {

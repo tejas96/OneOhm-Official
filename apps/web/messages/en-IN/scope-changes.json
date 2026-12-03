@@ -67,6 +67,7 @@
       "raise": "Raise change",
       "raised": "Change {number} raised. A project manager approves it next.",
       "size": "System size",
+      "sizeRounded": "Whole panels make this {size}.",
       "structure": "Structure",
       "panel": "Panels",
       "panelHint": "Non-DCR panels get no subsidy.",

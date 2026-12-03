@@ -15,6 +15,7 @@ import { formatInr, formatInrCompact } from '@oneohm/shared';
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
+import { useCanOpenProject } from './project-link';
 
 const STATUS_TONE: Readonly<Record<CustomerMilestone['status'], PillTone>> = {
   upcoming: 'neutral',
@@ -30,6 +31,7 @@ const money = (paise: number) => (
 /** One project's payment schedule: each milestone with what came in and what is left. */
 export function ProjectMoneyCard({ project }: { readonly project: CustomerProjectMoney }) {
   const t = useTranslations('customers.money');
+  const canOpen = useCanOpenProject();
   const format = useFormatter();
   const scheduled = project.milestones.reduce((sum, row) => sum + row.amountPaise, 0);
   const received = project.milestones.reduce((sum, row) => sum + row.paidPaise, 0);
@@ -105,9 +107,11 @@ export function ProjectMoneyCard({ project }: { readonly project: CustomerProjec
             : t('projectSettled', { received: formatInrCompact(received) })
         }
         action={
-          <Button asChild variant="quiet" size="sm" trailingIcon={<ArrowUpRight />}>
-            <Link href={`/projects/${project.id}?tab=payments`}>{t('openProject')}</Link>
-          </Button>
+          canOpen ? (
+            <Button asChild variant="quiet" size="sm" trailingIcon={<ArrowUpRight />}>
+              <Link href={`/projects/${project.id}?tab=payments`}>{t('openProject')}</Link>
+            </Button>
+          ) : undefined
         }
       />
       {project.milestones.length === 0 ? (

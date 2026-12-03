@@ -51,8 +51,10 @@ export function siteVisitKindOf(task: {
  * change: everyone is asked again, and nothing is captured until they answer.
  * Version 3 added the duty route: while on duty the phone records its location in the
  * background (Duty Day step 1), so every consent given to the version 2 words is stale.
+ * Version 4 says how often it really records (QA F54): every 100 m moved, and on Android
+ * at most once every 2 minutes.
  */
-export const LOCATION_CONSENT_VERSION = 3;
+export const LOCATION_CONSENT_VERSION = 4;
 
 export interface ConsentState {
   readonly consentedAt: Date | null;

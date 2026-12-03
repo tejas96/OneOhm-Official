@@ -16,6 +16,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useCan } from '@/providers/current-user';
 import { CustomerAftercareCard } from './customer-aftercare-card';
 import { CustomerFeedbackCard, CustomerReferralsCard } from './customer-feedback';
+import { ProjectLink } from './project-link';
 
 const STATUS_TONE: Readonly<Record<CustomerServiceRequest['status'], PillTone>> = {
   open: 'atRisk',
@@ -90,12 +91,12 @@ function ServiceRequestsCard({
       header: t('columns.project'),
       cell: (request) =>
         request.project ? (
-          <Link
+          <ProjectLink
             href={`/projects/${request.project.id}`}
             className="whitespace-nowrap font-mono text-[0.8125rem] text-ink hover:text-accent"
           >
             {request.project.code}
-          </Link>
+          </ProjectLink>
         ) : (
           <span className="text-ink-faint">{t('noProject')}</span>
         ),

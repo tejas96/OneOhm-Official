@@ -158,7 +158,7 @@ export function PaymentsReceived() {
                       </span>
                     </a>
                   )}
-                  {canReverse && !reversal && !payment.reversed && (
+                  {canReverse && !reversal && !payment.reversed && payment.reversible !== false && (
                     <button
                       type="button"
                       onClick={() => setReversing(payment)}

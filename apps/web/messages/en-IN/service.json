@@ -49,7 +49,7 @@
       "whatsapp": "WhatsApp",
       "log": "Message log"
     },
-    "noAccess": "You do not have access to service.",
+    "noAccess": "Service is not part of your role. Ask an admin if you need it.",
     "whatsapp": {
       "loading": "Loading chats",
       "listLabel": "WhatsApp chats",

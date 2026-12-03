@@ -1,7 +1,15 @@
 'use client';
 
 import type { Visit, VisitScope, VisitsOf } from '@oneohm/api-contracts';
-import { Button, Field, Input, type PillTone, Select, StatusPill } from '@oneohm/design-system/web';
+import {
+  Button,
+  cn,
+  Field,
+  Input,
+  type PillTone,
+  Select,
+  StatusPill,
+} from '@oneohm/design-system/web';
 import type { Capability } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { CalendarCheck, Check, X } from 'lucide-react';
@@ -40,7 +48,10 @@ export function VisitCard({
   compact = false,
 }: {
   readonly scope: VisitScope;
-  /** The screen already has its own day picker (a service ticket): only the status and steps. */
+  /**
+   * The screen already has its own day picker and heading (a service ticket): only the
+   * status and steps, shown inside that section.
+   */
   readonly compact?: boolean;
 }) {
   // The same rights the server asks for this kind of visit.
@@ -84,10 +95,13 @@ function VisitBody({
     format.dateTime(new Date(`${iso}T00:00:00Z`), { ...DAY, timeZone: 'UTC' });
   const days = data.freeDays.map((value) => ({ value, label: label(value) }));
   return (
-    <section className="flex flex-col gap-3 border-t border-hairline pt-5">
-      <h3 className="type-overline text-ink-faint uppercase">
-        {t(`title.${data.kind ?? 'service'}`)}
-      </h3>
+    // Compact sits inside the ticket's own visit section, under its heading (QA F4).
+    <section className={cn('flex flex-col gap-3', !compact && 'border-t border-hairline pt-5')}>
+      {!compact && (
+        <h3 className="type-overline text-ink-faint uppercase">
+          {t(`title.${data.kind ?? 'service'}`)}
+        </h3>
+      )}
       {visit && <VisitLine visit={visit} label={label(visit.day)} />}
       {open && data.taskStartDate && showsTaskDifference(open, data.taskStartDate) && (
         <p className="type-body-sm text-at-risk">

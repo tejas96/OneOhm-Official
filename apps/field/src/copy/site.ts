@@ -105,7 +105,8 @@ export const TRAVEL = {
   paid: (metres: number) => `Paid ${distance(metres)}`,
   paidFrom: {
     route: 'from your route',
-    straight: 'straight line, no route was recorded',
+    // QA F54: points may still be on the phone, waiting to upload; "not recorded" was wrong.
+    straight: 'straight line, until your route reaches the office',
   },
   commute: (metres: number) => `Less ${distance(metres)} for the commute.`,
   capped: 'Your route was much longer than the straight line, so the paid km were cut.',

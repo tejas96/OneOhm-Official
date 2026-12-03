@@ -11,7 +11,7 @@
       "vendors": "Vendors",
       "dispatches": "Dispatches"
     },
-    "noAccess": "You do not have access to inventory.",
+    "noAccess": "Inventory is not part of your role. Ask an admin if you need it.",
     "categories": {
       "panel": "Panels",
       "inverter": "Inverters",

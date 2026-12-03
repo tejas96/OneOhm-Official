@@ -14,6 +14,7 @@ export function presentPayable(
   project: { id: string | null; code: string | null },
   approver: string | null,
   today: string,
+  advanceOpenPaise = 0,
 ): Payable {
   return {
     id: row.id,
@@ -35,6 +36,7 @@ export function presentPayable(
     paidReference: row.paidReference,
     createdAt: row.createdAt.toISOString(),
     advanceAdjustedPaise: row.advanceAdjustedPaise,
+    ...(row.status === 'pending' && advanceOpenPaise > 0 ? { advanceOpenPaise } : {}),
     vendorInvoicePaise: row.vendorInvoicePaise,
     invoiceMatch: matchVendorInvoice({
       expectedPaise: row.amountPaise,

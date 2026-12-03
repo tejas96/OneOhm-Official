@@ -19,6 +19,7 @@ import { conflict, invalid, notFound } from '../../common/http/errors';
 import { approvingOwn } from '../../common/own-approval';
 import { DATABASE, type Database } from '../../config/core.module';
 import { assertBillWithinLimit } from '../business-settings/approval-limit';
+import { openAdvancesFor } from './bill-open-advances';
 import { type ManualPayment, recordManualPayment } from './payable-manual-payment';
 import { listBillPayments, undoBillPayment } from './payable-payment-undo';
 import { assertTdsHere } from './payable-tds-guard';
@@ -88,7 +89,13 @@ export class PayablesService {
         asc(payables.createdAt),
       );
     const today = todayIn();
-    return rows.map((row) => present(row.payable, projectOf(row), row.approver, today));
+    const open = await openAdvancesFor(
+      this.db,
+      rows.filter((row) => row.payable.status === 'pending').map((row) => row.payable.id),
+    );
+    return rows.map((row) =>
+      present(row.payable, projectOf(row), row.approver, today, open.get(row.payable.id)),
+    );
   }
 
   async get(id: string): Promise<Payable> {
@@ -102,7 +109,8 @@ export class PayablesService {
       .where(eq(payables.id, id))
       .limit(1);
     if (!row) throw notFound('That bill');
-    return present(row.payable, projectOf(row), row.approver, todayIn());
+    const open = await openAdvancesFor(this.db, row.payable.status === 'pending' ? [id] : []);
+    return present(row.payable, projectOf(row), row.approver, todayIn(), open.get(id));
   }
 
   async create(actor: Actor, input: NewPayable): Promise<Payable> {

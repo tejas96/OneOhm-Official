@@ -87,7 +87,17 @@ export function DepositsTable({ deposits }: { readonly deposits: readonly MoneyD
       key: 'cheques',
       header: t('columns.cheques'),
       align: 'end',
-      cell: (d) => money(d.chequePaise),
+      cell: (d) =>
+        d.bouncedCount ? (
+          <span className="flex flex-col items-end">
+            {money(d.chequePaise)}
+            <span className="type-label text-overdue">
+              {t('bounced', { count: d.bouncedCount, amount: formatInr(d.bouncedPaise ?? 0) })}
+            </span>
+          </span>
+        ) : (
+          money(d.chequePaise)
+        ),
     },
     {
       key: 'by',

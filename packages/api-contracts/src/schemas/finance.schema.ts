@@ -60,6 +60,8 @@ export const receivedPaymentSchema = z.object({
   reversed: z.boolean(),
   reversesPaymentId: idSchema.nullable(),
   reversalReason: z.string().nullable(),
+  /** False when its milestone had a refund: reversing would count it twice (QA F36). */
+  reversible: z.boolean().optional(),
   /** When it was recorded, to order it among refunds and credit on the same day. */
   createdAt: instantSchema,
 });
@@ -85,6 +87,8 @@ export const payableSchema = z.object({
   createdAt: instantSchema,
   /** Vendor advances set against the bill; only the rest is paid out. */
   advanceAdjustedPaise: paiseSchema,
+  /** For a bill waiting approval: paid advance on its order that approval will set against it (QA F51). */
+  advanceOpenPaise: paiseSchema.optional(),
   /** The vendor's own invoice total, and how it compares with the order (PRD 3.10). */
   vendorInvoicePaise: paiseSchema.nullable(),
   invoiceMatch: z.object({

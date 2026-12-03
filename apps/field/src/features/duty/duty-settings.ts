@@ -1,6 +1,7 @@
 /**
  * How the phone records the duty route (Duty Day step 1). The consent words in
- * `copy/workforce.ts` promise "about every 2 minutes or every 100 metres": change these
+ * `copy/workforce.ts` promise "about every 100 metres you move (on Android, at most once every
+ * 2 minutes)": Android needs both the time and the distance, iOS uses the distance. Change these
  * only together with those words and LOCATION_CONSENT_VERSION.
  */
 export const RECORD_EVERY_MS = 120_000;

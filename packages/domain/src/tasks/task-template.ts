@@ -71,6 +71,20 @@ export interface ProjectFacts {
   readonly nameChange: boolean;
 }
 
+/** The kind of site: enough to know which facts it can have. */
+export type SiteKind = Pick<ProjectFacts, 'projectType' | 'groundMount'>;
+
+/**
+ * Whether a site of this kind has the fact at all (QA F49): a ground-mount site has no
+ * floors, and a society's or a business's bill has no consumer Aadhaar number. Tasks do
+ * not ask for such a fact and reports do not wait for it.
+ */
+export function factApplies(key: string, site: SiteKind): boolean {
+  if (key === 'site_floors') return !site.groundMount;
+  if (key === 'consumer_aadhaar_number') return site.projectType === 'residential';
+  return true;
+}
+
 export function appliesTo(conditions: TaskConditions | undefined, facts: ProjectFacts): boolean {
   if (!conditions) return true;
   if (conditions.projectTypes && !conditions.projectTypes.includes(facts.projectType)) return false;

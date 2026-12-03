@@ -4,7 +4,7 @@
     "eyebrow": "Business",
     "description": "Every rupee received, owed and paid, posted to the books as it happens. The subsidy is never revenue here.",
     "tabsLabel": "Finance sections",
-    "noAccess": "You don't have access to finance.",
+    "noAccess": "Finance is not part of your role. Ask an admin if you need it.",
     "tabs": {
       "overview": "Overview",
       "receivables": "Receivables",
@@ -28,6 +28,7 @@
       "loading": "Loading finance",
       "bank": "In the bank",
       "cashInHand": "{amount} cash in hand",
+      "withRazorpay": "{amount} more with Razorpay, on its way",
       "customersOwe": "Customers owe",
       "notDueYet": "{amount} more falls due as work completes",
       "banksOwe": "Banks owe",
@@ -168,6 +169,7 @@
         "tdsHintGst": "Optional, in %. Worked out on the amount before GST, and paid to the government.",
         "tdsHeld": "TDS held",
         "advanceUsed": "Advance used",
+        "advanceOnApproval": "Advance set against it on approval",
         "toPay": "To pay",
         "save": "Save",
         "approve": "Approve bill",
@@ -897,6 +899,7 @@
         "noMatch": "No deposit slips match this search.",
         "caption": "Deposit slips",
         "items": "{count, plural, one {# payment} other {# payments}}",
+        "bounced": "{count, plural, one {# cheque} other {# cheques}} bounced ({amount})",
         "columns": {
           "number": "Slip",
           "reference": "Bank reference",
@@ -919,6 +922,7 @@
       "figures": {
         "received": "Received online",
         "paidOut": "Paid out to the bank, with fees",
+        "feesOnly": "Razorpay fees so far (no payout yet)",
         "held": "Still with Razorpay"
       },
       "state": {

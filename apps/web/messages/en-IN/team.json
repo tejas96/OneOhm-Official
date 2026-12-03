@@ -171,7 +171,7 @@
       "close": "Close"
     },
     "tabsLabel": "Team sections",
-    "noAccess": "You do not have permission to see the team.",
+    "noAccess": "The team is not part of your role. Ask an admin if you need it.",
     "tabs": {
       "live": "Live map",
       "people": "People",

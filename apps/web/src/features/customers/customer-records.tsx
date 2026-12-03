@@ -15,6 +15,7 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { MetroLine, ProjectStatus } from '@/features/projects/project-journey';
+import { ProjectLink, useCanOpenProject } from './project-link';
 
 const QUOTATION_TONE: Readonly<Record<QuotationSummary['status'], PillTone>> = {
   draft: 'neutral',
@@ -120,6 +121,7 @@ export function CustomerQuotations({
 /** The customer's projects as metro lines, the same picture the owner sees. */
 export function CustomerProjects({ projects }: { readonly projects: readonly ProjectSummary[] }) {
   const t = useTranslations('customers.projects');
+  const canOpen = useCanOpenProject();
   if (projects.length === 0) return <p className="type-body-sm text-ink-faint">{t('none')}</p>;
   return (
     <ul className="flex flex-col divide-y divide-hairline">
@@ -128,7 +130,8 @@ export function CustomerProjects({ projects }: { readonly projects: readonly Pro
           key={project.id}
           {...listItemEnter(index)}
           className={cn(
-            'relative grid gap-4 rounded-lg py-4 transition-colors hover:bg-surface/60',
+            'relative grid gap-4 rounded-lg py-4 transition-colors',
+            canOpen && 'hover:bg-surface/60',
             'md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_minmax(0,1fr)] md:items-center',
           )}
         >
@@ -136,12 +139,13 @@ export function CustomerProjects({ projects }: { readonly projects: readonly Pro
             <p className="font-mono text-[0.75rem] text-ink-faint">
               {project.code} · {formatKwp(project.capacityWp)}
             </p>
-            <Link
+            <ProjectLink
               href={`/projects/${project.id}`}
               className="truncate type-title-md text-ink [font-family:var(--font-display)] after:absolute after:inset-0 hover:text-accent"
+              plainClassName="truncate type-title-md text-ink [font-family:var(--font-display)]"
             >
               {project.name}
-            </Link>
+            </ProjectLink>
             <p className="truncate type-body-sm text-ink-faint">{project.place}</p>
           </div>
           <MetroLine project={project} index={index} />

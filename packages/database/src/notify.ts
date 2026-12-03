@@ -135,6 +135,27 @@ export async function notifyCover(
   return 1;
 }
 
+/**
+ * Marks every unread alert of one kind about one thing as read, for everyone: what it
+ * asked for is done, so it should not wait in anyone's list (QA F23).
+ */
+export async function settleAlerts(
+  db: DatabaseExecutor,
+  kind: string,
+  subjectId: string,
+): Promise<void> {
+  await db
+    .update(notifications)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(notifications.kind, kind),
+        eq(notifications.subjectId, subjectId),
+        isNull(notifications.readAt),
+      ),
+    );
+}
+
 /** Marks a person's alerts as read: the listed ones, or all of them. */
 export async function markRead(
   db: DatabaseExecutor,

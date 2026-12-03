@@ -55,6 +55,9 @@ export const moneyDepositSchema = z.object({
   note: z.string(),
   depositedBy: z.string().nullable(),
   items: z.number().int(),
+  /** Cheques on this slip the bank returned (QA F50): their sum and how many. */
+  bouncedPaise: paiseSchema.optional(),
+  bouncedCount: z.number().int().optional(),
   createdAt: z.string(),
 });
 export type MoneyDeposit = z.infer<typeof moneyDepositSchema>;

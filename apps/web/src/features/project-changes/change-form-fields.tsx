@@ -11,7 +11,7 @@ import {
   Select,
 } from '@oneohm/design-system/web';
 import { STRUCTURE_TYPES } from '@oneohm/domain';
-import { formatInr, formatWp } from '@oneohm/shared';
+import { formatInr, formatKwp, formatWp } from '@oneohm/shared';
 import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -117,10 +117,19 @@ export function ChangeFormFields({
   const t = useTranslations('scopeChanges.form');
   const words = useSearchWords();
   const structureT = useTranslations('quotations.structure');
+  // QA F40: the size asked is rounded up to whole panels; say what the system really is.
+  const panelsWp = dcCapacityWp(
+    draft.targetKw,
+    catalog.panels.find((panel) => panel.id === draft.panelProductId),
+  );
+  const sizeHint =
+    panelsWp > 0 && panelsWp !== Math.round(Number(draft.targetKw) * 1000)
+      ? t('sizeRounded', { size: formatKwp(panelsWp) })
+      : undefined;
   return (
     <div className="flex flex-col gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label={t('size')} error={errors.targetWp}>
+        <Field label={t('size')} hint={sizeHint} error={errors.targetWp}>
           <Input
             inputMode="decimal"
             value={draft.targetKw}
