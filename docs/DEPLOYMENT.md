@@ -21,7 +21,8 @@ Only Caddy publishes ports (80 and 443). Everything else stays on the private Do
 1. In the OCI console, go to **Compute → Instances → Create instance**.
 2. Pick the image and shape:
    - Image: **Ubuntu 24.04**.
-   - Shape: **Ampere A1 (arm64)**. 4 OCPU / 24 GB fits the Always Free allowance and is plenty for OneOhm. Every image in the stack is multi-arch.
+   - Shape: **Ampere A1 (arm64)**, **2 OCPU / 12 GB**. This is the Always Free allowance (1,500 OCPU hours and 9,000 GB hours a month, the same on Pay As You Go). A bigger shape is billed for the extra. Every image in the stack is multi-arch.
+   - Create it in the tenancy's **home region**. Always Free resources outside the home region are billed.
 3. Boot volume: 100 GB or more. Add your SSH public key.
 4. Open the ports in the VCN. Under **Networking → Virtual cloud networks → (your VCN) → Security lists → Default**, add these ingress rules:
    - TCP 80 from `0.0.0.0/0`
