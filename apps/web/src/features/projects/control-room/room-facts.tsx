@@ -42,11 +42,11 @@ export function RoomFacts({ project }: { readonly project: ProjectDetail }) {
         <span className="flex min-w-0 flex-col">
           <span className="truncate">{project.customer.name}</span>
           <a
-            href={`tel:${formatPhone(project.customer.phone)}`}
+            href={`tel:${project.customer.phone}`}
             className="inline-flex items-center gap-1 self-start font-mono text-[0.75rem] text-accent hover:underline"
           >
             <Phone aria-hidden className="size-3" />
-            {project.customer.phone}
+            {formatPhone(project.customer.phone)}
           </a>
         </span>
       </Cell>
