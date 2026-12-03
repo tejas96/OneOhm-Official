@@ -47,7 +47,11 @@ export function ChequeDialog({
     else if (date > todayIn()) found[dateKey] = checkT('dateNotFuture');
     if (bounce && reason.trim().length < 3) found.reason = checkT('minChars', { count: 3 });
     setChecks(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      // The last save's answer no longer fits what is typed now.
+      settle.reset();
+      return;
+    }
     if (action.kind === 'clear')
       settle.mutate({ kind: 'clear', cheque: action.cheque, clearedOn: date });
     else

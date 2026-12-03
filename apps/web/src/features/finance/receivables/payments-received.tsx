@@ -17,6 +17,9 @@ import { usePaymentsReceived } from '../use-finance';
 import { MoneyEntryItem } from './money-entry-item';
 import { ReversePaymentDialog } from './reverse-payment-dialog';
 
+/** A reversal is negative: shown with a true minus, like refunds. */
+const signedInr = (paise: number) => (paise < 0 ? `−${formatInr(-paise)}` : formatInr(paise));
+
 type Item =
   | { readonly key: string; readonly at: string; readonly payment: ReceivedPayment }
   | { readonly key: string; readonly at: string; readonly entry: CustomerMoneyEntry };
@@ -133,7 +136,7 @@ export function PaymentsReceived() {
                 <div className="flex items-center justify-between gap-2 sm:justify-end">
                   <span className="flex flex-col items-end">
                     <span className="font-mono text-ink tabular-nums">
-                      {formatInr(payment.amountPaise)}
+                      {signedInr(payment.amountPaise)}
                     </span>
                     {payment.tdsPaise > 0 && (
                       <span className="whitespace-nowrap type-label text-ink-faint">

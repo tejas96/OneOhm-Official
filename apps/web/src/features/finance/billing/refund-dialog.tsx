@@ -70,7 +70,11 @@ export function RefundDialog({
     else if (paidOn > todayIn()) found.paidOn = checkT('dateNotFuture');
     if (!reason.trim()) found.reason = checkT('required');
     setChecks(found);
-    if (Object.keys(found).length > 0 || value === null) return;
+    if (Object.keys(found).length > 0 || value === null) {
+      // The last save's answer no longer fits what is typed now.
+      form.reset();
+      return;
+    }
     await form.run(
       () =>
         expectStatus(

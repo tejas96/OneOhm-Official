@@ -17,6 +17,7 @@ import { CatalogService } from '../catalog/catalog.service';
 import { CompanyAssetsService } from '../documents/company-assets.service';
 import { pdfFileName } from '../reports/pdf-file-name';
 import { PdfRendererService } from '../reports/pdf-renderer.service';
+import { formatPhone } from '../reports/quotation-document';
 import { assetText, brandFontCss, logoDataUri, stampDataUri } from '../reports/report-assets';
 import { engine } from '../reports/report-handlebars';
 import type { PdfFile } from '../reports/report-pdf.service';
@@ -117,7 +118,7 @@ export class ReceiptPdfService {
         designation: company.signatoryDesignation,
       },
       project: { code: project.code },
-      customer: { phone: customer.phoneE164 },
+      customer: { phone: formatPhone(customer.phoneE164) },
       receivedFrom: bank ? (project.lenderName ?? 'Lending bank') : customer.name,
       onBehalfOf: bank ? customer.name : null,
       site: [property.addressLine, property.city, property.district]
