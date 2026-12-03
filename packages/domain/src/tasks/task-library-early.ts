@@ -101,6 +101,8 @@ export const EARLY_TASKS: readonly TaskTemplate[] = [
     customerVisible: true,
     notifyCustomer: true,
     evidence: ['document'],
+    // "Save the application number": the step asks for it, as the per-DISCOM steps do.
+    captures: ['application_number'],
   }),
   task({
     key: 'discom_sanction',
