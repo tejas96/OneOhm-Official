@@ -20,7 +20,7 @@ Legend: ✅ works · ❌ bug (fixed or open) · ⚠️ works with a gap · ⏭ s
 
 ## Summary
 
-**69 bugs found. 68 fixed (checked live) and pushed to `feat/duty-day-base`. 1 stays open for your decision: #5 (zod 3 → 4 upgrade for a security advisory).** Day 2 (3 Dec, 09:00–10:30) finished the areas left untested: see "Day-2 run". The evening fix round (3 Dec, 17:00–22:30) fixed #25 and the findings: see "Fix round" and the findings table (every finding now has a status).
+**70 bugs found. 69 fixed (checked live) and pushed to `feat/duty-day-base`. 1 stays open for your decision: #5 (zod 3 → 4 upgrade for a security advisory).** Day 2 (3 Dec, 09:00–10:30) finished the areas left untested: see "Day-2 run". The evening fix round (3 Dec, 17:00–22:30) fixed #25 and the findings: see "Fix round" and the findings table (every finding now has a status).
 
 Most important fixes:
 
@@ -122,6 +122,7 @@ Morning run: the project went all the way to Completed and Closed, with a contra
 | 67 | Web sign-in (F38) | I&C partner crews and resellers could set a web password and use the web, though the sign-in page sends them to the phone apps | Medium | Fixed: web sign-in and set-password refuse them (after the right password / code, so nothing is revealed) with "Crews and resellers sign in on the OneOhm Field app…"; their web sessions or cookies are not accepted. Checked live: crew and reseller refused on both pages, wrong password still the usual answer, staff sign in, crew phone sign-in with a code still works, the same token as a web cookie refused | `a5a2814a` |
 | 68 | Field app (all screens) | Opening the app on a page (a reload, or a push alert that opens a task while the app is closed) went to sign-in for a moment and then to Today: the page asked for was lost | Medium | Fixed: the app routes only after the saved session is checked (the splash stays up meanwhile). Checked on the Field web build: reload of /month stays on My month | `fc09bcb7` |
 | 69 | Web sign-in (security) | The sign-in page followed `next=//other-site` after sign-in, so a crafted link could send a signed-in person to another site | Medium | Fixed: only a path on this site is followed. Checked live: refused session → `/sign-in?next=%2Finventory%3Ftab%3Ddispatches` and back to that page | `3a8e212a` |
+| 70 | Web task panel | Opening a task from a link (`?task=`) opened the panel before the page under it had hydrated; React warned the page did not match (development console only) | Low | Fixed: the panel waits until the page has hydrated (at most 5 s). Checked: two fresh loads, panel open, no console errors | `05a290de` |
 
 ## Decisions I took alone
 
@@ -272,7 +273,7 @@ Same QA stack in dev mode (API and web dev scripts, worker on `oneohm-qa`). Metr
 
 **Setup.** A client demo ran on the QA stack (API 4210, web 3210, Field 8083, worker, tunnel, `oneohm_test`), so I did not touch it. I worked in a separate worktree (`.claude/worktrees/qa-open-items`, branch `qa/open-items`, pushed to `feat/duty-day-base`) on a copy of the QA data: database `oneohm_qa2` (restored from the pre-demo backup, migrated to 0112), API 4211, web 3211, Field web 8095, env `qa-backups/qa2.env`. WhatsApp there only goes to the log, and no worker ran, so nothing was sent.
 
-**Commits.** `15d42d62` (F17, F20, F21, F26, F29, F30) · `b02eb45d` (F35, F45) · `1137f8fb` (#25, F14, F47) · `40220436` (F1, F18, F19) · `3a8e212a` (web findings, bug 69) · `fc09bcb7` (Field findings, bug 68) · `745dad32` (rule findings).
+**Commits.** `05a290de` (F40 same-size change, F43 outdated invoice, task panel link warning) · `15d42d62` (F17, F20, F21, F26, F29, F30) · `b02eb45d` (F35, F45) · `1137f8fb` (#25, F14, F47) · `40220436` (F1, F18, F19) · `3a8e212a` (web findings, bug 69) · `fc09bcb7` (Field findings, bug 68) · `745dad32` (rule findings).
 
 **Rules I chose (change them if you want another rule):**
 
@@ -339,10 +340,10 @@ Same QA stack in dev mode (API and web dev scripts, worker on `oneohm-qa`). Metr
 | F37 | Customer page (sales role) | Sales sees project cards that open "Not part of your role" | Fixed: people who cannot open projects see project codes as text, with no links. Checked live as Sales · `3a8e212a` |
 | F38 | Sign-in | **Fixed as bug 67**: the web is for staff; crews and resellers use the Field app | Fixed as bug 67 |
 | F39 | No-access pages | Three wordings: "You don't have access to finance.", "You do not have permission to change settings.", "Not part of your role" | Fixed: one wording, "… is not part of your role. Ask an admin if you need it." Checked live · `3a8e212a` |
-| F40 | Change scope | Opens with "System size 2 kWp" (the size first asked) while the project says 2.4 kWp (panels rounded up); impact repeats "2.4 kWp → 3 kWp" | Fixed: the size box says what whole panels make it; the impact does not repeat the size. Checked live · `3a8e212a` |
+| F40 | Change scope | Opens with "System size 2 kWp" (the size first asked) while the project says 2.4 kWp (panels rounded up); impact repeats "2.4 kWp → 3 kWp" | Fixed: the size box says what whole panels make it; the impact does not repeat the size; a size that rounds to the same system is "no change" ("Whole panels make 4.2 kWp either way"). Checked live · `3a8e212a`, `05a290de` |
 | F41 | Approvals | **Fixed as bug 66** (maker-checker on scope changes, vendor advances and bills; the only approver still can, marked self-approved). Note: in the test data only the Super Admin can approve payments, so payment approvals there are always self-approved | Fixed as bug 66 |
 | F42 | Revised quotation | The WhatsApp reads like a brand-new quote ("is ready"); the "What changed" note is not in it | Fixed: the approved template carries "(revised: what changed)" after the number; no new Meta approval needed. Checked live in the queue · `745dad32` |
-| F43 | Payment schedule (money) | **Fixed as bug 65** (your rule: a new payment, due now). Still open: an invoice issued before the change stays at the old price (cancel and issue again), and the ₹21,089 from change 1 (accepted before the fix) has no payment on the test project | Fixed as bug 65. Still open: an invoice issued before the change stays at the old price (owner rule) |
+| F43 | Payment schedule (money) | **Fixed as bug 65** (your rule: a new payment, due now). Still open: an invoice issued before the change stays at the old price (cancel and issue again), and the ₹21,089 from change 1 (accepted before the fix) has no payment on the test project | Fixed as bug 65. An invoice issued before a price change: whoever can cancel invoices is alerted, and the invoice card shows the old and new price ("cancel it and issue a new one"). Checked live on OH-2026-002 · `05a290de` |
 | F44 | DISCOM change request | "Collect documents from the customer" completes with no document; "Start" shows no "in progress" on the step | Fixed: the documents step needs a list of what was collected; a started step says In progress. Checked live · `3a8e212a` |
 | F45 | Loans | Loan tasks and the loan record are not linked: "Submit loan file … note the reference number" and "Bank loan sanction … record the amount" have no boxes; the loan record has them; tasks do not move its status (status can go Disbursing → Sanctioned) | Fixed: the loan tasks record the application number and the sanction, and move the loan record. Checked live · `b02eb45d`. Live app: update the two loan templates in Settings → Task templates |
 | F46 | Web task panel | "History" lists the whole project's activity (payments, invoices, changes), not this task's | Fixed: a task's history shows its own lines, however old, with "Show the whole project's history". Checked live · `3a8e212a` |
