@@ -1,7 +1,15 @@
-import { DEFAULT_CALENDAR, zonedInstant } from '../calendar/business-calendar';
+import {
+  type BusinessCalendar,
+  clockAt,
+  DEFAULT_CALENDAR,
+  isWorkingDay,
+  nextWorkingDay,
+  zonedInstant,
+} from '../calendar/business-calendar';
 /**
  * Service levels (PRD 7.2 "Service categories and SLAs"): each category promises a first
- * response and a resolution within so many hours. Hours run around the clock.
+ * response and a resolution within so many hours. Hours run around the clock from when
+ * the office opens (QA F3: a request raised at 2 am is not due before anyone is in).
  */
 export type SlaState = 'on_track' | 'due_soon' | 'breached' | 'met' | 'missed';
 
@@ -40,18 +48,33 @@ export interface SlaHours {
 }
 
 /**
+ * When the clocks start for a request raised at `raisedAt` (QA F3): at once during working
+ * hours, else when the office next opens (2 am Saturday → 9:30 am Saturday; Sunday → Monday).
+ */
+export function slaClockStart(raisedAt: Date, calendar: BusinessCalendar): Date {
+  const { day, minute } = clockAt(raisedAt, calendar.timeZone);
+  const workingDay = isWorkingDay(day, calendar);
+  if (workingDay && minute >= calendar.startMin && minute < calendar.endMin) return raisedAt;
+  const opens = workingDay && minute < calendar.startMin ? day : nextWorkingDay(day, calendar);
+  return zonedInstant(opens, calendar.startMin, calendar.timeZone);
+}
+
+/**
  * When a new request must be answered and resolved. A scheduled visit is answered by
- * confirming it with the customer; its resolution clock starts on the visit day.
+ * confirming it with the customer; its resolution clock starts on the visit day. With the
+ * business calendar, a request raised after hours starts its clocks when the office opens.
  */
 export function slaDueDates(
   hours: SlaHours,
   raisedAt: Date,
   scheduledFor?: string | null,
   timeZone?: string,
+  calendar?: BusinessCalendar,
 ): { readonly responseDueAt: Date; readonly resolutionDueAt: Date } {
-  const resolutionFrom = scheduledFor ? dayStartsAt(scheduledFor, timeZone) : raisedAt;
+  const startsAt = calendar ? slaClockStart(raisedAt, calendar) : raisedAt;
+  const resolutionFrom = scheduledFor ? dayStartsAt(scheduledFor, timeZone) : startsAt;
   return {
-    responseDueAt: hoursAfter(raisedAt, hours.responseHours),
+    responseDueAt: hoursAfter(startsAt, hours.responseHours),
     resolutionDueAt: hoursAfter(resolutionFrom, hours.resolutionHours),
   };
 }

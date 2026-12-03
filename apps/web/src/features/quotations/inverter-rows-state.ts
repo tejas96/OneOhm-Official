@@ -55,28 +55,58 @@ export const sameRows = (left: readonly InverterRow[], right: readonly InverterR
       row.productId === right[index]?.productId && row.quantity === right[index]?.quantity,
   );
 
-const isHybrid = (product: Product) => /hybrid|hyb/i.test(`${product.sku} ${product.name}`);
+export type InverterKind = 'on_grid' | 'hybrid' | 'off_grid';
+
+/**
+ * What an inverter can run (QA F47): the type set in Settings → Products, else read from
+ * its name ("Hybrid inverter 5 kW"), else on-grid.
+ */
+export function inverterKind(product: Pick<Product, 'technology' | 'sku' | 'name'>): InverterKind {
+  const set = product.technology?.trim().toLowerCase();
+  if (set === 'hybrid') return 'hybrid';
+  if (set === 'off-grid') return 'off_grid';
+  if (set === 'on-grid') return 'on_grid';
+  const named = `${product.sku} ${product.name}`;
+  if (/hybrid|hyb/i.test(named)) return 'hybrid';
+  if (/off.?grid/i.test(named)) return 'off_grid';
+  return 'on_grid';
+}
+
+/** A battery system needs an inverter that can run one. */
+export const runsBattery = (kind: InverterKind) => kind !== 'on_grid';
+
+/** The inverters that suit the system type, or all of them when none in the catalog do. */
+function suited(
+  inverters: readonly Product[],
+  systemType: 'on_grid' | 'hybrid' | 'off_grid',
+): readonly Product[] {
+  const fits = inverters.filter((product) =>
+    systemType === 'on_grid'
+      ? inverterKind(product) === 'on_grid'
+      : runsBattery(inverterKind(product)),
+  );
+  return fits.length > 0 ? fits : inverters;
+}
 
 /**
  * The inverters suggested for a size: the smallest single model that carries the array
  * (DC up to 110% of AC), else the largest model as many times as fill it plus one
- * smaller for the rest. Battery systems
- * prefer hybrid inverters, grid-only systems the others; then the cheapest.
+ * smaller for the rest. Battery systems get only inverters that run a battery and grid-only
+ * systems only on-grid ones, when the catalog has any (QA F47); then the cheapest.
  */
 export function suggestInverters(
   inverters: readonly Product[],
   targetWp: number,
   systemType: 'on_grid' | 'hybrid' | 'off_grid',
 ): InverterRow[] {
-  const wantHybrid = systemType !== 'on_grid';
-  const sized = [...inverters]
-    .filter((product) => product.active && product.ratedW)
-    .sort(
-      (left, right) =>
-        (left.ratedW ?? 0) - (right.ratedW ?? 0) ||
-        Number(isHybrid(left) !== wantHybrid) - Number(isHybrid(right) !== wantHybrid) ||
-        left.pricePaise - right.pricePaise,
-    );
+  const sized = [
+    ...suited(
+      inverters.filter((product) => product.active && product.ratedW),
+      systemType,
+    ),
+  ].sort(
+    (left, right) => (left.ratedW ?? 0) - (right.ratedW ?? 0) || left.pricePaise - right.pricePaise,
+  );
   return suggestInverterMix(
     sized.map((product) => ({ id: product.id, ratedW: product.ratedW ?? 0 })),
     targetWp,

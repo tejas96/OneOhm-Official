@@ -114,7 +114,8 @@ async function save(
       .where(eq(projects.id, projectId));
     const label = RATING_WORDS.stage[stage] ?? stage;
     const lowStars = rating <= LOW_RATING;
-    if (project?.manager)
+    // A low rating is one alert: the call follow-up made by the caller of this function.
+    if (project?.manager && !lowStars)
       await notify(
         tx,
         { userId: project.manager },

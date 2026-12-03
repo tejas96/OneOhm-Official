@@ -131,8 +131,12 @@ function summarise(input: {
 }): ProjectSummary {
   const { project, open, stages, milestones, today } = input;
   const stagesWithTasks = new Set(stages.map((count) => count.stage));
+  // The first stage with open work; with none left, the last stage the project had (a
+  // finished project read "Survey 1/7" from the stored stage, which is never moved on).
   const currentStage: EpcStage =
-    EPC_STAGES.find((stage) => open.some((task) => task.stage === stage)) ?? project.currentStage;
+    EPC_STAGES.find((stage) => open.some((task) => task.stage === stage)) ??
+    [...EPC_STAGES].reverse().find((stage) => stagesWithTasks.has(stage)) ??
+    project.currentStage;
   const inStage = stages.find((count) => count.stage === currentStage);
   const stageProgress = inStage?.total ? inStage.done / inStage.total : 1;
   const tasksTotal = stages.reduce((sum, count) => sum + count.total, 0);

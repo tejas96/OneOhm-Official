@@ -10,8 +10,10 @@ import { catalogName, productOptions, useSearchWords } from '@/components/produc
 import {
   EMPTY_INVERTER_ROW,
   type InverterRow,
+  inverterKind,
   MAX_INVERTER_MODELS,
   rowsTotalW,
+  runsBattery,
 } from './inverter-rows-state';
 
 const kw = (watts: number) => `${Number((watts / 1000).toFixed(2)).toLocaleString('en-IN')} kW`;
@@ -28,6 +30,7 @@ export function InverterRowsField({
   capacityWp,
   error,
   hint,
+  needsBattery = false,
 }: {
   readonly rows: readonly InverterRow[];
   readonly onChange: (rows: InverterRow[]) => void;
@@ -36,6 +39,8 @@ export function InverterRowsField({
   readonly capacityWp: number;
   readonly error?: string | undefined;
   readonly hint?: string | undefined;
+  /** A hybrid or off-grid system, or one with a battery: an on-grid inverter cannot run it. */
+  readonly needsBattery?: boolean;
 }) {
   const t = useTranslations('quotations.inverters');
   const words = useSearchWords();
@@ -48,6 +53,12 @@ export function InverterRowsField({
     onChange(shown.map((row, at) => (at === index ? { ...row, ...next } : row)));
   const totalW = rowsTotalW(shown, inverters);
   const fit = inverterFit(capacityWp, totalW);
+  const gridOnly =
+    needsBattery &&
+    shown.some((row) => {
+      const product = inverters.find((entry) => entry.id === row.productId);
+      return product !== undefined && !runsBattery(inverterKind(product));
+    });
   return (
     <Field label={t('label')} hint={error ? undefined : hint} error={error} required>
       <div className="flex flex-col gap-2">
@@ -110,6 +121,12 @@ export function InverterRowsField({
             </span>
           )}
         </div>
+        {gridOnly && (
+          <p className="flex items-start gap-1.5 rounded-md bg-at-risk-tint px-3 py-2 type-body-sm text-at-risk">
+            <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            {t('gridOnly')}
+          </p>
+        )}
         {(fit === 'small' || fit === 'large') && (
           <p className="flex items-start gap-1.5 rounded-md bg-at-risk-tint px-3 py-2 type-body-sm text-at-risk">
             <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />

@@ -14,6 +14,18 @@ import { bodyFrom, EMPTY_PERSON, type PersonDraft, PersonFields } from './person
 import { useRejoin } from './use-departure';
 import { PEOPLE_KEY, ROLES_KEY } from './use-team';
 
+/** The boxes a new person still needs: name, mobile number and at least one role. */
+function missingBoxes(
+  draft: PersonDraft,
+  tForm: (key: 'phoneRequired' | 'nameRequired' | 'rolesRequired') => string,
+): Record<string, string> {
+  const missing: Record<string, string> = {};
+  if (draft.fullName.trim().length < 2) missing.fullName = tForm('nameRequired');
+  if (draft.phone.trim() === '') missing.phone = tForm('phoneRequired');
+  if (draft.roleIds.length === 0) missing.roleIds = tForm('rolesRequired');
+  return missing;
+}
+
 /** Adds someone by mobile number; they get a WhatsApp invite and set their own password. */
 export function AddPersonDialog({
   open,
@@ -76,10 +88,9 @@ export function AddPersonDialog({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (draft.phone.trim() === '') {
-      setPhoneMissing(true);
-      return;
-    }
+    // Check every missing box at once, so the person is not told about one at a time.
+    setPhoneMissing(true);
+    if (Object.keys(missingBoxes(draft, tForm)).length > 0) return;
     setPastMember(null);
     await form.run(async () => {
       try {
@@ -126,8 +137,9 @@ export function AddPersonDialog({
     setChoice(null);
   };
 
+  // `phoneMissing` is set by a Save click and cleared when the number changes.
   const errors = phoneMissing
-    ? { ...form.fieldErrors, phone: tForm('phoneRequired') }
+    ? { ...form.fieldErrors, ...missingBoxes(draft, tForm) }
     : form.fieldErrors;
 
   return (

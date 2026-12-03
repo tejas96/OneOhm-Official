@@ -23,6 +23,8 @@ export async function lowRatingFollowUp(
     readonly timeZone: string;
     /** A problem's rating: the service desk is told too (redesign §13). */
     readonly desk?: boolean;
+    /** What the customer wrote, shown in the alert so nobody needs a second one. */
+    readonly comment?: string | null;
   },
 ): Promise<{ readonly name: string | null; readonly when: string }> {
   const person = await callerFor(tx, {
@@ -44,7 +46,7 @@ export async function lowRatingFollowUp(
     owner: person.id,
     projectId: given.projectId,
     title: `Low rating: ${given.customerName} gave ${given.label} ${given.stars}/5`,
-    body: `Please call them ${callWhen(promise)}.`,
+    body: `${given.comment ? `“${given.comment}” ` : ''}Please call them ${callWhen(promise)}.`,
     key: given.key.startsWith('rating_low:') ? given.key : `rating_low:${given.key}`,
   });
   if (given.desk && person.id)

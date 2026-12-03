@@ -26,6 +26,9 @@ import { receiptPapersRouter } from './receipt-papers.contract';
 
 const c = initContract();
 const idParams = z.object({ id: idSchema });
+/** `inline` opens in the browser tab; `attachment` downloads. */
+const pdfQuery = z.object({ disposition: z.enum(['inline', 'attachment']).default('inline') });
+const pdfResponse = c.otherResponse({ contentType: 'application/pdf', body: c.type<Blob>() });
 
 const vendors = c.router({
   list: { method: 'GET', path: '/inventory/vendors', responses: { 200: z.array(vendorSchema) } },
@@ -59,6 +62,14 @@ const purchaseOrders = c.router({
     path: '/inventory/purchase-orders/:id',
     pathParams: idParams,
     responses: { 200: purchaseOrderDetailSchema },
+  },
+  pdf: {
+    method: 'GET',
+    path: '/inventory/purchase-orders/:id/pdf',
+    pathParams: idParams,
+    query: pdfQuery,
+    responses: { 200: pdfResponse },
+    summary: 'The purchase order to send the vendor (QA F18), signed and stamped.',
   },
   create: {
     method: 'POST',
@@ -137,6 +148,14 @@ const stock = c.router({
     path: '/inventory/dispatches',
     responses: { 200: z.array(dispatchSchema) },
   },
+  dispatchPdf: {
+    method: 'GET',
+    path: '/inventory/dispatches/:id/pdf',
+    pathParams: idParams,
+    query: pdfQuery,
+    responses: { 200: pdfResponse },
+    summary: 'The delivery challan that travels with the goods to site (QA F19).',
+  },
 });
 
 /** One project's material: what it needs, what is ordered, reserved and on its way. */
@@ -151,9 +170,14 @@ const material = c.router({
     method: 'POST',
     path: '/projects/:id/material/reserve',
     pathParams: idParams,
-    body: z.object({ locationId: idSchema.nullable() }),
+    body: z.object({
+      locationId: idSchema.nullable(),
+      /** QA F20: reserve what is free now and leave the rest to order. */
+      partial: z.boolean().optional(),
+    }),
     responses: { 200: projectMaterialSchema },
-    summary: 'All or nothing: 409 lists each product the store cannot cover.',
+    summary:
+      'All or nothing unless `partial`: 409 lists each product the store cannot cover; with `partial` what is free is reserved.',
   },
   release: {
     method: 'POST',

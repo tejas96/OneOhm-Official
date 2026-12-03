@@ -67,8 +67,12 @@ function asset(
   };
 }
 
-const productFields = (product: Product, serials: string | undefined) => ({
-  make: product.brand,
+/**
+ * The make on the warranty record: the one the crew recorded from the label, else the
+ * catalog brand (QA F27: a starter catalog's "Starter catalog" brand reached records).
+ */
+const productFields = (product: Product, serials: string | undefined, recordedMake?: string) => ({
+  make: recordedMake?.trim() || product.brand,
   model: product.wattageWp ? `${product.name} (${product.wattageWp} Wp)` : product.name,
   productId: product.id,
   serialNumbers: parseSerials(serials ?? ''),
@@ -92,7 +96,11 @@ export function assetsFrom(sources: Sources): NewAsset[] {
         sources,
         'panel',
         {
-          ...productFields(sources.panel, facts.get('module_serial_numbers')),
+          ...productFields(
+            sources.panel,
+            facts.get('module_serial_numbers'),
+            facts.get('module_make'),
+          ),
           quantity: Number.isInteger(counted) && counted > 0 ? counted : sources.moduleCount,
         },
         sources.panel.warrantyYears,
@@ -107,7 +115,11 @@ export function assetsFrom(sources: Sources): NewAsset[] {
         sources,
         'inverter',
         {
-          ...productFields(mainInverter.product, facts.get('inverter_serial_number')),
+          ...productFields(
+            mainInverter.product,
+            facts.get('inverter_serial_number'),
+            facts.get('inverter_make'),
+          ),
           // Several models share the one inverter asset: name them all, count them all.
           ...(mixed
             ? {

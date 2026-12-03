@@ -53,7 +53,12 @@ export function acceptedLine(parts: {
   readonly number: number;
   readonly old: Totals;
   readonly next: Totals;
-  readonly payment: { fits: boolean; last?: { label: string; amount: number } | undefined };
+  readonly payment: {
+    fits: boolean;
+    last?: { label: string; amount: number } | undefined;
+    /** A rise the last payment could not take: its own new payment, due now. */
+    added?: { label: string; amount: number } | null;
+  };
   readonly plan: TaskPlan;
   readonly store: string;
   readonly surveyAgain: boolean;
@@ -65,7 +70,9 @@ export function acceptedLine(parts: {
       ? 'The price stays the same.'
       : payment.fits && payment.last
         ? `${payment.last.label} is now ${formatInr(payment.last.amount + difference)}.`
-        : 'Finance is asked to adjust the payment schedule.';
+        : payment.added
+          ? `A new payment of ${formatInr(payment.added.amount)} (${payment.added.label}) is due now; the customer is asked to pay.`
+          : 'Finance is asked to refund the customer or hold it as credit.';
   const subsidy =
     next.subsidyPaise === old.subsidyPaise
       ? ''

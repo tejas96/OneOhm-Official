@@ -13,6 +13,7 @@ import { and, eq } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { CatalogService } from '../catalog/catalog.service';
+import { CompanyAssetsService } from '../documents/company-assets.service';
 import { PdfRendererService } from '../reports/pdf-renderer.service';
 import { assetText, brandFontCss, logoDataUri, stampDataUri } from '../reports/report-assets';
 import { engine } from '../reports/report-handlebars';
@@ -50,6 +51,7 @@ export class WorkOrderPdfService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly catalog: CatalogService,
     private readonly renderer: PdfRendererService,
+    private readonly assets: CompanyAssetsService,
   ) {}
 
   async render(order: WorkOrderDetail): Promise<PdfFile> {
@@ -127,8 +129,11 @@ export class WorkOrderPdfService {
       })),
       gross: formatInr(order.lines.reduce((sum, line) => sum + line.amountPaise, 0)),
       terms: `Paid within ${row.terms} days of approval`,
-      logo: logoDataUri(),
-      stamp: stampDataUri(),
+      // The logo, signature and stamp uploaded in Settings → Company, as on the quotation.
+      logo: (await this.assets.dataUris()).logo ?? logoDataUri(),
+      stamp: await this.assets
+        .dataUris()
+        .then((images) => images.signature ?? images.stamp ?? stampDataUri()),
     };
     compiled ??= engine.compile(assetText('work-order', 'work-order.hbs'));
     const style = `<style>${brandFontCss()}\n${assetText('quotation', 'quotation.css')}\n${assetText('work-order', 'work-order.css')}</style>`;

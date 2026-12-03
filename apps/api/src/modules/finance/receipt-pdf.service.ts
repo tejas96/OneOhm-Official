@@ -14,8 +14,10 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { conflict, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { CatalogService } from '../catalog/catalog.service';
+import { CompanyAssetsService } from '../documents/company-assets.service';
 import { pdfFileName } from '../reports/pdf-file-name';
 import { PdfRendererService } from '../reports/pdf-renderer.service';
+import { formatPhone } from '../reports/quotation-document';
 import { assetText, brandFontCss, logoDataUri, stampDataUri } from '../reports/report-assets';
 import { engine } from '../reports/report-handlebars';
 import type { PdfFile } from '../reports/report-pdf.service';
@@ -46,6 +48,7 @@ export class ReceiptPdfService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly catalog: CatalogService,
     private readonly renderer: PdfRendererService,
+    private readonly assets: CompanyAssetsService,
   ) {}
 
   async render(paymentId: string): Promise<PdfFile> {
@@ -115,11 +118,14 @@ export class ReceiptPdfService {
         designation: company.signatoryDesignation,
       },
       project: { code: project.code },
-      customer: { phone: customer.phoneE164 },
+      customer: { phone: formatPhone(customer.phoneE164) },
       receivedFrom: bank ? (project.lenderName ?? 'Lending bank') : customer.name,
       onBehalfOf: bank ? customer.name : null,
       site: [property.addressLine, property.city, property.district]
-        .filter((part) => part && part.trim() !== '')
+        .map((part) => part?.trim() ?? '')
+        .filter(
+          (part, index, all) => part !== '' && part.toLowerCase() !== all[index - 1]?.toLowerCase(),
+        )
         .join(', '),
       amount: formatInr(payment.amountPaise),
       amountInWords: amountInWords(payment.amountPaise),
@@ -139,8 +145,11 @@ export class ReceiptPdfService {
       cancelled: reversal
         ? `Cancelled: this payment was reversed on ${longDate.format(new Date(`${reversal.on}T12:00:00+05:30`))}${reversal.reason ? ` (${reversal.reason})` : ''}.`
         : null,
-      logo: logoDataUri(),
-      stamp: stampDataUri(),
+      // The logo, signature and stamp uploaded in Settings → Company, as on the quotation.
+      logo: (await this.assets.dataUris()).logo ?? logoDataUri(),
+      stamp: await this.assets
+        .dataUris()
+        .then((images) => images.signature ?? images.stamp ?? stampDataUri()),
     };
     compiled ??= engine.compile(assetText('receipt', 'receipt.hbs'));
     const style = `<style>${brandFontCss()}\n${assetText('quotation', 'quotation.css')}\n${assetText('receipt', 'receipt.css')}</style>`;

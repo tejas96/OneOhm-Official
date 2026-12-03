@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 
 const SESSION_COOKIE = 'oneohm_session';
-const PUBLIC_PATHS = ['/sign-in'];
+/** Pages anyone opens without signing in: sign-in, and the customer's "Track live" page. */
+const PUBLIC_PATHS = ['/sign-in', '/track'];
 
 /**
  * Sends visitors without a session cookie to sign-in, keeping where they were going.
@@ -19,7 +20,11 @@ export function proxy(request: NextRequest) {
     if (pathname !== '/') signIn.searchParams.set('next', `${pathname}${search}`);
     return NextResponse.redirect(signIn);
   }
-  return NextResponse.next();
+  if (isPublic) return NextResponse.next();
+  // The page asked for, so a session the API refuses can come back here after sign-in.
+  const forwarded = new Headers(request.headers);
+  forwarded.set('x-oneohm-path', `${pathname}${search}`);
+  return NextResponse.next({ request: { headers: forwarded } });
 }
 
 export const config = {

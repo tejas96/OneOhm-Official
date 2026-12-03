@@ -65,14 +65,19 @@ function VisitDetail({ visit }: { readonly visit: ServiceVisit }) {
     if (finish.isPending) return;
     const problems = finishProblems({ outcome: 'done', ...draft });
     setErrors(problems);
-    if (Object.keys(problems).length > 0) {
+    // The report sits far above the pinned button: a toast says what is missing too.
+    const first = Object.values(problems)[0];
+    if (first) {
       finish.reset();
+      toast(first, { tone: 'error' });
       return;
     }
-    // A failure shows once, under the report (no toast as well).
     finish.mutate(
       { finish: { outcome: 'done', ...draft }, tracking: visit.tracking },
-      { onSuccess: () => toast(SERVICE.doneConfirm) },
+      {
+        onSuccess: () => toast(SERVICE.doneConfirm),
+        onError: (error) => toast(describeError(error), { tone: 'error' }),
+      },
     );
   };
   const openHandBack = () => {

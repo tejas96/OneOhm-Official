@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { formatPhone } from '@/lib/format/contact';
 
 const TONE: Readonly<Record<VisitListRow['status'], PillTone>> = {
   proposed: 'review',
@@ -145,7 +146,7 @@ function VisitRow({ row }: { readonly row: VisitListRow }) {
           aria-label={t('page.call', { name: row.customer })}
         >
           <Phone aria-hidden className="size-4" />
-          {row.phone}
+          {formatPhone(row.phone)}
         </a>
       )}
       {row.customerConfirmed && (

@@ -1,18 +1,27 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Dispatch, DispatchData, ProjectMaterial } from '@oneohm/api-contracts';
-import { dispatches, projectActivities, stockReservations, stockSerials } from '@oneohm/database';
+import {
+  dispatches,
+  projectActivities,
+  stockReservations,
+  stockSerials,
+  type Transaction,
+} from '@oneohm/database';
 import { isSerialised } from '@oneohm/domain';
 import { and, eq, inArray } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { finishStoreTask } from '../projects/store-task-link';
+import { milestonesFallDue } from '../projects/task-completion';
 import { contractorOnProject } from './custody-checks';
 import { handOverDispatch } from './custody-handover';
 import { projectMaterial, projectNeeds } from './material-read';
 import {
   activeReservations,
   assertCovered,
+  freeShareOf,
   holdSerials,
   outstandingNeeds,
 } from './reservation-helpers';
@@ -30,48 +39,31 @@ export class MaterialService {
     return projectMaterial(this.db, projectId);
   }
 
-  async reserve(actor: Actor, projectId: string, locationId: string | null) {
+  async reserve(actor: Actor, projectId: string, locationId: string | null, partial = false) {
     await this.db.transaction(async (tx) => {
       const location = await resolveLocation(tx, locationId);
       const { needs, catalog } = await projectNeeds(tx, projectId);
-      const outstanding = await outstandingNeeds(tx, projectId, needs);
-      if (outstanding.length === 0) throw conflict('Everything this project needs is reserved.');
-      await assertCovered(tx, location, outstanding, catalog);
+      const wanted = await outstandingNeeds(tx, projectId, needs);
+      if (wanted.length === 0) throw conflict('Everything this project needs is reserved.');
+      const outstanding = partial ? await freeShareOf(tx, location, wanted) : wanted;
+      if (outstanding.length === 0)
+        throw conflict(
+          `Nothing this project still needs is free in ${location.name}.`,
+          'none_free',
+        );
+      if (!partial) await assertCovered(tx, location, outstanding, catalog);
 
-      for (const need of outstanding) {
-        const product = catalog.find((row) => row.id === need.productId);
-        if (!product) continue;
-        const [reservation] = await tx
-          .insert(stockReservations)
-          .values({
-            projectId,
-            productId: product.id,
-            locationId: location.id,
-            quantity: need.quantity,
-            createdByUserId: actor.userId,
-          })
-          .returning({ id: stockReservations.id });
-        await moveStock(tx, {
-          productId: product.id,
-          label: product.name,
-          locationId: location.id,
-          kind: 'reservation',
-          onHand: 0,
-          reserved: need.quantity,
-          projectId,
-          referenceId: reservation?.id ?? null,
-          userId: actor.userId,
-        });
-        if (isSerialised(product.category)) {
-          await holdSerials(
-            tx,
-            { productId: product.id, locationId: location.id, projectId },
-            need.quantity,
-          );
-        }
-      }
+      await holdNeeds(tx, actor, projectId, location, outstanding, catalog);
       const summary = await projectMaterial(tx, projectId);
       await suggestFacts(tx, projectId, summary.facts);
+      if ((await outstandingNeeds(tx, projectId, needs)).length === 0)
+        await finishStoreTask(
+          tx,
+          projectId,
+          'material_reservation',
+          actor.userId,
+          `reserving the material in ${location.name}`,
+        );
       await tx.insert(projectActivities).values({
         projectId,
         kind: 'material',
@@ -197,6 +189,9 @@ export class MaterialService {
             userId: actor.userId,
           })
         : null;
+      // Goods leaving for site is what "before dispatch" waits on, whether or not the
+      // dispatch task has been ticked yet: the customer is asked to pay now.
+      await milestonesFallDue(tx, projectId, 'material_dispatch', actor.userId);
       await tx.insert(projectActivities).values({
         projectId,
         kind: 'material',
@@ -208,5 +203,48 @@ export class MaterialService {
       await recordAudit(tx, actor.userId, 'material.dispatched', 'project', projectId, { number });
     });
     return this.get(projectId);
+  }
+}
+
+/** One reservation per product, its stock moved to reserved and its oldest serials held. */
+async function holdNeeds(
+  tx: Transaction,
+  actor: Actor,
+  projectId: string,
+  location: { readonly id: string },
+  outstanding: readonly { readonly productId: string; readonly quantity: number }[],
+  catalog: Awaited<ReturnType<typeof projectNeeds>>['catalog'],
+): Promise<void> {
+  for (const need of outstanding) {
+    const product = catalog.find((row) => row.id === need.productId);
+    if (!product) continue;
+    const [reservation] = await tx
+      .insert(stockReservations)
+      .values({
+        projectId,
+        productId: product.id,
+        locationId: location.id,
+        quantity: need.quantity,
+        createdByUserId: actor.userId,
+      })
+      .returning({ id: stockReservations.id });
+    await moveStock(tx, {
+      productId: product.id,
+      label: product.name,
+      locationId: location.id,
+      kind: 'reservation',
+      onHand: 0,
+      reserved: need.quantity,
+      projectId,
+      referenceId: reservation?.id ?? null,
+      userId: actor.userId,
+    });
+    if (isSerialised(product.category)) {
+      await holdSerials(
+        tx,
+        { productId: product.id, locationId: location.id, projectId },
+        need.quantity,
+      );
+    }
   }
 }

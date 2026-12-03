@@ -76,8 +76,6 @@ function StepRow({
   readonly onComplete: () => void;
 }) {
   const t = useTranslations('discom.request');
-  const partyT = useTranslations('commandCenter.party');
-  const format = useFormatter();
   const toast = useToast();
   const refresh = useRefreshDiscom();
   const user = useCurrentUser();
@@ -86,6 +84,8 @@ function StepRow({
   const mine = step.assignee?.id === user.id || canManage;
   const actionable =
     request.status === 'open' && mine && step.status !== 'completed' && step.status !== 'pending';
+  // QA F22: a cancelled request's open steps have no owner or due date any more.
+  const stopped = request.status === 'cancelled' && step.status !== 'completed';
 
   const start = async () => {
     setStarting(true);
@@ -102,37 +102,18 @@ function StepRow({
     }
   };
 
-  const date = (value: string) =>
-    format.dateTime(new Date(value), { day: 'numeric', month: 'short' });
   return (
     <li
       className={cn(
         'flex gap-4 px-5 py-4',
         !last && 'border-b border-hairline',
-        step.status === 'pending' && 'opacity-60',
+        (step.status === 'pending' || stopped) && 'opacity-60',
       )}
     >
       <StatusGlyph name={GLYPH[step.status]} className="mt-0.5 size-5 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="type-title-md text-ink">{step.title}</p>
-        <p className="flex flex-wrap gap-x-3 gap-y-1 type-body-sm text-ink-muted">
-          <span>{step.assignee?.fullName ?? t('unassigned')}</span>
-          {step.completedAt ? (
-            <span>{t('doneOn', { date: date(step.completedAt) })}</span>
-          ) : (
-            <span className={step.overdue ? 'text-overdue' : undefined}>
-              {t('dueOn', { date: date(step.dueDate) })}
-            </span>
-          )}
-          {step.status === 'waiting' && (
-            <span className="text-waiting">
-              {t('waitingOn', { party: partyT(step.waitingParty) })}
-            </span>
-          )}
-          {step.nextFollowUpOn && step.status !== 'completed' && (
-            <span>{t('followUpOn', { date: date(step.nextFollowUpOn) })}</span>
-          )}
-        </p>
+        <StepMeta step={step} stopped={stopped} />
         {step.note && <p className="type-body-sm text-ink-faint">{step.note}</p>}
         {actionable && (
           <div className="mt-1 flex flex-wrap gap-2">
@@ -157,5 +138,43 @@ function StepRow({
         )}
       </div>
     </li>
+  );
+}
+
+/** Who has the step, when it is due or was done, and what it waits on. */
+function StepMeta({
+  step,
+  stopped,
+}: {
+  readonly step: ChangeRequestStepView;
+  /** The request was cancelled before this step was done (QA F22). */
+  readonly stopped: boolean;
+}) {
+  const t = useTranslations('discom.request');
+  const partyT = useTranslations('commandCenter.party');
+  const format = useFormatter();
+  const date = (value: string) =>
+    format.dateTime(new Date(value), { day: 'numeric', month: 'short' });
+  if (stopped) return <p className="type-body-sm text-ink-faint">{t('stepCancelled')}</p>;
+  return (
+    <p className="flex flex-wrap gap-x-3 gap-y-1 type-body-sm text-ink-muted">
+      <span>{step.assignee?.fullName ?? t('unassigned')}</span>
+      {step.status === 'in_progress' && (
+        <span className="font-medium text-accent">{t('inProgress')}</span>
+      )}
+      {step.completedAt ? (
+        <span>{t('doneOn', { date: date(step.completedAt) })}</span>
+      ) : (
+        <span className={step.overdue ? 'text-overdue' : undefined}>
+          {t('dueOn', { date: date(step.dueDate) })}
+        </span>
+      )}
+      {step.status === 'waiting' && (
+        <span className="text-waiting">{t('waitingOn', { party: partyT(step.waitingParty) })}</span>
+      )}
+      {step.nextFollowUpOn && step.status !== 'completed' && (
+        <span>{t('followUpOn', { date: date(step.nextFollowUpOn) })}</span>
+      )}
+    </p>
   );
 }

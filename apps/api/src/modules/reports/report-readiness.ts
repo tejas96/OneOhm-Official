@@ -1,5 +1,11 @@
 import type { ReportStatus } from '@oneohm/api-contracts';
-import { factLabel, type ReportTriggerTask, reportWaitsFor } from '@oneohm/domain';
+import {
+  factApplies,
+  factLabel,
+  type ReportTriggerTask,
+  reportWaitsFor,
+  type SiteKind,
+} from '@oneohm/domain';
 import { AppError } from '../../common/http/errors';
 import { COMPANY_FIELD_LABELS, type ReportDefinition } from './report-definitions';
 
@@ -14,6 +20,8 @@ export interface ReportContext {
   readonly captureTask: ReadonlyMap<string, string>;
   /** The project's tasks, for the task each report waits for (its trigger). */
   readonly tasks?: readonly ReportTriggerTask[];
+  /** The kind of site: a fact it cannot have is not waited for (QA F49). */
+  readonly site?: SiteKind;
 }
 
 const present = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
@@ -32,6 +40,7 @@ export function reportStatus(
   const base = { key: definition.key, name: definition.name };
   const missing = [
     ...definition.required
+      .filter((key) => !context.site || factApplies(key, context.site))
       .filter((key) => !present(context.facts[key]))
       .map((key) => ({
         field: key,

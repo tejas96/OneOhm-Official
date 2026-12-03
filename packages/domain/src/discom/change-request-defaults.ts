@@ -27,6 +27,12 @@ const step = (
 });
 
 const collect = step('collect_documents', 'Collect documents from the customer', 3, 'customer');
+
+/**
+ * Steps that finish only with a list of what was collected (QA F44): the request holds no
+ * files of its own, so the list is the record of which papers the customer gave.
+ */
+export const LISTED_STEP_KEYS: readonly string[] = ['collect_documents'];
 const apply = step(
   'submit_application',
   'Submit the application on the DISCOM portal',

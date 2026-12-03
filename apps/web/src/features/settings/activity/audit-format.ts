@@ -3,9 +3,17 @@ import { formatInr } from '@oneohm/shared';
 
 type Data = AuditEntry['data'];
 
-/** "quotation.discount_approved" → "Quotation discount approved". */
+/** Short forms people write in capitals: "amc plan" reads "AMC plan". */
+const CAPITALS = new Set(['amc', 'sla', 'gst', 'discom', 'otp', 'upi', 'pdf', 'dcr', 'kyc', 'utm']);
+
+/** "quotation.discount_approved" → "Quotation discount approved"; "amc_plan.created" → "AMC plan created". */
 export function readableAction(action: string): string {
-  const words = action.replace(/[._]/g, ' ').trim();
+  const words = action
+    .replace(/[._]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .map((word) => (CAPITALS.has(word.toLowerCase()) ? word.toUpperCase() : word))
+    .join(' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

@@ -50,20 +50,29 @@ export function SiteFields({
       <Field label={t('structure')} hint={t('structureHint')}>
         <Select
           value={state.structureType}
-          onValueChange={(value) => patch({ structureType: value })}
+          // QA F49: a ground-mount site has no floors to climb.
+          onValueChange={(value) =>
+            patch(
+              value === 'ground_mount'
+                ? { structureType: value, floors: '0' }
+                : { structureType: value },
+            )
+          }
           options={STRUCTURES.map((value) => ({ value, label: structureT(value) }))}
           className="w-full sm:max-w-sm"
         />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label={t('floors')} hint={t('floorsHint')} error={errors.floors} required>
-          <Input
-            inputMode="numeric"
-            value={state.floors}
-            onChange={(event) => patch({ floors: digits(event.target.value) })}
-            className="font-mono"
-          />
-        </Field>
+        {state.structureType !== 'ground_mount' && (
+          <Field label={t('floors')} hint={t('floorsHint')} error={errors.floors} required>
+            <Input
+              inputMode="numeric"
+              value={state.floors}
+              onChange={(event) => patch({ floors: digits(event.target.value) })}
+              className="font-mono"
+            />
+          </Field>
+        )}
         <Field label={t('distance')} hint={distanceHint} error={errors.distanceKm} required>
           <Input
             inputMode="numeric"

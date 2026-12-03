@@ -81,8 +81,16 @@ export class ProjectAfterSalesService {
 
   async sellAmc(actorId: string, projectId: string, input: AmcSaleInput): Promise<AmcContract> {
     const project = await this.project(projectId);
-    const refusal = amcSaleRefusal(project.status, await commissionedOn(this.db, projectId));
-    if (refusal) throw invalid(refusal);
+    const refusal = amcSaleRefusal(
+      project.status,
+      await commissionedOn(this.db, projectId),
+      input.startsOn,
+    );
+    if (refusal)
+      throw invalid(
+        refusal,
+        refusal.startsWith('An AMC starts') ? { startsOn: refusal } : undefined,
+      );
     const [plan] = await this.db.select().from(amcPlans).where(eq(amcPlans.id, input.planId));
     if (!plan?.active) throw invalid('Pick a plan that is on sale.', { planId: 'Not on sale.' });
     const endsOn = amcEndsOn(input.startsOn, plan.durationMonths);

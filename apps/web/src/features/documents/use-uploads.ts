@@ -1,12 +1,23 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { describeError } from '@/lib/api/api-error';
+import { ApiError, describeError } from '@/lib/api/api-error';
 import { type UploadLinks, uploadDocument } from '@/lib/api/upload';
 import type { PendingUpload } from './document-thumb';
 import { previewable } from './document-thumb';
 
 let counter = 0;
+
+/**
+ * QA F16: a file the server refused (wrong kind, too big, not allowed) fails the same way
+ * again, so only a lost connection or a server hiccup offers a retry.
+ */
+const worthRetrying = (error: unknown) =>
+  !(error instanceof ApiError) ||
+  error.status === 0 ||
+  error.status === 408 ||
+  error.status === 429 ||
+  error.status >= 500;
 
 /**
  * Uploads start as soon as files are picked. Each shows its progress; a failed one keeps
@@ -39,13 +50,15 @@ export function useUploads(links: UploadLinks, onUploaded: () => Promise<unknown
 
   const run = useCallback(
     (item: PendingUpload) => {
-      update(item.key, { error: null, progress: 0 });
+      update(item.key, { error: null, retryable: true, progress: 0 });
       uploadDocument(item.file, linksRef.current, (progress) => update(item.key, { progress }))
         .then(async () => {
           await doneRef.current();
           drop(item.key);
         })
-        .catch((error: unknown) => update(item.key, { error: describeError(error) }));
+        .catch((error: unknown) =>
+          update(item.key, { error: describeError(error), retryable: worthRetrying(error) }),
+        );
     },
     [drop, update],
   );
@@ -57,7 +70,14 @@ export function useUploads(links: UploadLinks, onUploaded: () => Promise<unknown
         counter += 1;
         const preview = previewable(file.type) ? URL.createObjectURL(file) : null;
         if (preview) previews.current.add(preview);
-        return { key: `upload-${counter}`, file, preview, progress: 0, error: null };
+        return {
+          key: `upload-${counter}`,
+          file,
+          preview,
+          progress: 0,
+          error: null,
+          retryable: true,
+        };
       });
       setPending((current) => [...current, ...items]);
       for (const item of items) run(item);

@@ -50,7 +50,11 @@ export function ApplyCreditDialog({
     const value = parseNumber(amount);
     if (value === null || value <= 0) found.amountPaise = checkT('positiveAmount');
     setChecks(found);
-    if (Object.keys(found).length > 0 || value === null) return;
+    if (Object.keys(found).length > 0 || value === null) {
+      // The last save's answer no longer fits what is typed now.
+      form.reset();
+      return;
+    }
     await form.run(
       () =>
         expectStatus(

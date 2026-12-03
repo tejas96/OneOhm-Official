@@ -8,7 +8,13 @@ import {
   taskFreshness,
   users,
 } from '@oneohm/database';
-import { checklistFor, factField, measurementsFor, missingEvidence } from '@oneohm/domain';
+import {
+  checklistFor,
+  factApplies,
+  factField,
+  measurementsFor,
+  missingEvidence,
+} from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { and, asc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { approverNamer } from './approver-names';
@@ -28,6 +34,8 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
       code: projects.code,
       name: projects.name,
       managerUserId: projects.managerUserId,
+      projectType: projects.type,
+      groundMount: projects.groundMount,
       assigneeName: users.fullName,
     })
     .from(projectTasks)
@@ -93,7 +101,12 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
       rows.map((row) => row.managerUserId),
     ),
   ]);
-  return rows.map(({ task, code, name, assigneeName, managerUserId }) => {
+  return rows.map(({ task: stored, code, name, assigneeName, managerUserId, ...site }) => {
+    // A fact the site cannot have is not asked for, even on tasks made before the rule (QA F49).
+    const task = {
+      ...stored,
+      captures: stored.captures.filter((key) => factApplies(key, site)),
+    };
     const attached = files.filter((file) => file.taskId === task.id);
     const changes =
       task.status === 'completed'

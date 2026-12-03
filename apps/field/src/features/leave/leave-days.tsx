@@ -33,7 +33,8 @@ export function LeaveDays({ form }: { readonly form: LeaveForm }) {
       ) : null}
       <DayChips
         label={REQUEST_LEAVE.from}
-        start={emergency ? addDays(today, -7) : today}
+        // QA F6: planned leave starts tomorrow at the earliest; today is emergency leave.
+        start={emergency ? addDays(today, -7) : addDays(today, 1)}
         count={emergency ? 22 : 30}
         value={form.from}
         onChange={form.setFrom}

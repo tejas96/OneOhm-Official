@@ -81,6 +81,26 @@ function badString(issue: IssueOf<'invalid_string'>): string {
   return STRING_FORMAT[validation] ?? 'Check the format.';
 }
 
+/** Short forms people write in capitals: "Check GSTIN", not "Check Gstin". */
+const SHORT_FORMS: Readonly<Record<string, string>> = {
+  gstin: 'GSTIN',
+  gst: 'GST',
+  pan: 'PAN',
+  ifsc: 'IFSC',
+  upi: 'UPI',
+  hsn: 'HSN',
+  sac: 'SAC',
+  tds: 'TDS',
+  utr: 'UTR',
+  otp: 'OTP',
+  pdf: 'PDF',
+  amc: 'AMC',
+  sla: 'SLA',
+  discom: 'DISCOM',
+  kw: 'kW',
+  kwh: 'kWh',
+};
+
 /** "property.addressLine" → "Address line"; ids and units are dropped from the name. */
 export function fieldLabel(path: string): string {
   const last =
@@ -88,9 +108,17 @@ export function fieldLabel(path: string): string {
       .split('.')
       .filter((part) => !/^\d+$/.test(part))
       .pop() ?? path;
-  const bare = last.replace(/(Id|Ids|Paise|Wp|E164)$/, '') || last;
-  const words = bare.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  const bare = last.replace(/(Id|Ids|Paise|Wp|E164|Bp)$/, '') || last;
+  const words = bare
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(' ');
+  const [head = '', ...rest] = words.map((word) => SHORT_FORMS[word] ?? word);
+  // A short form keeps its own case ("kW size"); a word starts with a capital.
+  const first = Object.values(SHORT_FORMS).includes(head)
+    ? head
+    : head.charAt(0).toUpperCase() + head.slice(1);
+  return [first, ...rest].join(' ');
 }
 
 /** The form's sentence: names the first field to fix, so it reads well even alone. */

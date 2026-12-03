@@ -1,13 +1,20 @@
 import { Button, Card, describeError, Text, useTheme } from '@oneohm/mobile-ui';
 import { MapPin } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useToast } from '@/components/toast';
 import { ATTENDANCE } from '@/copy/workforce';
 import { useConsent } from './use-workday';
 
 /** Asked once, in plain words, before any location is shared (PRD 4.3, privacy). */
-export function ConsentPrompt({ days }: { readonly days: number }) {
+export function ConsentPrompt({
+  days,
+  stale = false,
+}: {
+  readonly days: number;
+  /** They agreed to older words: say the words changed. */
+  readonly stale?: boolean;
+}) {
   const theme = useTheme();
   const consent = useConsent();
   const toast = useToast();
@@ -17,7 +24,7 @@ export function ConsentPrompt({ days }: { readonly days: number }) {
     if (consent.isPending) return;
     setAnswer(given);
     consent.mutate(given, {
-      onError: (error) => toast(describeError(error)),
+      onError: (error) => toast(describeError(error), { tone: 'error' }),
       onSettled: () => setAnswer(null),
     });
   };
@@ -27,8 +34,13 @@ export function ConsentPrompt({ days }: { readonly days: number }) {
         <MapPin size={16} color={theme.colors.accent} />
         <Text variant="titleMd">{ATTENDANCE.consentTitle}</Text>
       </View>
+      {stale ? (
+        <Text variant="bodySm" tone="accent">
+          {ATTENDANCE.consentChanged}
+        </Text>
+      ) : null}
       <Text variant="bodySm" tone="secondary">
-        {ATTENDANCE.consentBody(days)}
+        {ATTENDANCE.consentBody(days, Platform.OS === 'ios')}
       </Text>
       <View style={styles.actions}>
         <Button

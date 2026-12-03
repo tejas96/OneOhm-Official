@@ -4,6 +4,7 @@ import { changeRequestSteps, changeRequests, type Transaction } from '@oneohm/da
 import {
   consumerNumberProblem,
   factLabel,
+  LISTED_STEP_KEYS,
   normalizeConsumerNumber,
   type WaitingParty,
 } from '@oneohm/domain';
@@ -101,6 +102,11 @@ export class ChangeRequestStepsService {
         reveal: can(actor, 'customers.view'),
       });
       captured.consumer_number = number;
+    }
+    if (LISTED_STEP_KEYS.includes(step.key) && !note?.trim()) {
+      throw invalid('List the documents the customer gave before completing this step.', {
+        note: 'Name each document, for example Aadhaar, sale deed, NOC.',
+      });
     }
     const missing = step.captures.filter((key) => !captured[key]);
     if (missing.length > 0) {

@@ -1,12 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { CashPosition, HandledPayment, MoneyDeposit, NewDeposit } from '@oneohm/api-contracts';
 import {
+  customers,
   moneyDeposits,
   notify,
   paymentHandling,
   postCashDeposit,
   postChequeCleared,
   projects,
+  queueCustomerMessage,
 } from '@oneohm/database';
 import { CASH_HELD_ALERT_DAYS, canDeposit, canSettleCheque, depositNumber } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
@@ -193,6 +195,27 @@ export class CashHandlingService {
             subject: { type: 'project', id: cheque.projectId, projectId: cheque.projectId },
             dedupeKey: `cheque_bounced:${paymentId}`,
           },
+        );
+      }
+      // QA F50: the customer heard "payment received" for it, so they hear it came back.
+      const [payer] = await tx
+        .select({ phone: customers.phoneE164 })
+        .from(projects)
+        .innerJoin(customers, eq(customers.id, projects.customerId))
+        .where(eq(projects.id, cheque.projectId))
+        .limit(1);
+      if (payer) {
+        const number = cheque.chequeNumber ? ` number ${cheque.chequeNumber}` : '';
+        await queueCustomerMessage(
+          tx,
+          payer.phone,
+          'project_milestone',
+          {
+            customer: cheque.customer,
+            project: cheque.projectCode,
+            milestone: `the bank returned your cheque${number} for ${formatInr(cheque.amountPaise)}, so this payment is due again. Please pay another way or give us a new cheque`,
+          },
+          `cheque_bounced:${paymentId}`,
         );
       }
       await recordAudit(tx, actor.userId, 'cheque.bounced', 'payment', paymentId, input);

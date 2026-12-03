@@ -74,6 +74,17 @@ export const serviceTicketPatchSchema = z.object({
   resolutionNote: noteSchema.nullable().optional(),
 });
 
+/**
+ * A request the office logs for a customer who phoned or walked in (QA F1). It gets the
+ * same service levels and owner as one the customer raises in the app.
+ */
+export const serviceTicketInputSchema = z.object({
+  customerId: idSchema,
+  projectId: idSchema.nullable().optional(),
+  category: serviceCategoryKeySchema,
+  description: z.string().trim().min(5, 'Write what the customer told you.').max(2000),
+});
+
 /** Books or moves the technician's visit day; null clears it. */
 export const serviceVisitDaySchema = z.object({ visitOn: calendarDateSchema.nullable() });
 

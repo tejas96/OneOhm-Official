@@ -14,13 +14,27 @@ import type { VisitTarget } from './visit-reads';
 import { tellVisit, visitContext } from './visit-tell';
 import { VISIT_WORDS } from './visit-words';
 
-async function templateOn(db: DatabaseExecutor, key: string): Promise<boolean> {
+export async function templateOn(db: DatabaseExecutor, key: string): Promise<boolean> {
   const [row] = await db
     .select({ active: messageTemplates.active })
     .from(messageTemplates)
     .where(eq(messageTemplates.key, key))
     .limit(1);
   return templateIsOn(key, row);
+}
+
+/**
+ * True when booking a day would not reach the customer on WhatsApp: no chat is open and the
+ * "Visit booked" message (and, for a service request, its older one) is switched off.
+ */
+export async function bookedMessageOff(
+  db: DatabaseExecutor,
+  target: VisitTarget,
+): Promise<boolean> {
+  if (!target.mayMessage || isPresenceKind(target.kind)) return false;
+  const ctx = await visitContext(db, target);
+  if (ctx.chatOpen || (await templateOn(db, 'visit_booked'))) return false;
+  return !(target.serviceRequestId && (await templateOn(db, 'service_visit_booked')));
 }
 
 /**

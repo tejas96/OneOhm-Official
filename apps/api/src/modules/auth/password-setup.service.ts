@@ -7,8 +7,10 @@ import { assertOtpBudget, recordAttempt } from '../../common/auth/sign-in-guard'
 import { AppError } from '../../common/http/errors';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
+import { loadCurrentUser } from './current-user.loader';
 import { createOtpSender, type OtpSender } from './otp-sender';
 import { hashSecret, type IssuedSession, issueSession } from './session-issuer';
+import { fieldAppOnly, usesWeb } from './web-access';
 
 const PURPOSE = 'password_reset';
 const OTP_TTL_SECONDS = 300;
@@ -107,6 +109,12 @@ export class PasswordSetupService {
     if (!user) {
       await recordAttempt(this.db, { ...attempt, success: false });
       throw wrong;
+    }
+    // The code proved the phone: only now may it say this person has no web password to set.
+    const person = await loadCurrentUser(this.db, user.id);
+    if (person && !usesWeb(person)) {
+      await recordAttempt(this.db, { ...attempt, userId: user.id, success: false });
+      throw fieldAppOnly();
     }
     const passwordHash = await hashPassword(password);
     const done = await this.db.transaction(async (tx) => {

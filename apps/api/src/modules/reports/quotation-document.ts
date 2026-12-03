@@ -146,6 +146,8 @@ export function quotationView(quotation: QuotationDetail, extras: QuotationExtra
     system: {
       capacity: formatKwp(totals.capacityWp),
       type: SYSTEM_TYPE[input.systemType],
+      // A ground-mount system is not on a roof: the headline says so.
+      place: input.structureType === 'ground_mount' ? 'ground-mounted' : 'rooftop',
       modules: `${totals.moduleCount} × ${productLine(extras.panel)}`,
       panelKind: extras.panel.dcr ? 'DCR (made with Indian cells)' : 'Non-DCR',
       inverterTitle: extras.inverters.length > 1 ? 'Inverters' : 'Inverter',

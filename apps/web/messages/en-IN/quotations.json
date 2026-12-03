@@ -350,6 +350,7 @@
       "add": "Add another inverter",
       "total": "{ac} AC in all",
       "totalAgainst": "{ac} AC for {dc} of panels",
+      "gridOnly": "An on-grid inverter cannot run a battery. Pick a hybrid inverter.",
       "fit": {
         "small": "The panels are more than 130% of the inverters. Power will be clipped at midday. Add an inverter or pick a larger one.",
         "large": "The inverters are more than 120% of the panels. The extra capacity is never used. A smaller inverter costs less."

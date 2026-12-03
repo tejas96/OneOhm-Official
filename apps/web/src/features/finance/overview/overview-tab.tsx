@@ -54,11 +54,17 @@ export function OverviewTab() {
         <section className={cn('oh-panel flex flex-col gap-2 rounded-[28px] p-6 shadow-e3')}>
           <p className="type-overline text-on-panel-muted uppercase">{t('bank')}</p>
           <p className="type-display-lg text-on-panel tabular-nums">
-            {formatInrCompact(balances.bankPaise + balances.gatewayPaise)}
+            {formatInrCompact(balances.bankPaise)}
           </p>
           <p className="type-body-sm text-on-panel-muted">
             {t('cashInHand', { amount: formatInrCompact(balances.cashPaise) })}
           </p>
+          {/* QA F54: money Razorpay still holds is not in the bank yet. */}
+          {balances.gatewayPaise > 0 && (
+            <p className="type-body-sm text-on-panel-muted">
+              {t('withRazorpay', { amount: formatInrCompact(balances.gatewayPaise) })}
+            </p>
+          )}
         </section>
         <Tile
           label={t('customersOwe')}
@@ -68,7 +74,11 @@ export function OverviewTab() {
         <Tile
           label={t('banksOwe')}
           value={formatInrCompact(receivables.bankPaise)}
-          note={t('banksNote')}
+          note={
+            receivables.bankNotDueYetPaise > 0
+              ? t('banksLater', { amount: formatInrCompact(receivables.bankNotDueYetPaise) })
+              : t('banksNote')
+          }
         />
         <Tile
           label={t('billsOpen')}

@@ -11,7 +11,7 @@
       "vendors": "Vendors",
       "dispatches": "Dispatches"
     },
-    "noAccess": "You do not have access to inventory.",
+    "noAccess": "Inventory is not part of your role. Ask an admin if you need it.",
     "categories": {
       "panel": "Panels",
       "inverter": "Inverters",
@@ -190,7 +190,8 @@
         "close": "{number} closed"
       },
       "failed": "That did not work",
-      "totals": "Before GST {subtotal} · GST {tax}"
+      "totals": "Before GST {subtotal} · GST {tax}",
+      "pdf": "Purchase order PDF"
     },
     "receive": {
       "title": "Receive goods on {number}",
@@ -302,7 +303,8 @@
       "serials": "{count, plural, one {# serial} other {# serials}}",
       "search": "Search by challan, project, vehicle, item or serial",
       "noMatchTitle": "No dispatches match",
-      "noMatchBody": "Try another word, or clear the search."
+      "noMatchBody": "Try another word, or clear the search.",
+      "pdf": "Delivery challan PDF"
     },
     "material": {
       "title": "Material",
@@ -325,6 +327,7 @@
       "reserved": "Material reserved",
       "released": "Reservation released",
       "shortTitle": "The store cannot cover this yet",
+      "reserveFree": "Reserve what is free now",
       "failed": "That did not work"
     },
     "dispatchForm": {
@@ -345,7 +348,7 @@
       "reconcileTitle": "Reconciliation",
       "reconcileDescription": "Every goods line on the accepted quotation, from the store to the roof.",
       "installed": "Installation done",
-      "inProgress": "Installation in progress",
+      "inProgress": "Not installed yet",
       "warningsTitle": "{count, plural, =1 {One line does not add up} other {# lines do not add up}}",
       "warningsBody": "After installation, everything issued should be used or back in the store.",
       "columns": {

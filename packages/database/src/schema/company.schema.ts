@@ -26,6 +26,11 @@ export const companyProfile = pgTable('company_profile', {
   /** The base crews and material leave from; site distances are measured from it (PRD 3.9 B). */
   baseLatitude: doublePrecision('base_latitude'),
   baseLongitude: doublePrecision('base_longitude'),
+  /** HSN/SAC code per quotation line category, for lines with no product code (QA bug 25). */
+  hsnSacByCategory: jsonb('hsn_sac_by_category')
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({}),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

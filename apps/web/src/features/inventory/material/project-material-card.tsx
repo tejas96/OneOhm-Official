@@ -44,12 +44,12 @@ export function ProjectMaterialCard({ projectId }: { readonly projectId: string 
   const [short, setShort] = useState<readonly string[]>([]);
 
   const action = useMutation({
-    mutationFn: (which: 'reserve' | 'release') =>
-      which === 'reserve'
+    mutationFn: (which: 'reserve' | 'reserveFree' | 'release') =>
+      which !== 'release'
         ? expectStatus(
             api.inventory.material.reserve({
               params: { id: projectId },
-              body: { locationId: null },
+              body: { locationId: null, partial: which === 'reserveFree' },
             }),
             200,
           )
@@ -57,7 +57,7 @@ export function ProjectMaterialCard({ projectId }: { readonly projectId: string 
     onSuccess: async (_data, which) => {
       setShort([]);
       await refresh(projectId);
-      toast({ tone: 'success', title: t(which === 'reserve' ? 'reserved' : 'released') });
+      toast({ tone: 'success', title: t(which === 'release' ? 'released' : 'reserved') });
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'shortage') {
@@ -91,16 +91,12 @@ export function ProjectMaterialCard({ projectId }: { readonly projectId: string 
           <RequirementRow key={row.productId} row={row} />
         ))}
       </ul>
-      {short.length > 0 && (
-        <div className="flex flex-col gap-1 border-t border-hairline bg-at-risk-tint px-5 py-3">
-          <p className="type-body-sm font-medium text-at-risk">{t('shortTitle')}</p>
-          {short.map((line) => (
-            <p key={line} className="type-label text-ink-muted">
-              {line}
-            </p>
-          ))}
-        </div>
-      )}
+      <ShortageNote
+        lines={short}
+        canReserveFree={canStore}
+        pending={action.isPending && action.variables === 'reserveFree'}
+        onReserveFree={() => action.mutate('reserveFree')}
+      />
       <MaterialLinks material={data} />
       <RequestMaterialBar projectId={projectId} stage={data.stage} />
       {(showRaise || showReserve || showHeld) && (
@@ -216,10 +212,54 @@ function MaterialLinks({ material }: { readonly material: ProjectMaterial }) {
       {material.dispatches.length > 0 && (
         <p>
           {t('challans')}:{' '}
-          <span className="font-mono text-ink">
-            {material.dispatches.map((dispatch) => dispatch.number).join(', ')}
-          </span>
+          {material.dispatches.map((dispatch, index) => (
+            <span key={dispatch.id}>
+              {index > 0 && ', '}
+              {/* QA F19: the challan PDF that travels with the goods. */}
+              <a
+                href={`/api/v1/inventory/dispatches/${dispatch.id}/pdf?disposition=inline`}
+                target="_blank"
+                rel="noopener"
+                className="font-mono text-accent hover:underline"
+              >
+                {dispatch.number}
+              </a>
+            </span>
+          ))}
         </p>
+      )}
+    </div>
+  );
+}
+
+/** What the store cannot cover, with "reserve what is free now" for the store (QA F20). */
+function ShortageNote({
+  lines,
+  canReserveFree,
+  pending,
+  onReserveFree,
+}: {
+  readonly lines: readonly string[];
+  readonly canReserveFree: boolean;
+  readonly pending: boolean;
+  readonly onReserveFree: () => void;
+}) {
+  const t = useTranslations('inventory.material');
+  if (lines.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1 border-t border-hairline bg-at-risk-tint px-5 py-3">
+      <p className="type-body-sm font-medium text-at-risk">{t('shortTitle')}</p>
+      {lines.map((line) => (
+        <p key={line} className="type-label text-ink-muted">
+          {line}
+        </p>
+      ))}
+      {canReserveFree && (
+        <div className="pt-1">
+          <Button size="sm" variant="secondary" pending={pending} onClick={onReserveFree}>
+            {t('reserveFree')}
+          </Button>
+        </div>
       )}
     </div>
   );

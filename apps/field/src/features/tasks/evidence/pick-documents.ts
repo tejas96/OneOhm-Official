@@ -29,7 +29,8 @@ export interface PickedDocuments {
  */
 export async function pickDocuments(): Promise<PickedDocuments> {
   const result = await DocumentPicker.getDocumentAsync({
-    type: ['application/pdf', 'image/*'],
+    // Only what OneOhm keeps: a TIFF or GIF would sit on the phone, refused.
+    type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'],
     multiple: true,
     copyToCacheDirectory: true,
   });

@@ -55,8 +55,9 @@ export async function readCodeCards(db: DatabaseExecutor): Promise<CodeCard[]> {
 export async function readReferralCard(
   db: DatabaseExecutor,
 ): Promise<MarketingOverview['referral']> {
+  // No program saved yet (a new install): still show the card, switched off, because
+  // its sheet is the only place to set Refer and earn up.
   const [program] = await db.select().from(referralPrograms).limit(1);
-  if (!program) return null;
   const [referred] = await db
     .select({ total: sql<number>`count(*)::int`, won: sql<number>`count(${leads.wonAt})::int` })
     .from(leads)
@@ -66,7 +67,7 @@ export async function readReferralCard(
     .from(referralRewards)
     .where(eq(referralRewards.status, 'paid'));
   return {
-    active: program.active,
+    active: program?.active ?? false,
     leads: referred?.total ?? 0,
     sales: referred?.won ?? 0,
     rewardsPaise: Number(paid?.paise ?? 0),

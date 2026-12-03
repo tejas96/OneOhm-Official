@@ -43,7 +43,7 @@ function AnnouncementItem({ item }: { readonly item: Announcement }) {
     },
     onError: (error, _vars, context) => {
       client.setQueryData(announcementKeys.mine, context?.before);
-      toast(describeError(error));
+      toast(describeError(error), { tone: 'error' });
     },
     onSettled: () => client.invalidateQueries({ queryKey: announcementKeys.mine }),
   });

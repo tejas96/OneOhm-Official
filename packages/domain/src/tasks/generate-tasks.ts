@@ -1,7 +1,7 @@
 import { addDays } from '@oneohm/shared';
 import { type BusinessCalendar, onWorkingDay } from '../calendar/business-calendar';
 import { type AssignmentRules, DEFAULT_ASSIGNMENT_RULES } from '../settings/assignment-rules';
-import { appliesTo, type ProjectFacts, type TaskTemplate } from './task-template';
+import { appliesTo, factApplies, type ProjectFacts, type TaskTemplate } from './task-template';
 
 export interface GeneratedTask extends TaskTemplate {
   readonly startDate: string;
@@ -37,7 +37,8 @@ export function generateTasks(
     startDate = working(startDate);
     const dueDate = working(addDays(startDate, template.durationDays));
     due.set(template.key, dueDate);
-    return { ...template, dependsOn, startDate, dueDate };
+    const captures = template.captures.filter((key) => factApplies(key, facts));
+    return { ...template, captures, dependsOn, startDate, dueDate };
   });
 }
 

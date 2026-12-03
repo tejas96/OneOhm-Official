@@ -11,7 +11,7 @@ import { conflict, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
 import { leadVisibility } from '../crm/lead-read';
-import { tellBooked } from './visit-booked';
+import { bookedMessageOff, tellBooked } from './visit-booked';
 import type { VisitRow } from './visit-effects';
 import { openVisitFor, scopeOfRow, targetOf, taskVisitKind, type VisitTarget } from './visit-reads';
 import { assertReadyForDate, unfinishedBefore } from './visit-ready';
@@ -61,6 +61,7 @@ export class VisitsService {
       kind: target.kind,
       presence: isPresenceKind(target.kind),
       customerMessages: target.mayMessage,
+      bookedMessageOff: await bookedMessageOff(this.db, target),
       visits: await Promise.all(rows.map((row) => this.present(row, target))),
       taskStartDate: target.taskId ? await this.taskStart(target.taskId) : null,
       ...(await this.freeTimes(target)),

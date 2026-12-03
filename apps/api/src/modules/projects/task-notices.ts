@@ -1,4 +1,10 @@
-import { type DatabaseExecutor, notify, notifyHolders, projects } from '@oneohm/database';
+import {
+  type DatabaseExecutor,
+  notify,
+  notifyHolders,
+  projects,
+  settleAlerts,
+} from '@oneohm/database';
 import { helpRecipients } from '@oneohm/domain';
 import { eq } from 'drizzle-orm';
 import { STAFF_NOTICES } from '../../common/notices';
@@ -46,12 +52,13 @@ export async function askApprovers(
   );
 }
 
-/** The person who did the work hears it was approved. */
+/** The person who did the work hears it was approved; nobody else is still asked to. */
 export async function tellApproved(
   db: DatabaseExecutor,
   task: TaskRow,
   actorId: string,
 ): Promise<void> {
+  await settleAlerts(db, 'task_review', task.id);
   if (!task.assigneeUserId || task.assigneeUserId === actorId) return;
   await notify(db, { userId: task.assigneeUserId }, STAFF_NOTICES.taskApproved(task));
 }
@@ -92,6 +99,8 @@ export async function tellReturned(
   actor: { readonly userId: string; readonly fullName: string },
   reason: string,
 ): Promise<void> {
+  // The review is decided: the other approvers' "waiting for your approval" is done too.
+  await settleAlerts(db, 'task_review', task.id);
   if (!to || to === actor.userId) return;
   await notify(
     db,

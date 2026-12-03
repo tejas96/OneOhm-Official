@@ -136,7 +136,7 @@ export function TaskPanelBody({ task }: { readonly task: ProjectTask }) {
           <p className="type-body whitespace-pre-line text-ink">{task.description}</p>
         </PanelSection>
       )}
-      <TaskCardNotes task={task} />
+      <TaskCardNotes task={task} description={false} />
       <BlockersSection task={task} />
       <PanelChecklist task={task} rights={steps.rights} />
       <FactsSection task={task} />

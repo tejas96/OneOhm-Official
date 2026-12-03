@@ -55,6 +55,7 @@ export async function changeViews(db: DatabaseExecutor, where: SQL): Promise<Pro
     impact: impactOf(change.impact),
     quotation: quotes.find((quote) => quote.id === change.quotationId) ?? null,
     raisedBy,
+    raisedById: change.raisedByUserId,
     raisedAt: change.createdAt.toISOString(),
     approvedBy,
     approvedAt: change.approvedAt?.toISOString() ?? null,

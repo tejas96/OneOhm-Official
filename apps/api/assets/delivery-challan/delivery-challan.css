@@ -1,0 +1,22 @@
+/* Delivery challan additions on top of the work order's table styles. */
+.d-transport {
+  max-width: none;
+}
+
+.d-serials {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 8pt;
+  word-break: break-word;
+}
+
+.d-line {
+  margin-top: 26px;
+  padding-top: 4px;
+  border-top: 1px solid #c9d1d8;
+  color: #5b6570;
+  font-size: 8pt;
+}
+
+.d-accept {
+  width: 70mm;
+}

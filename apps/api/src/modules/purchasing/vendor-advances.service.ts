@@ -20,6 +20,7 @@ import { and, eq, gt, inArray, ne, or, type SQL, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
+import { approvingOwn } from '../../common/own-approval';
 import { DATABASE, type Database } from '../../config/core.module';
 import { nextNumber } from '../inventory/stock-ledger';
 import { tellApprovers } from './purchasing-notices';
@@ -128,6 +129,13 @@ export class VendorAdvancesService {
   async approve(actor: Actor, id: string): Promise<VendorAdvance> {
     await this.db.transaction(async (tx) => {
       const advance = await this.lock(tx, id, 'approve');
+      const own = await approvingOwn(
+        tx,
+        actor,
+        advance.recordedByUserId,
+        'finance.approve_payments',
+        'Someone else approves an advance you recorded. It is waiting with them.',
+      );
       await tx
         .update(vendorAdvances)
         .set({
@@ -139,6 +147,7 @@ export class VendorAdvancesService {
         .where(eq(vendorAdvances.id, id));
       await recordAudit(tx, actor.userId, 'vendor_advance.approved', 'vendor_advance', id, {
         amountPaise: advance.amountPaise,
+        ...(own ? { selfApproved: true, reason: 'only_approver' } : {}),
       });
     });
     return vendorAdvanceRow(this.db, id);

@@ -4,8 +4,6 @@ import {
   customerFeedback,
   customers,
   type LeadAttribution,
-  notify,
-  notifyHolders,
   openServiceRequest,
   projects,
   quotations,
@@ -19,6 +17,7 @@ import {
   serviceRequestRows,
   toCustomerRequest,
 } from '../../common/read-models/service-request-rows';
+import { announceServiceRequest } from '../../common/service-request-notice';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
 import { CatalogService } from '../catalog/catalog.service';
@@ -156,27 +155,10 @@ export class CustomerPortalService {
       category: await pickableCategory(this.db, input.category),
       description: input.description,
     });
-    const notice = {
-      kind: 'service_request',
-      title: 'New service request',
-      body: input.description.slice(0, 140),
-      subject: {
-        type: 'service_request' as const,
-        id: created.id,
-        projectId: input.projectId ?? null,
-      },
-      dedupeKey: `service_request:${created.id}`,
-    };
-    await notifyHolders(this.db, 'service.manage', notice);
-    if (created.assigneeUserId)
-      await notify(
-        this.db,
-        { userId: created.assigneeUserId },
-        {
-          ...notice,
-          dedupeKey: `${notice.dedupeKey}:${created.assigneeUserId}`,
-        },
-      );
+    await announceServiceRequest(this.db, created, {
+      projectId: input.projectId ?? null,
+      description: input.description,
+    });
     const [row] = await serviceRequestRows(this.db, eq(serviceRequests.id, created.id));
     if (!row) throw new Error('Service request was not saved.');
     return toCustomerRequest(row);

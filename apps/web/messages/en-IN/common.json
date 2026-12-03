@@ -24,6 +24,7 @@
       "today": "Today",
       "rewards": "My rewards",
       "visits": "Visits",
+      "live": "Live map",
       "commandCenter": "Command centre",
       "marketing": "Marketing",
       "leads": "Leads",
@@ -133,7 +134,13 @@
     "saving": "Saving",
     "nothingYet": "Nothing here yet",
     "noAccessTitle": "Not part of your role",
-    "noAccessBody": "Your role does not include this. Ask an admin if you need it."
+    "noAccessBody": "Your role does not include this. Ask an admin if you need it.",
+    "checkBoxes": "Check the boxes marked in red, then save again.",
+    "apiStarting": {
+      "title": "OneOhm is starting up",
+      "body": "You are still signed in. This page opens by itself in a moment.",
+      "retry": "Try now"
+    }
   },
   "checks": {
     "required": "This is required.",

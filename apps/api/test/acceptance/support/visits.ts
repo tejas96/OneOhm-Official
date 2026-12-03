@@ -7,7 +7,14 @@ import { openChat } from './send';
 
 // Helpers for the visit scenarios (66-*, phase 3b).
 
-/** A task of the project by template key, with customer messages switched on for it. */
+/** Tasks whose visit is a DISCOM date: told to the customer at once, so only once they can start. */
+const DISCOM_DATE_TASKS = new Set(['discom_inspection', 'net_meter_installation']);
+
+/**
+ * A task of the project by template key, with customer messages switched on for it. For a
+ * DISCOM date task the tasks just before it count as done (without walking the project), as
+ * a DISCOM date is refused while an earlier task is open.
+ */
 export async function visitTask(sale: Sale, key: string, assignee: string | null = null) {
   const [task] = await rows<{ id: string }>(
     `UPDATE project_tasks SET notify_customer = true, assignee_user_id = $3
@@ -16,6 +23,13 @@ export async function visitTask(sale: Sale, key: string, assignee: string | null
     [sale.project.id, key, assignee],
   );
   if (!task) throw new Error(`The project has no ${key} task.`);
+  if (DISCOM_DATE_TASKS.has(key))
+    await rows(
+      `UPDATE project_tasks SET status = 'completed', completed_at = now()
+        WHERE status <> 'completed'
+          AND id IN (SELECT depends_on_task_id FROM task_dependencies WHERE task_id = $1)`,
+      [task.id],
+    );
   return task.id;
 }
 

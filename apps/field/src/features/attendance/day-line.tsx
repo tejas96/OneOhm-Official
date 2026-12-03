@@ -16,6 +16,8 @@ export function DayLine({ workday }: { readonly workday: MyWorkday }) {
       </Text>
     );
   const place = day.place;
+  // The status pill below already says location is off; the line does not say it again (QA F9).
+  const saidByPill = workday.tracking === 'no_consent' || workday.tracking === 'policy_off';
   return (
     <View style={styles.wrap}>
       <View style={styles.times}>
@@ -30,12 +32,14 @@ export function DayLine({ workday }: { readonly workday: MyWorkday }) {
           </Text>
         ) : null}
       </View>
-      <View style={styles.place}>
-        <MapPin size={14} color={theme.colors.textTertiary} />
-        <Text variant="label" tone="tertiary">
-          {place ? ATTENDANCE.at(place.name, place.inside, place.distanceM) : ATTENDANCE.noPlace}
-        </Text>
-      </View>
+      {place || !saidByPill ? (
+        <View style={styles.place}>
+          <MapPin size={14} color={theme.colors.textTertiary} />
+          <Text variant="label" tone="tertiary">
+            {place ? ATTENDANCE.at(place.name, place.inside, place.distanceM) : ATTENDANCE.noPlace}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

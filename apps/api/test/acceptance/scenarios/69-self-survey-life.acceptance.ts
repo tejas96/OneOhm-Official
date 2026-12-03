@@ -102,14 +102,19 @@ describe('Self survey: optional, abandoned, finished by the engineer', () => {
     const [after] = await surveysOf(sale.customer.customerId);
     expect(after).toMatchObject({ status: 'cancelled' });
     expect(after?.payload.awaiting).toBeNull();
-    // Given up: not offered again on Home for 14 days.
+    expect(after?.payload.abandonedAt).toBe(NOON.toISOString());
+    // Given up: not offered again on Home for 14 days. Home reads the real clock, and NOON is a
+    // fixed day, so the give-up is moved to days before now.
+    const givenUp = (days: number) =>
+      rows(
+        `UPDATE customer_actions SET payload = jsonb_set(payload, '{abandonedAt}', to_jsonb($2::text)) WHERE id = $1`,
+        [ask.id, new Date(Date.now() - days * 86_400_000).toISOString()],
+      );
     await settle(sale.project.id);
+    await givenUp(13);
     await tap(sale.customer.phone, 'menu');
     expect((await lastReply(sale.customer.phone))?.body ?? '').not.toContain('site survey');
-    await rows(
-      `UPDATE customer_actions SET payload = jsonb_set(payload, '{abandonedAt}', to_jsonb($2::text)) WHERE id = $1`,
-      [ask.id, new Date(Date.now() - 15 * 86_400_000).toISOString()],
-    );
+    await givenUp(15);
     await tap(sale.customer.phone, 'menu');
     expect((await lastReply(sale.customer.phone))?.body ?? '').toContain('site survey');
     expect(

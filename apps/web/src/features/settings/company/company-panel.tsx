@@ -20,7 +20,7 @@ import { listFieldError, phonesText, splitPhones } from './company-form';
 /** The base location is set with the travel rates (Settings → Rates), not here. */
 type TextKey = Exclude<
   keyof Company,
-  'phones' | 'quotationValidityDays' | 'baseLatitude' | 'baseLongitude'
+  'phones' | 'quotationValidityDays' | 'baseLatitude' | 'baseLongitude' | 'hsnSacByCategory'
 >;
 
 /** The company details printed on every quotation, invoice and report. */

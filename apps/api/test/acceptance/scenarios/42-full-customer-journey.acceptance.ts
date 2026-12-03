@@ -105,8 +105,11 @@ describe('The full WhatsApp customer journey: ad to call-back', () => {
       `SELECT title, body FROM notifications WHERE kind = 'lead_assigned' AND subject_id = $1`,
       [leadId],
     );
-    expect(alert?.title).toContain('WhatsApp');
-    expect(alert?.body).toContain(CAMPAIGN);
+    // It came from a Meta ad: the owner is told to call at once, with the campaign it came from.
+    expect(alert?.title).toBe('New ad lead · call now');
+    expect(alert?.body).toBe(
+      `${NAME}, Pune. From ${CAMPAIGN}. Call within 5 minutes: ad leads go cold fast.`,
+    );
     expect(await J.historyOf(leadId)).toEqual(['Started onboarding on WhatsApp']);
     const answers: [string, string, Partial<J.LeadState>][] = [
       ['ob:site:home', 'Site: Home', { subsidy_category: 'individual' }],

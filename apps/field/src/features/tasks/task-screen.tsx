@@ -4,7 +4,6 @@ import {
   Button,
   describeError,
   EmptyState,
-  fieldErrorsOf,
   LoadingState,
   Screen,
   StatusPill,
@@ -30,7 +29,7 @@ import { completionFacts } from './evidence/evidence-rules';
 import { EvidenceSection } from './evidence/evidence-section';
 import { SignatureCard } from './evidence/signature-card';
 import { useEvidence } from './evidence/use-evidence';
-import { FactsForm } from './facts-form';
+import { FactsForm, RecordedFacts } from './facts-form';
 import { NoteSheet } from './note-sheet';
 import { RescheduleSheet } from './reschedule-sheet';
 import { staleLabelDays } from './stale-days';
@@ -40,6 +39,7 @@ import { TaskNotes } from './task-notes';
 import { statusLabel, toneOf } from './task-row';
 import { TaskTimeline } from './task-timeline';
 import { useChecklistTicks } from './use-checklist-ticks';
+import { useFactErrors } from './use-fact-errors';
 import { useTaskActions } from './use-task-actions';
 import { WaitingSheet } from './waiting-sheet';
 
@@ -79,7 +79,9 @@ function TaskDetail({ task }: { readonly task: ProjectTask }) {
   const actions = useTaskActions(task);
   const evidence = useEvidence(task);
   const [facts, setFacts] = useState<Record<string, string>>(() => ({ ...task.knownFacts }));
-  const { ticked, toggle } = useChecklistTicks(task, canWork);
+  const done = task.status === 'completed';
+  // A finished task is for reading: its ticks and details no longer change here.
+  const { ticked, toggle } = useChecklistTicks(task, canWork && !done);
   const [note, setNote] = useState('');
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const close = () => setSheet(null);
@@ -97,7 +99,11 @@ function TaskDetail({ task }: { readonly task: ProjectTask }) {
   };
   // The waiting sheet shows its own error, in front of the screen.
   const failure = actions.complete.error ?? actions.start.error ?? actions.approve.error;
-  const errors = fieldErrorsOf(actions.complete.error);
+  const { errors, markChanged } = useFactErrors(actions.complete.error);
+  const editFact = (key: string, value: string) => {
+    setFacts((current) => ({ ...current, [key]: value }));
+    markChanged(key);
+  };
   const meta = [
     { label: TASK.stage, value: COMMON.stages[task.stage] },
     { label: TASK.dueDate, value: shortDate(task.dueDate) },
@@ -114,17 +120,20 @@ function TaskDetail({ task }: { readonly task: ProjectTask }) {
       : []),
   ];
 
-  const footer = (
-    <TaskFooter
-      task={task}
-      actions={actions}
-      facts={completionFacts(facts, ticked, CHECKLIST_TICKED)}
-      note={note}
-      uploading={evidence.uploading}
-      onWaiting={() => open('waiting')}
-      onSendBack={() => open('sendBack')}
-    />
-  );
+  // No bar at all when there is no next step: a finished task, or a review someone else makes.
+  const reviewing = task.status === 'in_review' && !task.reviewerIds.includes(user.id);
+  const footer =
+    done || reviewing ? undefined : (
+      <TaskFooter
+        task={task}
+        actions={actions}
+        facts={completionFacts(facts, ticked, CHECKLIST_TICKED)}
+        note={note}
+        uploading={evidence.uploading}
+        onWaiting={() => open('waiting')}
+        onSendBack={() => open('sendBack')}
+      />
+    );
 
   return (
     <Screen footer={footer}>
@@ -151,7 +160,7 @@ function TaskDetail({ task }: { readonly task: ProjectTask }) {
       <TaskNotes task={task} />
       <TaskBlockersCard task={task} />
       <SiteVisitCard task={task} />
-      {task.approval && task.status !== 'in_review' ? (
+      {task.approval && task.status !== 'in_review' && !done ? (
         <View style={styles.row}>
           <ShieldCheck size={16} color={theme.status.review.fg} />
           <Text variant="bodySm" color={theme.status.review.fg}>
@@ -169,13 +178,14 @@ function TaskDetail({ task }: { readonly task: ProjectTask }) {
           </Text>
         </View>
       ) : null}
-      {task.status !== 'in_review' ? (
+      {done ? <RecordedFacts task={task} facts={facts} /> : null}
+      {task.status !== 'in_review' && !done ? (
         <FactsForm
           task={task}
           facts={facts}
           note={note}
           errors={errors}
-          onFact={(key, value) => setFacts((current) => ({ ...current, [key]: value }))}
+          onFact={editFact}
           onNote={setNote}
         />
       ) : null}

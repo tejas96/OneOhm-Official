@@ -2,8 +2,9 @@
 
 import { CircleAlert } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { createContext, type ReactNode, useContext, useId } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useId, useRef } from 'react';
 import { cn } from '../lib/cn';
+import { submittedRecently, watchSubmits } from '../lib/recent-submit';
 
 interface FieldContextValue {
   readonly id: string;
@@ -43,9 +44,28 @@ export function Field({
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+  const box = useRef<HTMLDivElement>(null);
+  const hasError = Boolean(error);
+  useEffect(watchSubmits, []);
+  // A save that fails on a long form (a sheet with many boxes) can leave the first wrong
+  // box off screen, so the Save click looks like it did nothing: bring that box into view.
+  // Only right after Save: an error shown while typing must not move the page.
+  useEffect(() => {
+    const element = box.current;
+    const form = element?.closest('form') ?? null;
+    if (!hasError || !element || !submittedRecently(form)) return;
+    if (form?.querySelector('[data-field-error]') !== element) return;
+    const { top, bottom } = element.getBoundingClientRect();
+    if (top >= 80 && bottom <= window.innerHeight - 80) return; // Already in plain view.
+    element.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [hasError]);
   return (
-    <FieldContext.Provider value={{ id, describedBy, invalid: Boolean(error), required }}>
-      <div className={cn('flex flex-col gap-1.5', className)}>
+    <FieldContext.Provider value={{ id, describedBy, invalid: hasError, required }}>
+      <div
+        ref={box}
+        data-field-error={hasError ? '' : undefined}
+        className={cn('flex flex-col gap-1.5', className)}
+      >
         <label htmlFor={id} className={cn('type-label text-ink-muted', hideLabel && 'sr-only')}>
           {label}
           {required && <span className="ml-0.5 text-ink-faint">(required)</span>}

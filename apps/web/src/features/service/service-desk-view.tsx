@@ -6,17 +6,20 @@ import {
   type ServiceTicket,
   SLA_FILTERS,
 } from '@oneohm/api-contracts';
-import { EmptyState, SegmentedControl, Select } from '@oneohm/design-system/web';
+import { Button, EmptyState, SegmentedControl, Select } from '@oneohm/design-system/web';
 import { useQuery } from '@tanstack/react-query';
-import { Headset } from 'lucide-react';
+import { Headset, Plus } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { LoadMore } from '@/components/load-more';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { usePagedList } from '@/lib/query/use-paged-list';
 import { matchesSearch, useSearchParam } from '@/lib/use-search-param';
+import { useCurrentUser } from '@/providers/current-user';
 import { FeedbackPanel } from './feedback-panel';
+import { LogRequestDialog } from './log-request-dialog';
 import { ServiceSearch } from './service-search';
 import { TicketSheet } from './ticket-sheet';
 import { TicketsTable } from './tickets-table';
@@ -95,17 +98,27 @@ export function ServiceRequestsPanel() {
     ]),
   );
   const open = useOpenTicket(list.items, desk.request);
+  const canLog = useCurrentUser().capabilities.includes('service.manage');
+  const [logging, setLogging] = useState(false);
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <SegmentedControl
-          label={t('viewLabel')}
-          size="sm"
-          value={desk.view}
-          onValueChange={(view) => desk.set({ view })}
-          options={VIEWS.map((value) => ({ value, label: t(`views.${value}`) }))}
-        />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="-mx-1 min-w-0 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <SegmentedControl
+            label={t('viewLabel')}
+            size="sm"
+            value={desk.view}
+            onValueChange={(view) => desk.set({ view })}
+            options={VIEWS.map((value) => ({ value, label: t(`views.${value}`) }))}
+          />
+        </div>
+        {canLog && (
+          <Button variant="primary" size="sm" onClick={() => setLogging(true)} className="shrink-0">
+            <Plus aria-hidden />
+            {t('logRequest.open')}
+          </Button>
+        )}
       </div>
       {desk.view !== 'feedback' && (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -148,6 +161,14 @@ export function ServiceRequestsPanel() {
         />
       )}
       <TicketSheet ticket={open} onClose={() => desk.set({ request: null })} />
+      <LogRequestDialog
+        open={logging}
+        onClose={() => setLogging(false)}
+        onLogged={(ticket) => {
+          setLogging(false);
+          desk.set({ view: 'open', request: ticket.id });
+        }}
+      />
     </div>
   );
 }

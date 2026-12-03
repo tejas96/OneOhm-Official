@@ -1,7 +1,15 @@
 'use client';
 
 import type { Visit, VisitScope, VisitsOf } from '@oneohm/api-contracts';
-import { Button, Field, Input, type PillTone, Select, StatusPill } from '@oneohm/design-system/web';
+import {
+  Button,
+  cn,
+  Field,
+  Input,
+  type PillTone,
+  Select,
+  StatusPill,
+} from '@oneohm/design-system/web';
 import type { Capability } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { CalendarCheck, Check, X } from 'lucide-react';
@@ -40,7 +48,10 @@ export function VisitCard({
   compact = false,
 }: {
   readonly scope: VisitScope;
-  /** The screen already has its own day picker (a service ticket): only the status and steps. */
+  /**
+   * The screen already has its own day picker and heading (a service ticket): only the
+   * status and steps, shown inside that section.
+   */
   readonly compact?: boolean;
 }) {
   // The same rights the server asks for this kind of visit.
@@ -64,6 +75,8 @@ function VisitBody({
   const visit = data.visits.find((one) => OPEN.has(one.status)) ?? data.visits[0];
   const can = visitActions(visit);
   const open = visit && can.open ? visit : undefined;
+  // No message goes when the step never messages, or the "Visit booked" message is off.
+  const quietBooking = !data.customerMessages || Boolean(data.bookedMessageOff);
   const mutations = useVisitMutations(scope);
   const ask = useSendAction(scope);
   const [day, setDay] = useState(open?.day ?? data.freeDays[0] ?? '');
@@ -82,10 +95,13 @@ function VisitBody({
     format.dateTime(new Date(`${iso}T00:00:00Z`), { ...DAY, timeZone: 'UTC' });
   const days = data.freeDays.map((value) => ({ value, label: label(value) }));
   return (
-    <section className="flex flex-col gap-3 border-t border-hairline pt-5">
-      <h3 className="type-overline text-ink-faint uppercase">
-        {t(`title.${data.kind ?? 'service'}`)}
-      </h3>
+    // Compact sits inside the ticket's own visit section, under its heading (QA F4).
+    <section className={cn('flex flex-col gap-3', !compact && 'border-t border-hairline pt-5')}>
+      {!compact && (
+        <h3 className="type-overline text-ink-faint uppercase">
+          {t(`title.${data.kind ?? 'service'}`)}
+        </h3>
+      )}
       {visit && <VisitLine visit={visit} label={label(visit.day)} />}
       {open && data.taskStartDate && showsTaskDifference(open, data.taskStartDate) && (
         <p className="type-body-sm text-at-risk">
@@ -95,9 +111,7 @@ function VisitBody({
       {open?.status === 'proposed' && (
         <p className="type-body-sm text-ink-muted">{t('proposedHint')}</p>
       )}
-      {!compact && !data.customerMessages && (
-        <p className="type-body-sm text-ink-muted">{t('noMessages')}</p>
-      )}
+      {!compact && <MessageHint data={data} />}
       {!compact && (
         <div className="flex flex-wrap items-end gap-3">
           <Field label={t('day')} className="sm:max-w-44">
@@ -144,7 +158,7 @@ function VisitBody({
               )
             }
           >
-            {t(setLabel(data.presence, visit?.status))}
+            {t(setLabel(data.presence, visit?.status, quietBooking))}
           </Button>
         </div>
       )}
@@ -198,10 +212,22 @@ function VisitBody({
   );
 }
 
-const setLabel = (presence: boolean, status: Visit['status'] | undefined) => {
+/** Why the customer is not told: the step never messages, or the message is switched off. */
+function MessageHint({ data }: { readonly data: VisitsOf }) {
+  const t = useTranslations('visits');
+  if (!data.customerMessages)
+    return <p className="type-body-sm text-ink-muted">{t('noMessages')}</p>;
+  if (data.bookedMessageOff)
+    return <p className="type-body-sm text-at-risk">{t('bookedMessageOff')}</p>;
+  return null;
+}
+
+/** "… and tell the customer" only when a message really goes. */
+const setLabel = (presence: boolean, status: Visit['status'] | undefined, quiet: boolean) => {
   if (presence) return 'tellDate';
-  if (status === 'missed') return 'bookAgain';
-  return status === 'proposed' || status === 'confirmed' ? 'move' : 'book';
+  if (status === 'missed') return quiet ? 'bookAgainQuiet' : 'bookAgain';
+  if (status === 'proposed' || status === 'confirmed') return quiet ? 'moveQuiet' : 'move';
+  return quiet ? 'bookQuiet' : 'book';
 };
 
 /** The free days plus the visit's own day, which may no longer be free. */

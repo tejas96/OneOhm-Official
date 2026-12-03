@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { conflict, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { CatalogService } from '../catalog/catalog.service';
+import { CompanyAssetsService } from '../documents/company-assets.service';
 import { pdfFileName } from '../reports/pdf-file-name';
 import { PdfRendererService } from '../reports/pdf-renderer.service';
 import { brandFontCss, logoDataUri } from '../reports/report-assets';
@@ -29,6 +30,7 @@ export class PayoutAdviceService {
     @Inject(DATABASE) private readonly db: Database,
     private readonly catalog: CatalogService,
     private readonly renderer: PdfRendererService,
+    private readonly assets: CompanyAssetsService,
   ) {}
 
   async render(payoutId: string): Promise<PdfFile> {
@@ -68,7 +70,7 @@ export class PayoutAdviceService {
       utr: payout.utr ?? '—',
       mode: payout.mode.toUpperCase(),
       tds: bill.tdsPaise > 0 ? formatInr(bill.tdsPaise) : null,
-      logo: logoDataUri(),
+      logo: (await this.assets.dataUris()).logo ?? logoDataUri(),
     };
     const html = adviceHtml(view).replace('</head>', `${adviceStyles(brandFontCss())}</head>`);
     const content = await this.renderer.render(html, {

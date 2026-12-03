@@ -2,7 +2,7 @@
 
 import type { ProjectChangeImpact } from '@oneohm/api-contracts';
 import { Badge, cn } from '@oneohm/design-system/web';
-import { formatInr, formatKwp } from '@oneohm/shared';
+import { formatInr } from '@oneohm/shared';
 import { ArrowRight } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -81,7 +81,9 @@ function MoneyBlock({ impact }: { readonly impact: ProjectChangeImpact }) {
                     label: payment.label,
                     amount: formatInr(payment.newAmountPaise),
                   })
-                : t('paymentFinance')
+                : price.differencePaise > 0
+                  ? t('paymentNew', { amount: formatInr(price.differencePaise) })
+                  : t('paymentFinance')
           }
         />
         <MoneyRow
@@ -212,10 +214,8 @@ export function ChangeImpactView({
       aria-busy={updating || undefined}
     >
       <Block title={t('scope')}>
+        {/* The size change is one of the lines; it is not repeated below them (QA F40). */}
         <ChangeScopeLines scope={impact.scope} />
-        <p className="font-mono text-[0.75rem] text-ink-faint">
-          {formatKwp(impact.scope.before.capacityWp)} → {formatKwp(impact.scope.after.capacityWp)}
-        </p>
       </Block>
       <MoneyBlock impact={impact} />
       <TimelineBlock tasks={impact.tasks} />

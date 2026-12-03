@@ -37,7 +37,7 @@ export function usePinRoof(taskId: string, site: TaskSite) {
       { tracking: site.tracking },
       {
         onSuccess: () => toast(SITE.siteSaved),
-        onError: (error) => toast(describeError(error)),
+        onError: (error) => toast(describeError(error), { tone: 'error' }),
       },
     );
   };
@@ -60,7 +60,7 @@ export function usePinRoof(taskId: string, site: TaskSite) {
     // else sends this fresh reading as a pin.
     if (outcome.kind === 'open') setSheet({ start: outcome.start, canSetSite: site.canSetSite });
     else if (outcome.kind === 'gps') saveGps();
-    else toast(outcome.message);
+    else toast(outcome.message, { tone: 'error' });
   };
 
   const confirm = (pin: GeoPoint) => {
@@ -71,7 +71,8 @@ export function usePinRoof(taskId: string, site: TaskSite) {
         onSuccess: ({ site: saved }) => toast(pinSavedMessage(saved.siteFlagged)),
         onError: (error) => {
           // The queue keeps a pin that failed for want of signal, to send again.
-          toast(shouldKeepPin(error) ? SITE.pinWaiting : describeError(error));
+          if (shouldKeepPin(error)) toast(SITE.pinWaiting);
+          else toast(describeError(error), { tone: 'error' });
         },
       },
     );
@@ -86,7 +87,7 @@ export function usePinRoof(taskId: string, site: TaskSite) {
     /** Sends a waiting pin first, e.g. before checking out (the server needs the visit). */
     flush: async () => {
       const refused = await resendPendingPin(taskId, client);
-      if (refused) toast(refused);
+      if (refused) toast(refused, { tone: 'error' });
     },
     waiting: pending.pending !== null,
     isPending: save.isPending,

@@ -22,8 +22,9 @@ const fetcher: ApiFetcher = async (args) => {
     const token = readCookie(CSRF_COOKIE);
     if (token) headers[CSRF_HEADER] = token;
   }
+  let response: Awaited<ReturnType<typeof tsRestFetchApi>>;
   try {
-    return await tsRestFetchApi({
+    response = await tsRestFetchApi({
       ...args,
       headers,
       fetchOptions: { ...args.fetchOptions, credentials: 'same-origin', cache: 'no-store' },
@@ -31,6 +32,10 @@ const fetcher: ApiFetcher = async (args) => {
   } catch {
     throw networkError();
   }
+  // A null answer arrives empty with no content type, which ts-rest hands back as an empty
+  // Blob: truthy, so "no self survey" drew an empty survey card. Empty means null.
+  if (response.body instanceof Blob && response.body.size === 0) return { ...response, body: null };
+  return response;
 };
 
 /** Typed client for every route in the contract. Use with `expectStatus`. */
