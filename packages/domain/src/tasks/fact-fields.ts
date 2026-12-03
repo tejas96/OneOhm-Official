@@ -97,6 +97,10 @@ const SPECS: Readonly<Record<string, FieldSpec>> = {
   installation_date: ['Installation date', 'date'],
   commissioning_date: ['Commissioning date', 'date'],
   application_number: ['DISCOM application number'],
+  // Loan steps write these into the loan record (QA F45).
+  loan_application_number: ['Bank loan application number'],
+  loan_sanctioned_amount: ['Loan amount sanctioned (₹)', 'number'],
+  loan_sanctioned_on: ['Loan sanction date', 'date'],
   ev_meter_number: ['EV meter number'],
 };
 

@@ -647,6 +647,7 @@
         }
       },
       "refundDialog": {
+        "razorpayHint": "Refund it in the Razorpay dashboard first, then record it here with the Razorpay refund ID. The customer is told on WhatsApp.",
         "title": "Record a refund",
         "description": "Money paid back to the customer. It is booked as money out of the bank, cash or Razorpay.",
         "source": "Refund from",

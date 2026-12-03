@@ -13,6 +13,7 @@ import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { conflict } from '../../common/http/errors';
 import { recordInstalledAssets } from '../after-sales/installed-assets.record';
 import { settleWorkOrderForTask } from '../contractors/work-order-settle';
+import { syncLoanFromTask } from '../finance/loan-task-sync';
 import { journeyOnComplete, journeyOnReady } from '../journey/journey-auto';
 import { tellCustomerMilestonesDue } from '../online-payments/milestone-due-notice';
 import { recordSubsidyClaim } from '../quotations/subsidy-claim';
@@ -99,6 +100,8 @@ export async function finishTask(tx: Transaction, task: TaskRow, userId: string)
   }
 
   // The journey runs first: a step with a richer message of its own skips the generic update.
+  // A loan step writes what it recorded into the loan record (QA F45).
+  await syncLoanFromTask(tx, task, userId);
   const toldInJourney = await journeyOnComplete(tx, task, userId);
   await tellCustomerAbout(tx, task, 'completed', toldInJourney);
   await tellManagerDone(tx, task, userId);

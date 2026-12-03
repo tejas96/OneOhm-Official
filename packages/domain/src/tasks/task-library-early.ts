@@ -74,6 +74,7 @@ export const EARLY_TASKS: readonly TaskTemplate[] = [
     when: { loan: true },
     waitingParty: 'bank',
     evidence: ['document'],
+    captures: ['loan_application_number'],
   }),
   task({
     key: 'loan_approval',
@@ -88,6 +89,7 @@ export const EARLY_TASKS: readonly TaskTemplate[] = [
     customerVisible: true,
     notifyCustomer: true,
     evidence: ['document'],
+    captures: ['loan_sanctioned_amount', 'loan_sanctioned_on'],
   }),
   task({
     key: 'discom_application',

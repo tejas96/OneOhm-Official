@@ -149,7 +149,11 @@ export function RefundDialog({
             leading={<span className="type-body text-ink-faint">₹</span>}
           />
         </Field>
-        <Field label={t('method')} error={form.fieldErrors.method}>
+        <Field
+          label={t('method')}
+          hint={method === 'razorpay' ? t('razorpayHint') : undefined}
+          error={form.fieldErrors.method}
+        >
           <Select
             value={method}
             onValueChange={setMethod}
