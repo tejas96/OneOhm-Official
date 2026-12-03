@@ -6,6 +6,7 @@ import { initials } from '@/components/initials';
 import { PROFILE } from '@/copy/common';
 import { LocationSharingCard } from '@/features/attendance/location-sharing-card';
 import { ChatsLink } from '@/features/chats/chats-link';
+import { formatPhone } from '@/lib/phone';
 import { useCurrentUser, useSession } from '@/session/session-provider';
 import { ContactCard } from './contact-card';
 import { PayoutDetailsCard } from './payout-details-card';
@@ -17,7 +18,7 @@ export function ProfileScreen() {
   const { signOut } = useSession();
   const [leaving, setLeaving] = useState(false);
   const rows: { label: string; value: string | null }[] = [
-    { label: PROFILE.phone, value: user.phone },
+    { label: PROFILE.phone, value: user.phone ? formatPhone(user.phone) : null },
     { label: PROFILE.email, value: user.email },
     { label: PROFILE.server, value: API_BASE_URL.replace(/^https?:\/\//, '') },
   ];
