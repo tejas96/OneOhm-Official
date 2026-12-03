@@ -155,6 +155,8 @@ export const monthDaySchema = z.object({
   workedOnDayOff: z.boolean(),
   /** A holiday or weekly off not paid: nothing worked or on paid leave in its week. */
   offUnpaid: z.boolean(),
+  /** A weekly off or a holiday by the calendar, also when still to come (QA F31). */
+  dayOff: z.boolean().optional(),
 });
 export type MonthDayRecord = z.infer<typeof monthDaySchema>;
 

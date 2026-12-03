@@ -137,6 +137,7 @@ export function monthDay(person: MonthPersonFacts, rules: MonthRules, date: stri
     holidayName,
     workedOnDayOff: dayOff && attendance !== null,
     offUnpaid: false,
+    dayOff,
   };
 }
 

@@ -81,7 +81,11 @@ export function FactsForm({
       <View style={styles.heading}>
         <Text variant="titleMd">{TASK.captureTitle}</Text>
         <Text variant="bodySm" tone="secondary">
-          {task.captureFields.length > 0 ? TASK.captureBody : TASK.noCaptures}
+          {task.captureFields.length === 0
+            ? TASK.noCaptures
+            : task.evidence.some((kind) => kind === 'photo' || kind === 'measurement')
+              ? TASK.captureBody
+              : TASK.captureBodyOffice}
         </Text>
       </View>
       <FactFields fields={captures} facts={facts} errors={errors} onFact={onFact} />

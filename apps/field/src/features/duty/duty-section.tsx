@@ -60,7 +60,7 @@ export function DutySection({ workday }: { readonly workday: MyWorkday }) {
         open={status.explain}
         onClose={close}
         title={DUTY.sheetTitle}
-        description={DUTY.sheetBody}
+        description={DUTY.sheetBody(Platform.OS === 'ios')}
         closeLabel={DUTY.sheetClose}
         footer={
           <View style={styles.footer}>

@@ -20,7 +20,8 @@ export function ProfileScreen() {
   const rows: { label: string; value: string | null }[] = [
     { label: PROFILE.phone, value: user.phone ? formatPhone(user.phone) : null },
     { label: PROFILE.email, value: user.email },
-    { label: PROFILE.server, value: API_BASE_URL.replace(/^https?:\/\//, '') },
+    // The server address helps a developer; staff on a release build never need it (QA F10).
+    { label: PROFILE.server, value: __DEV__ ? API_BASE_URL.replace(/^https?:\/\//, '') : null },
   ];
   const shown = rows.filter((row): row is { label: string; value: string } => Boolean(row.value));
 

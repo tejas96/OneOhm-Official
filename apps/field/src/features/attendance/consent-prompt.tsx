@@ -1,7 +1,7 @@
 import { Button, Card, describeError, Text, useTheme } from '@oneohm/mobile-ui';
 import { MapPin } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useToast } from '@/components/toast';
 import { ATTENDANCE } from '@/copy/workforce';
 import { useConsent } from './use-workday';
@@ -40,7 +40,7 @@ export function ConsentPrompt({
         </Text>
       ) : null}
       <Text variant="bodySm" tone="secondary">
-        {ATTENDANCE.consentBody(days)}
+        {ATTENDANCE.consentBody(days, Platform.OS === 'ios')}
       </Text>
       <View style={styles.actions}>
         <Button

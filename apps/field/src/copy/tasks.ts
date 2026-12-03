@@ -80,6 +80,9 @@ export const TASK = {
   dateHint: 'As YYYY-MM-DD, e.g. 2026-11-04',
   captureBody:
     'Fill in what you found on site. Details already recorded on the project can stay empty.',
+  // QA F11: office tasks (design, purchase order) are not done on a site.
+  captureBodyOffice:
+    'Fill in the details this task records. Details already recorded on the project can stay empty.',
   noCaptures: 'Nothing to record for this task. Add a note if it helps the next person.',
   note: 'Note',
   notePlaceholder: 'What happened, what is next',

@@ -4,6 +4,7 @@ import { unwrap } from '@oneohm/mobile-ui';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { api, currentToken, setToken, tokenStore } from '@/api/api';
+import { recentFix } from '@/features/attendance/location';
 import { readPrefs } from '../duty/duty-store';
 import { announceNear } from './fence-notify';
 import { type FenceRegion, regionsFor } from './fence-regions';
@@ -59,7 +60,10 @@ async function quickPosition(): Promise<Fix | null> {
       }),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), QUICK_FIX_MS)),
     ]);
-    return fresh ? asFix(fresh) : null;
+    if (fresh) return asFix(fresh);
+    // No fresh fix in time: a rougher one from the last 2 minutes still places the visit (QA F53).
+    const recent = await recentFix();
+    return recent ? asFix(recent) : null;
   } catch {
     return null;
   }

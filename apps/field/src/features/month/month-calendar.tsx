@@ -62,7 +62,8 @@ function Cell({
   readonly onPress: () => void;
 }) {
   const theme = useTheme();
-  const tone = toneOf(day.status);
+  const shown = shownStatus(day);
+  const tone = toneOf(shown);
   const color = tone ? theme.status[tone] : null;
   const marks = marksOf(day);
   const ink = color ? color.fg : theme.colors.textTertiary;
@@ -70,7 +71,7 @@ function Cell({
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${dayMonth(day.date)}, ${statusLabel(day.status)}`}
+      accessibilityLabel={`${dayMonth(day.date)}, ${statusLabel(shown)}`}
       accessibilityState={{ selected: isSelected }}
       onPress={onPress}
       pressedScale={0.94}
@@ -103,7 +104,7 @@ function Cell({
 /** What each colour and mark on this month's grid means; only what the month uses. */
 export function MonthLegend({ days }: { readonly days: readonly MonthDayRecord[] }) {
   const theme = useTheme();
-  const used = new Set(days.map((day) => day.status));
+  const used = new Set(days.map(shownStatus));
   const marks = new Set(days.flatMap(marksOf));
   return (
     <View style={styles.legend}>
@@ -155,3 +156,12 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 12, height: 12, borderRadius: 4 },
 });
+
+/**
+ * The status a day is drawn with. A Sunday or holiday still to come shows as one, not as
+ * a plain working day (QA F31); the sheet itself still counts it only once it is past.
+ */
+function shownStatus(day: MonthDayRecord): MonthDayRecord['status'] {
+  if (day.status !== 'upcoming' || !day.dayOff) return day.status;
+  return day.holidayName ? 'holiday' : 'weekly_off';
+}

@@ -154,6 +154,8 @@ export interface MonthDay {
   readonly workedOnDayOff: boolean;
   /** A holiday or weekly off not paid: nothing was worked or on paid leave that week. */
   readonly offUnpaid: boolean;
+  /** A weekly off or a holiday by the calendar, also when still to come (QA F31). */
+  readonly dayOff?: boolean;
 }
 
 export interface MonthCounts {
