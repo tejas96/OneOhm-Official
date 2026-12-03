@@ -98,7 +98,12 @@ export function RecordAdvanceDialog({
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Field label={t('order')} required error={form.fieldErrors.purchaseOrderId}>
+        <Field
+          label={t('order')}
+          required
+          hint={orders.isSuccess && openOrders.length === 0 ? t('noOrders') : undefined}
+          error={form.fieldErrors.purchaseOrderId}
+        >
           <Select
             value={chosen}
             onValueChange={setChosen}

@@ -179,6 +179,7 @@
         "done": "{number} recorded",
         "order": "Purchase order",
         "pickOrder": "Pick a sent order",
+        "noOrders": "No purchase order is waiting for goods. Send one from Inventory → Purchase orders first.",
         "amount": "Amount",
         "room": "Up to {room} more; {advanced} already advanced on this order.",
         "note": "Note"
