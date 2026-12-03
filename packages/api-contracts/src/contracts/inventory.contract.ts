@@ -151,9 +151,14 @@ const material = c.router({
     method: 'POST',
     path: '/projects/:id/material/reserve',
     pathParams: idParams,
-    body: z.object({ locationId: idSchema.nullable() }),
+    body: z.object({
+      locationId: idSchema.nullable(),
+      /** QA F20: reserve what is free now and leave the rest to order. */
+      partial: z.boolean().optional(),
+    }),
     responses: { 200: projectMaterialSchema },
-    summary: 'All or nothing: 409 lists each product the store cannot cover.',
+    summary:
+      'All or nothing unless `partial`: 409 lists each product the store cannot cover; with `partial` what is free is reserved.',
   },
   release: {
     method: 'POST',

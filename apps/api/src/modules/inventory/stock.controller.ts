@@ -62,7 +62,12 @@ export class StockController {
         assertCan(actor, 'inventory.manage');
         return {
           status: 200,
-          body: await this.material.reserve(actor, params.id, body.locationId),
+          body: await this.material.reserve(
+            actor,
+            params.id,
+            body.locationId,
+            body.partial ?? false,
+          ),
         };
       },
       release: async ({ params }) => {

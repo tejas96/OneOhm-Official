@@ -14,6 +14,8 @@ import { ReportArchiveService } from '../reports/report-archive.service';
 import { StalePaperAsksService } from '../reports/stale-paper-asks.service';
 import { BudgetCheckService, SURVEY_FACTS } from './budget-check.service';
 import { checkHandoverMaterial, recordHandoverOverride } from './handover-material';
+import { serialProblems } from './serial-check';
+import { purchaseOrderProblem } from './store-task-link';
 import { canViewTask } from './task-access';
 import { assignTask } from './task-assign';
 import { finishTask, missingCaptures } from './task-completion';
@@ -151,7 +153,13 @@ export class TasksService {
     const fields = [...new Set([...task.captures, ...measurementsFor(task)])];
     const missing = missingCaptures(fields, facts, knownKeys);
     // A number box holding words or a date in another form would print wrong on the reports.
-    const misfits = factProblems(facts);
+    const misfits = {
+      ...factProblems(facts),
+      ...(await serialProblems(this.db, task.projectId, facts, fields)),
+      ...(fields.includes('purchase_order_number')
+        ? await purchaseOrderProblem(this.db, task.projectId, facts)
+        : {}),
+    };
     if (missing.length > 0 || Object.keys(misfits).length > 0) {
       throw invalid(
         missing.length > 0

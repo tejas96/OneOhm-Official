@@ -1,13 +1,15 @@
 import {
+  type DatabaseExecutor,
   type products,
   stockLevels,
   type stockLocations,
+  stockMovements,
   stockReservations,
   stockSerials,
   type Transaction,
 } from '@oneohm/database';
 import { roundQuantity, shortages } from '@oneohm/domain';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { AppError, conflict } from '../../common/http/errors';
 
 const formatQuantity = (value: number) =>
@@ -18,7 +20,26 @@ interface Need {
   readonly quantity: number;
 }
 
-/** What is still to reserve: the quotation's needs less what is held, sent or issued. */
+/**
+ * What came back to the store from this project, per product (QA F21): it no longer counts
+ * as sent, so the project can reserve and send it again.
+ */
+export async function returnedToStore(
+  db: DatabaseExecutor,
+  projectId: string,
+): Promise<Map<string, number>> {
+  const rows = await db
+    .select({
+      productId: stockMovements.productId,
+      total: sql<number>`coalesce(sum(${stockMovements.onHandDelta}), 0)`,
+    })
+    .from(stockMovements)
+    .where(and(eq(stockMovements.projectId, projectId), eq(stockMovements.kind, 'return')))
+    .groupBy(stockMovements.productId);
+  return new Map(rows.map((row) => [row.productId, roundQuantity(Number(row.total))]));
+}
+
+/** What is still to reserve: the quotation's needs less what is held, sent or issued (net of returns). */
 export async function outstandingNeeds(
   tx: Transaction,
   projectId: string,
@@ -33,6 +54,7 @@ export async function outstandingNeeds(
         inArray(stockReservations.status, ['active', 'dispatched', 'issued']),
       ),
     );
+  const returned = await returnedToStore(tx, projectId);
   return needs
     .map((need) => ({
       productId: need.productId,
@@ -40,8 +62,27 @@ export async function outstandingNeeds(
         need.quantity -
           held
             .filter((row) => row.productId === need.productId)
-            .reduce((sum, row) => sum + row.quantity, 0),
+            .reduce((sum, row) => sum + row.quantity, 0) +
+          (returned.get(need.productId) ?? 0),
       ),
+    }))
+    .filter((need) => need.quantity > 0);
+}
+
+/** QA F20: each still-needed product cut to what the location has free now (none dropped). */
+export async function freeShareOf(
+  tx: Transaction,
+  location: typeof stockLocations.$inferSelect,
+  outstanding: readonly Need[],
+): Promise<Need[]> {
+  const levels = await tx.select().from(stockLevels).where(eq(stockLevels.locationId, location.id));
+  const free = new Map(
+    levels.map((row) => [row.productId, Math.max(0, row.onHand - row.reserved)] as const),
+  );
+  return outstanding
+    .map((need) => ({
+      productId: need.productId,
+      quantity: roundQuantity(Math.min(need.quantity, free.get(need.productId) ?? 0)),
     }))
     .filter((need) => need.quantity > 0);
 }

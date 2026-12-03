@@ -325,6 +325,7 @@
       "reserved": "Material reserved",
       "released": "Reservation released",
       "shortTitle": "The store cannot cover this yet",
+      "reserveFree": "Reserve what is free now",
       "failed": "That did not work"
     },
     "dispatchForm": {

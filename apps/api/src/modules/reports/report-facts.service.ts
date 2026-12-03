@@ -7,6 +7,7 @@ import { recordAudit } from '../../common/audit';
 import { type Actor, assertCan } from '../../common/auth/actor';
 import { invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { serialProblems } from '../projects/serial-check';
 import { ReportArchiveService } from './report-archive.service';
 import { ReportFormatsStore } from './report-formats.store';
 import { ReportStatusService } from './report-status.service';
@@ -56,7 +57,11 @@ export class ReportFactsService {
         Object.fromEntries(unknown.map(([key]) => [key, 'Not a report detail.'])),
       );
     if (entries.length === 0) throw invalid('Fill in at least one detail.');
-    const misfits = factProblems(Object.fromEntries(entries));
+    const typed = Object.fromEntries(entries);
+    const misfits = {
+      ...factProblems(typed),
+      ...(await serialProblems(this.db, projectId, typed)),
+    };
     if (Object.keys(misfits).length > 0)
       throw invalid('Some details are not in the right form.', misfits);
     const keys = entries.map(([key]) => key);

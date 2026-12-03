@@ -1,12 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   customers,
+  type DatabaseExecutor,
   nextReceiptNumber,
   paymentMilestones,
   payments,
   postGatewayFee,
   postPayment,
   projectActivities,
+  projectLoans,
   projects,
   type Transaction,
 } from '@oneohm/database';
@@ -15,7 +17,7 @@ import { formatInr } from '@oneohm/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { assertNotFuture } from '../../common/dates';
-import { invalid, notFound } from '../../common/http/errors';
+import { conflict, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { closeOpenLinks } from '../online-payments/close-links';
 import { PAYMENT_GATEWAY, type PaymentGateway } from '../online-payments/gateway';
@@ -98,11 +100,7 @@ export class FinanceService {
       });
     if (already + settles > milestone.amountPaise) throw tooMuch();
     checkCustomerTds(milestone.payer, input, tdsPaise);
-    if (milestone.payer === 'bank' && input.method !== 'bank_disbursement') {
-      throw invalid('The bank share is recorded as a bank disbursement.', {
-        method: 'Choose bank disbursement.',
-      });
-    }
+    if (milestone.payer === 'bank') await checkBankPayment(db, projectId, input.method);
     checkCollected(input);
     const record = async (tx: Transaction) => {
       // Lock the milestone and count again: a webhook and a person recording at the
@@ -237,4 +235,35 @@ function checkCustomerTds(payer: 'customer' | 'bank', input: NewPayment, tdsPais
     tdsPaise,
   });
   if (problem) throw invalid(TDS_PROBLEM[problem], { tdsPaise: TDS_PROBLEM[problem] });
+}
+
+/**
+ * The bank's share is paid only as a bank disbursement, and only once the loan's sanction
+ * is on record (QA F29: Finance → Loans, amount and date).
+ */
+async function checkBankPayment(
+  db: DatabaseExecutor,
+  projectId: string,
+  method: NewPayment['method'],
+): Promise<void> {
+  if (method !== 'bank_disbursement') {
+    throw invalid('The bank share is recorded as a bank disbursement.', {
+      method: 'Choose bank disbursement.',
+    });
+  }
+  const [loan] = await db
+    .select({ sanctionedOn: projectLoans.sanctionedOn, status: projectLoans.status })
+    .from(projectLoans)
+    .where(eq(projectLoans.projectId, projectId))
+    .limit(1);
+  if (loan?.status === 'rejected')
+    throw conflict(
+      'The bank rejected this loan, so nothing can be received from it.',
+      'loan_rejected',
+    );
+  if (!loan?.sanctionedOn)
+    throw conflict(
+      "Record the bank's sanction first: Finance → Loans → this project → sanctioned amount and date.",
+      'loan_not_sanctioned',
+    );
 }

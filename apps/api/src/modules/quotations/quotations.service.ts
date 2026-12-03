@@ -166,7 +166,13 @@ export class QuotationsService {
     const quotation = await this.get(id);
     if (quotation.discountPendingApproval)
       throw conflict('The discount needs approval first.', 'discount_pending');
-    if (!['draft', 'sent'].includes(quotation.status))
+    if (quotation.status === 'draft')
+      // QA F30: the customer accepts what they were sent, so a draft is sent first.
+      throw conflict(
+        'Send the quotation to the customer first; then mark it accepted.',
+        'not_sent',
+      );
+    if (quotation.status !== 'sent')
       throw conflict('Only open quotations can be accepted.', 'not_open');
     await this.assertManagerFor(actor, id);
     await assertQuoteTypeOffered(this.db, quotation.input, id);
