@@ -16,7 +16,10 @@ forgot your password?" sets a web password). Directors get `admin`.
 - Department: covered by roles (not added). Suggested roles: all correct.
 - 21 inactive staff: imported as inactive. 2 archived users who never logged in: skipped.
 - "Dispatch Team": kept as one user for now; real dispatch people are added in the app later.
-- Open: experience/profession and the reseller firm fields have no chosen use yet (asked again).
+- Experience and profession: shown on the person card (HR record).
+- Reseller firm (company, code, contact person, GSTIN): shown on the person card AND on the
+  Resellers page (Team → Resellers: the reseller's row and detail), only for resellers.
+- Staff bank: person card (HR, Accounts, Admin, Super Admin only, masked) and the Accounts export.
 
 ## 1. What
 
