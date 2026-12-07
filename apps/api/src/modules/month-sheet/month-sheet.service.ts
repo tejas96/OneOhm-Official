@@ -2,12 +2,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { MonthSheet, MonthSheetPerson } from '@oneohm/api-contracts';
 import { liveMonth, monthPeople } from '@oneohm/database';
 import { monthRange, todayIn } from '@oneohm/shared';
-import type { Actor } from '../../common/auth/actor';
+import { type Actor, can } from '../../common/auth/actor';
 import { loadCalendar } from '../../common/calendar';
 import { notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { assertMaySeePerson, type SheetAccess, sheetAccess } from './month-sheet-access';
 import { lockableOn, lockMonth, refreshRow, unlockMonth } from './month-sheet-actions';
+import { maskedBanks } from './month-sheet-bank';
 import { type CsvTable, monthCsv } from './month-sheet-csv';
 import { itemsOf, rulesOut, sheetRow, sortRows, summaryOf } from './month-sheet-shape';
 import { frozenRows, lockOut, readSheet } from './month-sheet-store';
@@ -33,7 +34,15 @@ export class MonthSheetService {
 
   async csv(actor: Actor, month: string): Promise<CsvTable> {
     const access = await sheetAccess(this.db, actor);
-    return monthCsv(await this.build(access, month));
+    const sheet = await this.build(access, month);
+    // The Accounts payroll export: the salary bank, masked, for people.identity holders only.
+    const bank = can(actor, 'people.identity')
+      ? await maskedBanks(
+          this.db,
+          sheet.rows.map((row) => row.person.id),
+        )
+      : undefined;
+    return monthCsv(sheet, bank);
   }
 
   private async build(access: SheetAccess, month: string): Promise<MonthSheet> {
