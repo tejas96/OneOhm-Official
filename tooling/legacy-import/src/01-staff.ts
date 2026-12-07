@@ -74,7 +74,15 @@ export function newRoles(s: Pick<OldStaff, 'roles' | 'department' | 'profile_kin
 }
 
 const fixTypos = (t: string | undefined) => t?.replace(/Liasioning/gi, 'Liaisoning');
-const fullName = (s: OldStaff) => tidy(`${s.first_name} ${s.last_name}`) ?? 'Unnamed';
+/** Owner: capitalise each word ("rutuja chavan" → "Rutuja Chavan"); the rest stays as typed. */
+const capitalise = (t: string) =>
+  t.replace(/(^|[\s-])(\p{Ll})/gu, (_, gap: string, c: string) => gap + c.toUpperCase());
+const fullName = (s: OldStaff) => capitalise(tidy(`${s.first_name} ${s.last_name}`) ?? 'Unnamed');
+/** Owner: the old "Field Worker" designation becomes "Sales Executive". */
+const designation = (t: string | null) => {
+  const d = fixTypos(tidy(t));
+  return d && /^field worker$/i.test(d) ? 'Sales Executive' : d;
+};
 
 async function main(): Promise<void> {
   const { old, target } = connect();
@@ -138,7 +146,7 @@ async function importOne(target: import('pg').Client, s: OldStaff, roleIds: Map<
       s.email?.trim().toLowerCase() || null,
       tidy(s.employee_id) ?? null,
       phone,
-      fixTypos(tidy(s.designation)) ?? null,
+      designation(s.designation) ?? null,
       s.status === 'active' ? 'active' : 'inactive',
       s.last_login_at,
     ];
