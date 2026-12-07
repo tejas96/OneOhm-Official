@@ -2,8 +2,21 @@
 
 Decided by the owner on 2026-12-07: add these old-system fields to the new OneOhm before the
 staff import. Old passwords: keep the new app's current way (OTP on mobile; "First time here, or
-forgot your password?" sets a web password). Directors get `admin`. "Dispatch Team" becomes one
-user per person.
+forgot your password?" sets a web password). Directors get `admin`.
+
+### Owner decisions (2026-12-07, round 2)
+- Photo shows in: all 27 web places with initials today, the web places that show only a name,
+  the field app, and the WhatsApp visit message (needs a Meta template with an image header).
+  Not in the customer app for now.
+- Build: birthday card on Today; "with us since" + work anniversary; "lives near the site" hint
+  when assigning; alternate phone as emergency contact with a call button.
+- No behaviour changes for now (leave pro-rating, travel from home, experience in auto-assign,
+  staff bank transfers: not turned on).
+- Gender and staff Aadhaar: kept as HR records (no screen uses them).
+- Department: covered by roles (not added). Suggested roles: all correct.
+- 21 inactive staff: imported as inactive. 2 archived users who never logged in: skipped.
+- "Dispatch Team": kept as one user for now; real dispatch people are added in the app later.
+- Open: experience/profession and the reseller firm fields have no chosen use yet (asked again).
 
 ## 1. What
 
