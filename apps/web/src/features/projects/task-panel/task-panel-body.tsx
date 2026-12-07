@@ -1,10 +1,11 @@
 'use client';
 
 import type { ProjectTask } from '@oneohm/api-contracts';
-import { Avatar, Button, cn, StatusPill } from '@oneohm/design-system/web';
+import { Button, cn, StatusPill } from '@oneohm/design-system/web';
 import { CalendarClock, Layers, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { EvidenceUploader } from '@/features/documents/evidence-uploader';
 import { SelfSurveyCard } from '@/features/self-survey/survey-card';
 import { SendToCustomerButton } from '@/features/send-to-customer/send-to-customer-button';
@@ -13,7 +14,6 @@ import { VisitCard } from '@/features/visits/visit-card';
 import { useCan } from '@/providers/current-user';
 import { StaleBadge } from '../tasks/stale-badge';
 import { TaskStepButtons } from '../tasks/task-actions';
-import { swatchFor } from '../tasks/task-card';
 import { TaskCardNotes } from '../tasks/task-card-notes';
 import { taskStatusKey, taskTone } from '../tasks/task-status';
 import { UnassignedLabel } from '../tasks/unassigned-label';
@@ -59,12 +59,7 @@ export function TaskPanelBody({ task }: { readonly task: ProjectTask }) {
           />
           {task.assignee ? (
             <span className="inline-flex items-center gap-1.5">
-              <Avatar
-                name={task.assignee.fullName}
-                swatch={swatchFor(task.assignee.fullName)}
-                size="sm"
-                className="size-5 text-[0.5625rem]"
-              />
+              <PersonAvatar person={task.assignee} className="size-5 text-[0.5625rem]" />
               {task.assignee.fullName}
             </span>
           ) : (

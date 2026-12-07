@@ -9,6 +9,7 @@ import {
 } from '@oneohm/design-system/web';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { TaskTitleButton } from '@/features/projects/task-panel/task-title-button';
 import { PriorityIcon } from '@/features/projects/tasks/priority-icon';
 
@@ -64,9 +65,21 @@ export function TaskBoardTable({ rows }: { readonly rows: readonly TaskBoardRow[
       header: t('columns.who'),
       cell: (row) => (
         <span className="flex flex-col type-body-sm">
-          <span className={row.assignee ? 'text-ink' : 'text-at-risk'}>
-            {row.assignee?.name ?? t('nobody')}
-          </span>
+          {row.assignee ? (
+            <span className="inline-flex items-center gap-1.5 text-ink">
+              <PersonAvatar
+                person={{
+                  id: row.assignee.id,
+                  fullName: row.assignee.name,
+                  photoUrl: row.assignee.photoUrl,
+                }}
+                className="size-5 text-[0.5625rem]"
+              />
+              {row.assignee.name}
+            </span>
+          ) : (
+            <span className="text-at-risk">{t('nobody')}</span>
+          )}
           {row.contractorName && <span className="text-ink-faint">{row.contractorName}</span>}
         </span>
       ),

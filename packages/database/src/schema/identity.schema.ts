@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   boolean,
   index,
   integer,
@@ -10,6 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { calendarDate, createdAt, instant, primaryId, updatedAt, version } from './columns';
 import { roleKindEnum, sessionClientEnum, userStatusEnum } from './enums';
+import { documents } from './records.schema';
 
 /** One identity per person, whatever roles they hold (PRD 3.2). */
 export const users = pgTable(
@@ -28,6 +30,10 @@ export const users = pgTable(
     /** Last working day; set when an admin removes the person. */
     leftOn: calendarDate('left_on'),
     avatarSwatch: integer('avatar_swatch').notNull().default(0),
+    /** The profile photo (a `profile_photo` document); null shows initials. */
+    avatarDocumentId: uuid('avatar_document_id').references((): AnyPgColumn => documents.id, {
+      onDelete: 'set null',
+    }),
     lastActiveAt: instant('last_active_at'),
     version: version(),
     createdAt: createdAt(),

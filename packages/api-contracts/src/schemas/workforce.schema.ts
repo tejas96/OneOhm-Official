@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema } from '../common/primitives';
+import { calendarDateSchema, idSchema, instantSchema, photoUrlSchema } from '../common/primitives';
 import { leaveClashesSchema } from './leave-impact.schema';
 import { locationResultSchema } from './location-result.schema';
 import { monthSheetPolicyFields } from './month-rules.schema';
@@ -7,7 +7,7 @@ import { staffCalendarSchema } from './staff-calendar.schema';
 import { travelPolicySchema } from './travel-policy.schema';
 
 const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM, for example 09:30.');
-const userRef = z.object({ id: idSchema, fullName: z.string() });
+const userRef = z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema });
 export const decisionStatusSchema = z.enum(['pending', 'approved', 'rejected', 'cancelled']);
 
 /** Leave, attendance and points rules, as edited in Settings (PRD 7.2). */

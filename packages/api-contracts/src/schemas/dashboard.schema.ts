@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
+import {
+  calendarDateSchema,
+  idSchema,
+  instantSchema,
+  paiseSchema,
+  photoUrlSchema,
+} from '../common/primitives';
 import {
   deliveryOutlookSchema,
   materialRisksSchema,
@@ -55,6 +61,9 @@ export const riskItemSchema = z.object({
   party: partySchema,
   dueDate: calendarDateSchema,
   owner: z.string().nullable(),
+  /** The owner's id and photo, for their avatar; left out by older servers. */
+  ownerId: idSchema.nullable().optional(),
+  ownerPhotoUrl: photoUrlSchema,
   managerName: z.string().nullable(),
 });
 export type RiskItem = z.infer<typeof riskItemSchema>;

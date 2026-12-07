@@ -9,9 +9,18 @@ export function whatsappHref(e164: string): string {
   return `https://wa.me/${e164.replace(/\D/g, '')}`;
 }
 
-/** The same person or customer keeps the same avatar colour everywhere. */
+/**
+ * The one colour rule for initials: the same person (or customer) keeps the same avatar
+ * swatch on every screen, picked from their id.
+ */
 export function swatchFor(id: string): number {
   let sum = 0;
-  for (const char of id) sum = (sum + char.charCodeAt(0)) % 997;
-  return sum;
+  for (const char of id) sum += char.charCodeAt(0);
+  return sum % 6;
+}
+
+/** A person's photo path from the API (`/v1/documents/…`) as a web address, or null. */
+export function photoSrc(photoUrl: string | null | undefined): string | null {
+  if (!photoUrl) return null;
+  return /^https?:\/\//.test(photoUrl) ? photoUrl : `/api${photoUrl}`;
 }

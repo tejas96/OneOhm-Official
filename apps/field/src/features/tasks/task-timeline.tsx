@@ -3,6 +3,7 @@ import { Button, Card, Text, unwrap, useTheme } from '@oneohm/mobile-ui';
 import { useQuery } from '@tanstack/react-query';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api/api';
+import { InitialsBadge } from '@/components/initials';
 import { COMMON } from '@/copy/common';
 import { TASK } from '@/copy/tasks';
 import { shortMoment } from '@/lib/dates';
@@ -55,12 +56,20 @@ export function TaskTimeline({
           const who = [entry.user?.fullName, shortMoment(entry.createdAt)].filter(Boolean);
           return (
             <View key={entry.id} style={styles.entry}>
-              <View
-                style={[
-                  styles.dot,
-                  { backgroundColor: own ? theme.colors.accent : theme.colors.borderStrong },
-                ]}
-              />
+              {entry.user ? (
+                <InitialsBadge
+                  name={entry.user.fullName}
+                  photoUrl={entry.user.photoUrl}
+                  size={22}
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.dot,
+                    { backgroundColor: own ? theme.colors.accent : theme.colors.borderStrong },
+                  ]}
+                />
+              )}
               <View style={styles.flex}>
                 <Text variant="bodySm">{entry.message}</Text>
                 <Text variant="label" tone="tertiary">
@@ -80,6 +89,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   card: { gap: 14 },
   entry: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6, marginHorizontal: 7 },
   flex: { flex: 1, gap: 2 },
 });

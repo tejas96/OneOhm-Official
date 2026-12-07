@@ -33,3 +33,10 @@ export const emailSchema = z.string().trim().toLowerCase().email('Enter a valid 
 export const unitSchema = z.enum(UNITS, {
   errorMap: () => ({ message: 'Pick a unit from the list.' }),
 });
+
+/**
+ * A person's profile photo: an API path such as `/v1/documents/<id>/thumbnail` (prefix the
+ * app's API base: `/api` on the web, API_BASE_URL in the field app), served with the same
+ * sign-in as the call. Null or missing shows initials.
+ */
+export const photoUrlSchema = z.string().nullable().optional();

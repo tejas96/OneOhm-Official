@@ -15,6 +15,7 @@ export * from './language';
 export * from './marketing';
 export * from './messaging';
 export * from './onboarding';
+export * from './people';
 export * from './pricing';
 export * from './project-changes';
 export * from './project-health';

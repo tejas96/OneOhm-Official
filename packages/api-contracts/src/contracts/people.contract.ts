@@ -15,12 +15,20 @@ import {
   roleKindSchema,
   roleSchema,
 } from '../schemas/identity.schema';
+import { personProfileInputSchema } from '../schemas/person-profile.schema';
+import { personProfileRoutes } from './person-profile.routes';
 
 const c = initContract();
 const idParams = z.object({ id: idSchema });
 
 export const peopleContract = c.router({
-  listPeople: { method: 'GET', path: '/people', responses: { 200: z.array(personSchema) } },
+  listPeople: {
+    method: 'GET',
+    path: '/people',
+    /** With a project: each person carries `nearSite` (lives in the site's pincode or city). */
+    query: z.object({ nearProjectId: idSchema.optional() }),
+    responses: { 200: z.array(personSchema) },
+  },
   createPerson: {
     method: 'POST',
     path: '/people',
@@ -31,6 +39,7 @@ export const peopleContract = c.router({
       employeeCode: z.string().trim().max(40).nullable().optional(),
       designation: z.string().trim().max(120).nullable().optional(),
       roleIds: z.array(idSchema).min(1, 'Choose at least one role.'),
+      profile: personProfileInputSchema.optional(),
     }),
     responses: { 201: personSchema },
   },
@@ -60,6 +69,8 @@ export const peopleContract = c.router({
       monthlyPayPaise: z.number().int().min(0).max(500_000_000).nullable().optional(),
       /** Who the person reports to; null for no one. */
       reportsToUserId: idSchema.nullable().optional(),
+      /** Personal details and the reseller firm; only the keys given change. */
+      profile: personProfileInputSchema.optional(),
     }),
     responses: { 200: personSchema },
   },
@@ -150,4 +161,5 @@ export const peopleContract = c.router({
     path: '/capabilities',
     responses: { 200: z.array(capabilitySchema) },
   },
+  ...personProfileRoutes,
 });

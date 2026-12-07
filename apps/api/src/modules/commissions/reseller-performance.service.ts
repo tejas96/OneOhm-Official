@@ -3,6 +3,8 @@ import type { ResellerPerformance } from '@oneohm/api-contracts';
 import { commissionEntries } from '@oneohm/database';
 import { conversionBp, incentiveTotals } from '@oneohm/domain';
 import { DATABASE, type Database } from '../../config/core.module';
+import { profilesOf } from '../people/profile/profile-store';
+import { profileView } from '../people/profile/profile-view';
 import { projectFacts, projectsOfLeads } from '../referrals/project-events';
 import { evaluateCommissions } from './commission-evaluation';
 import { effectiveRule, loadRules, presentRule } from './commission-rules';
@@ -33,6 +35,10 @@ export class ResellerPerformanceService {
       })
       .from(commissionEntries);
     const rules = await loadRules(this.db);
+    const profiles = await profilesOf(
+      this.db,
+      people.map((person) => person.id),
+    );
     return people.map((person) => {
       const own = leads.filter((lead) => lead.resellerId === person.id);
       const sold = [
@@ -44,6 +50,7 @@ export class ResellerPerformanceService {
       const { rule, custom } = effectiveRule(rules, person.id);
       return {
         reseller: person,
+        firm: profileView(profiles.get(person.id), true).firm,
         leads: own.length,
         openLeads: own.filter((lead) => lead.stage !== 'won' && lead.stage !== 'lost').length,
         won,

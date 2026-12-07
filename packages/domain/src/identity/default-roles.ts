@@ -145,6 +145,7 @@ export const DEFAULT_ROLES: readonly RoleDefinition[] = [
       'finance.view',
       'finance.record_payments',
       'quotations.view',
+      'people.identity',
     ],
   },
   {
@@ -179,7 +180,7 @@ export const DEFAULT_ROLES: readonly RoleDefinition[] = [
     name: 'HR',
     kind: 'staff',
     description: 'Employees, attendance, leave and rewards.',
-    capabilities: [...EVERYONE, 'people.view', 'people.manage', 'leave.approve'],
+    capabilities: [...EVERYONE, 'people.view', 'people.manage', 'people.identity', 'leave.approve'],
   },
   {
     key: 'admin',

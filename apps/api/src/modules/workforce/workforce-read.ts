@@ -14,23 +14,31 @@ import {
 } from '@oneohm/database';
 import { leaveIsPaid, type WorkforcePolicy } from '@oneohm/domain';
 import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
+import { userRefOf } from '../../common/photo-url';
 import { conditionsFor } from './device-conditions';
 
 type LeaveRow = typeof leaveRequests.$inferSelect;
 
-/** Names for the people a set of rows mentions. */
-async function namesOf(db: DatabaseExecutor, ids: readonly (string | null)[]) {
-  const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
-  if (wanted.length === 0) return new Map<string, string>();
-  const rows = await db
-    .select({ id: users.id, fullName: users.fullName })
-    .from(users)
-    .where(inArray(users.id, wanted));
-  return new Map(rows.map((row) => [row.id, row.fullName]));
+interface Named {
+  readonly fullName: string;
+  readonly avatar: string | null;
 }
 
-const ref = (names: Map<string, string>, id: string | null) =>
-  id ? { id, fullName: names.get(id) ?? '' } : null;
+/** Names and photos for the people a set of rows mentions. */
+async function namesOf(db: DatabaseExecutor, ids: readonly (string | null)[]) {
+  const wanted = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  if (wanted.length === 0) return new Map<string, Named>();
+  const rows = await db
+    .select({ id: users.id, fullName: users.fullName, avatar: users.avatarDocumentId })
+    .from(users)
+    .where(inArray(users.id, wanted));
+  return new Map(rows.map((row) => [row.id, row]));
+}
+
+const personOf = (names: Map<string, Named>, id: string) =>
+  userRefOf(id, names.get(id)?.fullName ?? '', names.get(id)?.avatar);
+
+const ref = (names: Map<string, Named>, id: string | null) => (id ? personOf(names, id) : null);
 
 export async function readLeave(
   db: DatabaseExecutor,
@@ -56,12 +64,12 @@ export interface LeaveRecordWithRow {
 
 function presentLeave(
   row: LeaveRow,
-  names: Map<string, string>,
+  names: Map<string, Named>,
   policy: WorkforcePolicy,
 ): LeaveRequestRecord {
   return {
     id: row.id,
-    user: { id: row.userId, fullName: names.get(row.userId) ?? '' },
+    user: personOf(names, row.userId),
     leaveType: row.leaveType,
     leaveLabel:
       policy.leaveTypes.find((type) => type.key === row.leaveType)?.label ?? row.leaveType,
@@ -113,15 +121,15 @@ export async function readPoints(
   limit = 200,
 ): Promise<PointsEntry[]> {
   const rows = await db
-    .select({ entry: pointsEntries, fullName: users.fullName })
+    .select({ entry: pointsEntries, fullName: users.fullName, avatar: users.avatarDocumentId })
     .from(pointsEntries)
     .innerJoin(users, eq(users.id, pointsEntries.userId))
     .where(where)
     .orderBy(desc(pointsEntries.createdAt))
     .limit(limit);
-  return rows.map(({ entry, fullName }) => ({
+  return rows.map(({ entry, fullName, avatar }) => ({
     id: entry.id,
-    user: { id: entry.userId, fullName },
+    user: userRefOf(entry.userId, fullName, avatar),
     points: entry.points,
     reason: entry.reason,
     sourceType: entry.sourceType,

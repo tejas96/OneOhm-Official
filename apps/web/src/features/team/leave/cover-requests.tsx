@@ -15,6 +15,7 @@ import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { PersonAvatar } from '@/components/person-avatar';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useWorkforceFormat } from '../workforce-format';
 import { useLeaveText } from './leave-facts';
@@ -58,11 +59,14 @@ export function CoverRequests({ requests }: { readonly requests: readonly LeaveR
             {...listItemEnter(index)}
             className="flex flex-col gap-3 rounded-lg border border-hairline bg-raised p-4"
           >
-            <div className="flex flex-col gap-0.5">
-              <p className="type-title-md text-ink">{t('who', { name: item.user.fullName })}</p>
-              <p className="type-body-sm text-ink-muted">
-                {format.range(item.fromDate, item.toDate)} · {length(item)}
-              </p>
+            <div className="flex items-center gap-3">
+              <PersonAvatar person={item.user} size="md" />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <p className="type-title-md text-ink">{t('who', { name: item.user.fullName })}</p>
+                <p className="type-body-sm text-ink-muted">
+                  {format.range(item.fromDate, item.toDate)} · {length(item)}
+                </p>
+              </div>
             </div>
             {item.handoverNote && (
               <p className="type-body-sm text-ink-muted">“{item.handoverNote}”</p>

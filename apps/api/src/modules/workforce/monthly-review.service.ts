@@ -6,6 +6,7 @@ import { and, eq } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, forbidden, invalid, notFound } from '../../common/http/errors';
+import { userRefOf } from '../../common/photo-url';
 import { DATABASE, type Database } from '../../config/core.module';
 import { BonusesService } from './bonuses.service';
 import { readMonth, readPersonMonth } from './monthly-review.read';
@@ -29,11 +30,11 @@ export class MonthlyReviewService {
 
   async person(userId: string, month: string): Promise<MonthlyPerson> {
     const [user] = await this.db
-      .select({ id: users.id, fullName: users.fullName })
+      .select({ id: users.id, fullName: users.fullName, avatar: users.avatarDocumentId })
       .from(users)
       .where(eq(users.id, userId));
     if (!user) throw notFound('That person');
-    return readPersonMonth(this.db, user, month);
+    return readPersonMonth(this.db, userRefOf(user.id, user.fullName, user.avatar), month);
   }
 
   /** A bonus that was rejected or cancelled does not lock the month: it can be decided again. */

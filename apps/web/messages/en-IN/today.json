@@ -101,6 +101,15 @@
       "close": "Close announcement: {title}",
       "failed": "That announcement could not be closed"
     },
+    "celebrations": {
+      "label": "Birthdays and work anniversaries",
+      "title": "Celebrations",
+      "birthdayToday": "Happy birthday, {name}!",
+      "anniversaryToday": "{name} completes {years, plural, one {# year} other {# years}} with OneOhm today",
+      "soon": "Next 7 days",
+      "birthday": "Birthday",
+      "anniversary": "{years, plural, one {# year} other {# years}} with OneOhm"
+    },
     "chats": {
       "title": "Chats",
       "brief": "{count, plural, one {# customer is} other {# customers are}} waiting for your WhatsApp reply."

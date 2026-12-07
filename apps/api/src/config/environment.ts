@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { marketingEnvironmentShape, marketingProductionIssues } from './marketing-environment';
+import { peopleEnvironmentShape, peopleProductionIssues } from './people-environment';
 
 const flag = z
   .enum(['true', 'false'])
@@ -99,12 +100,17 @@ const environmentSchema = z
     /** Runs the sales checks (quote validity, promised calls, start project) every 15 minutes. */
     SALES_CHECKS_TIMER: flag,
     ...marketingEnvironmentShape,
+    ...peopleEnvironmentShape,
   })
   .superRefine((env, context) => {
     const issues = [
       ...missingKeys(env),
       ...(env.NODE_ENV === 'production'
-        ? [...productionIssues(env), ...marketingProductionIssues(env)]
+        ? [
+            ...productionIssues(env),
+            ...marketingProductionIssues(env),
+            ...peopleProductionIssues(env),
+          ]
         : []),
     ];
     for (const [path, message] of issues)

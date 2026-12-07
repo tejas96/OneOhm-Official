@@ -9,6 +9,7 @@ import {
 } from '@oneohm/database';
 import { reviewersOf, type TaskReviewer } from '@oneohm/domain';
 import { asc, eq, inArray } from 'drizzle-orm';
+import { userRefOf } from '../photo-url';
 
 export interface ReviewState {
   readonly reviewerIds: string[];
@@ -44,6 +45,7 @@ export async function reviewStates(
       decidedAt: taskReviews.decidedAt,
       decidedBy: taskReviews.decidedByUserId,
       decidedByName: users.fullName,
+      decidedByAvatar: users.avatarDocumentId,
     })
     .from(taskReviews)
     .leftJoin(users, eq(users.id, taskReviews.decidedByUserId))
@@ -87,7 +89,7 @@ export async function reviewStates(
               note: latest.note ?? '',
               by:
                 latest.decidedBy && latest.decidedByName
-                  ? { id: latest.decidedBy, fullName: latest.decidedByName }
+                  ? userRefOf(latest.decidedBy, latest.decidedByName, latest.decidedByAvatar)
                   : null,
               at: (latest.decidedAt ?? new Date()).toISOString(),
             }

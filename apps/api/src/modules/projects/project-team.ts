@@ -18,6 +18,7 @@ import {
 } from '@oneohm/domain';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { invalid } from '../../common/http/errors';
+import { photoUrlOf } from '../../common/photo-url';
 import { loadContractorOptions } from './task-library.loader';
 
 export interface TeamChoice {
@@ -124,10 +125,15 @@ export async function projectTeamOf(db: DatabaseExecutor, projectId: string) {
     .select({
       id: users.id,
       fullName: users.fullName,
+      avatar: users.avatarDocumentId,
       active: sql<boolean>`${users.status} = 'active'`,
     })
     .from(projectTeamMembers)
     .innerJoin(users, eq(users.id, projectTeamMembers.userId))
     .where(eq(projectTeamMembers.projectId, projectId));
-  return { contractor: contractor ?? null, team: members };
+  const team = members.map(({ avatar, ...member }) => ({
+    ...member,
+    photoUrl: photoUrlOf(avatar),
+  }));
+  return { contractor: contractor ?? null, team };
 }

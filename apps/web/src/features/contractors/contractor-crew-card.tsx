@@ -1,13 +1,14 @@
 'use client';
 
 import type { ContractorDetail } from '@oneohm/api-contracts';
-import { Avatar, Badge, Button, Checkbox, Dialog, useToast } from '@oneohm/design-system/web';
+import { Badge, Button, Checkbox, Dialog, useToast } from '@oneohm/design-system/web';
 import { Crown, UsersRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { PersonAvatar } from '@/components/person-avatar';
 import { api, expectStatus } from '@/lib/api/api-client';
-import { formatPhone, swatchFor } from '@/lib/format/contact';
+import { formatPhone } from '@/lib/format/contact';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useCrewCandidates, useRefreshContractors } from './use-contractors';
 
@@ -32,7 +33,9 @@ export function ContractorCrewCard({ contractor }: { readonly contractor: Contra
         <ul className="flex flex-col divide-y divide-hairline">
           {contractor.members.map((member) => (
             <li key={member.userId} className="flex items-center gap-3 py-2.5">
-              <Avatar name={member.fullName} swatch={swatchFor(member.userId)} size="sm" />
+              <PersonAvatar
+                person={{ id: member.userId, fullName: member.fullName, photoUrl: member.photoUrl }}
+              />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate type-body-sm font-medium text-ink">
                   {member.fullName}

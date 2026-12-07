@@ -16,6 +16,7 @@ import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
 import { STAFF_NOTICES } from '../../common/notices';
+import { userRefOf } from '../../common/photo-url';
 import { DATABASE, type Database } from '../../config/core.module';
 import { ALREADY_PENDING, assertDayFits, pendingClash } from './correction-rules';
 import { pruneDutyPoints } from './duty-prune';
@@ -36,14 +37,18 @@ export class CorrectionsService {
 
   async list(where?: SQL): Promise<AttendanceCorrection[]> {
     const rows = await this.db
-      .select({ row: attendanceCorrections, fullName: users.fullName })
+      .select({
+        row: attendanceCorrections,
+        fullName: users.fullName,
+        avatar: users.avatarDocumentId,
+      })
       .from(attendanceCorrections)
       .innerJoin(users, eq(users.id, attendanceCorrections.userId))
       .where(where)
       .orderBy(desc(attendanceCorrections.createdAt));
-    return rows.map(({ row, fullName }) => ({
+    return rows.map(({ row, fullName, avatar }) => ({
       id: row.id,
-      user: { id: row.userId, fullName },
+      user: userRefOf(row.userId, fullName, avatar),
       workDate: row.workDate,
       checkInAt: row.checkInAt?.toISOString() ?? null,
       checkOutAt: row.checkOutAt?.toISOString() ?? null,

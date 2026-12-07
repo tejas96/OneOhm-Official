@@ -3,6 +3,7 @@
 import type { TeamOptions } from '@oneohm/api-contracts';
 import { Checkbox, Field } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 
 /**
  * Staff named for the project: in-house tasks go to them first. None picked means
@@ -46,7 +47,14 @@ export function TeamMembersField({
             key={person.id}
             checked={value.includes(person.id)}
             onCheckedChange={(on) => toggle(person.id, on)}
-            label={person.fullName}
+            label={
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden className="inline-flex">
+                  <PersonAvatar person={person} className="size-5 text-[0.5625rem]" />
+                </span>
+                {person.fullName}
+              </span>
+            }
             description={person.roles.join(' · ')}
           />
         ))}

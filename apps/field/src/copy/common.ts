@@ -87,6 +87,17 @@ export const PROFILE = {
   server: 'Connected to',
   signOut: 'Sign out',
   signOutHint: 'You will need a new code to sign in again.',
+  photo: {
+    add: 'Add photo',
+    change: 'Change photo',
+    remove: 'Remove photo',
+    keep: 'Keep',
+    removeTitle: 'Remove your photo?',
+    removeMessage: 'Your initials show instead, everywhere you appear.',
+    saved: 'Photo saved',
+    removed: 'Photo removed',
+    denied: 'Allow access to your photos in Settings to pick one.',
+  },
   appearance: {
     title: 'Appearance',
     hint: 'Light, dark, or the same as your phone. Kept on this phone.',

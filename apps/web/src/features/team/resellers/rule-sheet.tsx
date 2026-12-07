@@ -1,6 +1,6 @@
 'use client';
 
-import type { CommissionRule, CommissionRuleInput } from '@oneohm/api-contracts';
+import type { CommissionRule, CommissionRuleInput, ResellerFirm } from '@oneohm/api-contracts';
 import {
   Button,
   Field,
@@ -16,6 +16,7 @@ import { type FormEvent, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { NumberInput } from '@/features/settings/number-input';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { FirmLines } from './firm-lines';
 import { type RuleTarget, useSaveCommissionRule } from './use-resellers';
 
 const inputOf = (rule: CommissionRule): CommissionRuleInput => ({
@@ -31,7 +32,13 @@ export function RuleSheet({
   editing,
   onClose,
 }: {
-  readonly editing: { target: RuleTarget; rule: CommissionRule; custom: boolean } | null;
+  readonly editing: {
+    target: RuleTarget;
+    rule: CommissionRule;
+    custom: boolean;
+    /** The reseller's firm, shown under the title. */
+    firm?: ResellerFirm | null;
+  } | null;
   readonly onClose: () => void;
 }) {
   const t = useTranslations('team.resellers.sheet');
@@ -72,6 +79,7 @@ export function RuleSheet({
       onOpenChange={(open) => !open && onClose()}
       title={target ? t('titleFor', { name: target.fullName }) : t('titleDefault')}
       description={target ? t('descriptionFor') : t('descriptionDefault')}
+      header={target ? <FirmLines firm={editing?.firm} /> : undefined}
       autoFocusField
       footer={
         <div className="flex w-full flex-wrap items-center justify-end gap-2">

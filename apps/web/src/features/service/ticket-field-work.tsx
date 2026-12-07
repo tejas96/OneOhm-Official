@@ -1,14 +1,14 @@
 'use client';
 
 import type { ServiceVisitReport, SiteVisit } from '@oneohm/api-contracts';
-import { Avatar, Badge, StatusPill } from '@oneohm/design-system/web';
+import { Badge, StatusPill } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { DocumentThumb } from '@/features/documents/document-thumb';
 import { useSiteFormat } from '@/features/site-activity/site-format';
 import { VisitDistance } from '@/features/site-activity/visit-distance';
-import { swatchFor } from '@/lib/format/contact';
 import { useAgo } from './use-ago';
 import { useFieldWork } from './use-field-work';
 
@@ -34,7 +34,7 @@ function VisitRow({ visit }: { readonly visit: SiteVisit }) {
   return (
     <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <span className="flex min-w-0 items-center gap-2.5">
-        <Avatar name={visit.user.fullName} swatch={swatchFor(visit.user.id)} size="sm" />
+        <PersonAvatar person={visit.user} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate type-body-sm font-medium text-ink">{visit.user.fullName}</span>
           <span className="type-label text-ink-faint tabular-nums">{when}</span>

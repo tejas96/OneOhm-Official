@@ -1,6 +1,6 @@
 'use client';
 
-import type { CommissionRule, ResellerPerformance } from '@oneohm/api-contracts';
+import type { CommissionRule, ResellerFirm, ResellerPerformance } from '@oneohm/api-contracts';
 import { Button, Card, EmptyState } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { Handshake, PencilLine } from 'lucide-react';
@@ -13,7 +13,12 @@ import { RuleSheet } from './rule-sheet';
 import { ruleSummary } from './rule-summary';
 import { type RuleTarget, useDefaultCommissionRule, useResellerPerformance } from './use-resellers';
 
-type Editing = { target: RuleTarget; rule: CommissionRule; custom: boolean };
+type Editing = {
+  target: RuleTarget;
+  rule: CommissionRule;
+  custom: boolean;
+  firm?: ResellerFirm | null;
+};
 
 /** Reseller performance and commission rules (PRD 3.3, 4.8). Payouts live in Finance. */
 export function ResellersTab() {
@@ -31,6 +36,7 @@ export function ResellersTab() {
       target: { id: row.reseller.id, fullName: row.reseller.fullName },
       rule: row.rule,
       custom: row.customRule,
+      firm: row.firm,
     });
 
   return (

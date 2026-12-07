@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calendarDateSchema, idSchema } from '../common/primitives';
+import { calendarDateSchema, idSchema, photoUrlSchema } from '../common/primitives';
 import { COMMAND_CENTER_PERIODS } from './dashboard.schema';
 import {
   epcStageSchema,
@@ -54,7 +54,7 @@ export const taskBoardRowSchema = z.object({
   daysLate: z.number().int(),
   waitingParty: waitingPartySchema,
   priority: taskPrioritySchema,
-  assignee: z.object({ id: idSchema, name: z.string() }).nullable(),
+  assignee: z.object({ id: idSchema, name: z.string(), photoUrl: photoUrlSchema }).nullable(),
   contractorName: z.string().nullable(),
   managerName: z.string().nullable(),
 });

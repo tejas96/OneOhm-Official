@@ -13,6 +13,7 @@ import { formatInr } from '@oneohm/shared';
 import { ArrowDownRight, ArrowUpRight, CalendarCheck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { useCan, useCurrentUser } from '@/providers/current-user';
 import { DecideMonthDialog } from './decide-month-dialog';
@@ -46,13 +47,16 @@ export function MonthlyReview() {
       header: t('columns.person'),
       primary: true,
       cell: (row) => (
-        <button
-          type="button"
-          onClick={() => setPerson(row.user)}
-          className="text-left type-body font-medium text-ink hover:text-accent hover:underline"
-        >
-          {row.user.fullName}
-        </button>
+        <span className="flex min-w-0 items-center gap-3">
+          <PersonAvatar person={row.user} />
+          <button
+            type="button"
+            onClick={() => setPerson(row.user)}
+            className="truncate text-left type-body font-medium text-ink hover:text-accent hover:underline"
+          >
+            {row.user.fullName}
+          </button>
+        </span>
       ),
     },
     {

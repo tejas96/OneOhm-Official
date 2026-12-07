@@ -2,6 +2,7 @@ import type { ServiceVisit } from '@oneohm/api-contracts';
 import { SERVICE_NOTE_MAX } from '@oneohm/domain';
 import { Card, Field, Input, StatusPill, Text } from '@oneohm/mobile-ui';
 import { StyleSheet, View } from 'react-native';
+import { InitialsBadge } from '@/components/initials';
 import { SERVICE } from '@/copy/service';
 import { shortMoment } from '@/lib/dates';
 
@@ -62,6 +63,7 @@ export function ReportHistory({ visit }: { readonly visit: ServiceVisit }) {
               tone={report.outcome === 'done' ? 'done' : 'waiting'}
               label={report.outcome === 'done' ? SERVICE.finishedTitle : SERVICE.handedBack}
             />
+            <InitialsBadge name={report.user.fullName} photoUrl={report.user.photoUrl} size={22} />
             <Text variant="label" tone="tertiary" style={styles.shrink}>
               {SERVICE.reportBy(report.user.fullName, shortMoment(report.createdAt))}
             </Text>

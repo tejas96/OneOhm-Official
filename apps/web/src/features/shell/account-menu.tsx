@@ -1,9 +1,10 @@
 'use client';
 
-import { Avatar, cn, Popover } from '@oneohm/design-system/web';
+import { cn, Popover } from '@oneohm/design-system/web';
 import { ChevronsUpDown, LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { api } from '@/lib/api/api-client';
 import { formatPhone } from '@/lib/format/contact';
 import { useCurrentUser } from '@/providers/current-user';
@@ -38,7 +39,7 @@ export function AccountMenu({ compact = false }: { readonly compact?: boolean })
             compact && 'justify-center',
           )}
         >
-          <Avatar name={user.fullName} swatch={1} size="sm" />
+          <PersonAvatar person={user} />
           {!compact && (
             <>
               <span className="flex min-w-0 flex-1 flex-col">

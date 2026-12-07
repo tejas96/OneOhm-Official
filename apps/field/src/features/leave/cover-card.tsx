@@ -13,6 +13,7 @@ import {
 } from '@oneohm/mobile-ui';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { InitialsBadge } from '@/components/initials';
 import { COMMON } from '@/copy/common';
 import { COVER } from '@/copy/workforce';
 import { dateRange } from './date-range';
@@ -37,7 +38,12 @@ function CoverItem({ request }: { readonly request: LeaveRequestRecord }) {
   const open = request.status === 'pending' && request.coverAnswer === 'asked';
   return (
     <Card style={styles.card}>
-      <Text variant="titleMd">{COVER.for(request.user.fullName)}</Text>
+      <View style={styles.who}>
+        <InitialsBadge name={request.user.fullName} photoUrl={request.user.photoUrl} size={36} />
+        <Text variant="titleMd" style={styles.grow}>
+          {COVER.for(request.user.fullName)}
+        </Text>
+      </View>
       <Text variant="body" tone="secondary">
         {dateRange(request)}
       </Text>
@@ -143,4 +149,6 @@ const styles = StyleSheet.create({
   list: { gap: 8 },
   card: { gap: 8 },
   buttons: { flexDirection: 'row', gap: 8 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  grow: { flex: 1 },
 });
