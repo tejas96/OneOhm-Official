@@ -46,6 +46,7 @@ export * from './payable-payment.schema';
 export * from './payment-link.schema';
 export * from './payment-plan.schema';
 export * from './payout-ip-match.schema';
+export * from './person-profile.schema';
 export * from './procurement.schema';
 export * from './project.schema';
 export * from './project-change.schema';

@@ -7,11 +7,17 @@ import {
   SITE_VISIT_KINDS,
 } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
+import {
+  calendarDateSchema,
+  idSchema,
+  instantSchema,
+  paiseSchema,
+  photoUrlSchema,
+} from '../common/primitives';
 import { customerSaidSchema, visitProofReasonSchema, visitProofSchema } from './visit-proof.schema';
 import { decisionStatusSchema } from './workforce.schema';
 
-const userRef = z.object({ id: idSchema, fullName: z.string() });
+const userRef = z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema });
 
 export const siteVisitKindSchema = z.enum(SITE_VISIT_KINDS);
 
