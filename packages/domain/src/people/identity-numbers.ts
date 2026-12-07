@@ -44,7 +44,7 @@ export type IdentityProblem = 'aadhaar_invalid' | 'pan_invalid' | 'gstin_invalid
 export const IDENTITY_PROBLEM_TEXT: Readonly<Record<IdentityProblem, string>> = {
   aadhaar_invalid: 'Enter the 12-digit Aadhaar number exactly as on the card.',
   pan_invalid: 'Enter a valid PAN, like ABCDE1234F.',
-  gstin_invalid: 'Enter a valid 15-character GSTIN, like 27ABCDE1234F1Z5.',
+  gstin_invalid: 'Enter a valid 15-character GSTIN, like 27ABCDE1234F1Z0.',
   gstin_pan: 'The PAN inside this GSTIN does not match the PAN.',
 };
 

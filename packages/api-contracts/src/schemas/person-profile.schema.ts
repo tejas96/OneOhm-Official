@@ -31,7 +31,7 @@ const code = (pattern: RegExp, message: string) =>
 
 export const gstinInputSchema = code(/^.{15}$/, 'A GSTIN has 15 characters.').refine(
   (value) => value === null || isValidGstin(value),
-  'Enter a valid 15-character GSTIN, like 27ABCDE1234F1Z5.',
+  'Enter a valid 15-character GSTIN, like 27ABCDE1234F1Z0.',
 );
 
 /** A reseller's firm (only for people with a reseller role). */
