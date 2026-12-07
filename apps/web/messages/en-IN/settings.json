@@ -187,7 +187,8 @@
       },
       "people": {
         "view": "See the team",
-        "manage": "Add and edit people"
+        "manage": "Add and edit people",
+        "identity": "See and edit Aadhaar, PAN and bank details"
       },
       "leave": {
         "request": "Request leave",
