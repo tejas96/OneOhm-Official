@@ -13,6 +13,17 @@ import { PersonInvites } from './person-invite';
 import { personFor } from './person-privacy';
 import { RolesService } from './roles.service';
 
+/** The people routes; profile, identity and photo routes are in PersonProfileController. */
+const {
+  getPersonIdentity: _identity,
+  revealPersonIdentity: _reveal,
+  updatePersonIdentity: _updateIdentity,
+  uploadPersonPhoto: _upload,
+  removePersonPhoto: _remove,
+  listCelebrations: _celebrations,
+  ...routes
+} = apiContract.people;
+
 @Controller()
 export class PeopleController {
   constructor(
@@ -23,15 +34,13 @@ export class PeopleController {
     private readonly departures: DepartureService,
   ) {}
 
-  @TsRestHandler(apiContract.people)
+  @TsRestHandler(routes)
   handler(@CurrentActor() actor: Actor) {
-    return tsRestHandler(apiContract.people, {
-      listPeople: async () => {
+    return tsRestHandler(routes, {
+      listPeople: async ({ query }) => {
         assertCan(actor, 'people.view', 'people.manage', 'tasks.assign', 'projects.manage');
-        return {
-          status: 200,
-          body: (await this.people.list()).map((person) => personFor(actor, person)),
-        };
+        const people = await this.people.list({ nearProjectId: query.nearProjectId });
+        return { status: 200, body: people.map((person) => personFor(actor, person)) };
       },
       createPerson: async ({ body }) => {
         assertCan(actor, 'people.manage');
