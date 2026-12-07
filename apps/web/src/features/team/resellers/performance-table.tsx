@@ -6,6 +6,7 @@ import { formatInr, formatKwp } from '@oneohm/shared';
 import { PencilLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { formatPhone } from '@/lib/format/contact';
+import { FirmLines } from './firm-lines';
 import { percent, ruleSummary } from './rule-summary';
 
 /** One row per reseller: leads, conversion, value sold, commission and their rule. */
@@ -35,6 +36,7 @@ export function PerformanceTable({
               {formatPhone(row.reseller.phone)}
             </span>
           )}
+          <FirmLines firm={row.firm} className="mt-1" />
         </span>
       ),
     },

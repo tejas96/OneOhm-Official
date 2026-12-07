@@ -179,8 +179,7 @@ export const incentiveTotalsSchema = z.object({
 /** One reseller's numbers for the performance table (PRD 3.3). */
 export const resellerPerformanceSchema = z.object({
   reseller: userRefSchema.extend({ phone: z.string().nullable(), active: z.boolean() }),
-  /** The reseller's firm (company, code, contact person, GSTIN); null when none is saved. */
-  firm: resellerFirmSchema.nullable(),
+  firm: resellerFirmSchema.nullable(), // company, code, contact person, GSTIN
   leads: z.number().int(),
   openLeads: z.number().int(),
   won: z.number().int(),
