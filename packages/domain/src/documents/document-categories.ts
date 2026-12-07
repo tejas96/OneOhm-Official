@@ -52,3 +52,9 @@ export const companyAssetCategory = (kind: CompanyAssetKind) => `company_${kind}
 export function isDocumentCategory(value: string): value is DocumentCategory {
   return (DOCUMENT_CATEGORIES as readonly string[]).includes(value);
 }
+
+/**
+ * A person's profile photo (Team → People) is a document too, under `PROFILE_PHOTO_CATEGORY`
+ * (`profile_photo`, in `people/profile-photo`). Like company assets it is never listed with
+ * project files, and anyone signed in may see it.
+ */
