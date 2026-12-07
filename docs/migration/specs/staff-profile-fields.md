@@ -1,0 +1,108 @@
+# Spec: staff and reseller profile fields (legacy-import gap, Step 12)
+
+Decided by the owner on 2026-12-07: add these old-system fields to the new OneOhm before the
+staff import. Old passwords: keep the new app's current way (OTP on mobile; "First time here, or
+forgot your password?" sets a web password). Directors get `admin`. "Dispatch Team" becomes one
+user per person.
+
+## 1. What
+
+**Personal (every staff member, partner and reseller)**
+| Field | Rule |
+|---|---|
+| Date of birth | date, in the past, age 16–80 |
+| Gender | female / male / other / prefer not to say |
+| Address | line, city, state (default Maharashtra), 6-digit pincode |
+| Alternate phone | Indian mobile, not the same as the main mobile |
+| Joining date | date, not in the future; shown with the existing "last working day" |
+| Profile photo | JPEG/PNG/WebP ≤ 5 MB, square crop; replaces initials where set |
+| Experience | whole years 0–60 |
+| Current profession | short text ≤ 80 chars |
+
+**Identity and bank (sensitive)**
+| Field | Rule |
+|---|---|
+| Aadhaar | 12 digits, Verhoeff check; shown masked `XXXX XXXX 1234` |
+| PAN | `AAAAA9999A`; shown masked `XXXXX1234X` |
+| GSTIN | 15 chars, state code + PAN inside it must match PAN when both set |
+| Bank | account holder name, account number (9–18 digits, typed twice), IFSC (`AAAA0XXXXXX`), bank name (from IFSC) |
+
+**Reseller only (shown only when the person has the Reseller / Promoter role)**
+| Field | Rule |
+|---|---|
+| Company name | ≤ 120 chars |
+| Company code | ≤ 30 chars, unique among resellers |
+| Contact person | name ≤ 80 chars |
+| GSTIN | as above (the reseller's firm) |
+
+Reseller bank/UPI/PAN for commission payouts already exist (Finance → Payouts → payout details);
+we reuse them, not duplicate them. The staff bank fields above are for salary only.
+
+## 2. Where it is entered (web, Team → People)
+
+- **Add person / Edit person sheet**: new collapsible sections under Details:
+  "Personal" (all staff), "Identity and bank" (only people with HR, Accounts, Admin or Super Admin
+  see and edit it), "Reseller firm" (only when Reseller / Promoter is ticked; appears and
+  disappears as the role is ticked).
+- **Profile photo**: avatar button at the top of the sheet; upload/replace/remove.
+- **Field app (mobile)**: "My profile" shows own personal fields read-only, photo editable.
+  No identity/bank on mobile.
+
+## 3. Where it is used
+
+| Use | Fields |
+|---|---|
+| Team list and person chips | photo (initials when none) |
+| Person sheet header | photo, designation, joining date ("with us since") |
+| Payroll / pay history export (Accounts) | bank, PAN |
+| Reseller commission statement PDF and Resellers tab | company name, contact person, GSTIN |
+| HR: birthdays on Today screen (optional, off by default) | date of birth |
+| Search | not searchable by Aadhaar/PAN/bank (privacy) |
+
+## 4. Privacy and security
+
+- Aadhaar, PAN, account number encrypted at rest (AES-256-GCM, reuse `packages/marketing/src/secrets.ts`
+  pattern with a new key `PEOPLE_ENCRYPTION_KEY`; production refuses to start without it).
+- Stored with a last-4 column for masked display; full value only on an explicit "Show" by
+  HR/Accounts/Super Admin, and each reveal writes an `audit_log` row.
+- Never in exports except the Accounts payroll export; never in WhatsApp/SMS.
+- Photo stored in the private bucket like other documents; served through signed links.
+
+## 5. Data model
+
+- New table `person_profiles` (1:1 with `users`): personal fields + reseller firm fields.
+- New table `person_identity` (1:1 with `users`): encrypted Aadhaar/PAN/account number, their
+  last-4 columns, IFSC, bank name, holder name, GSTIN, `updated_by_user_id`, `updated_at`.
+- `users.avatar_document_id` → `documents` (category `profile_photo`, new).
+- Migration `0112_person_profiles` (additive only; no change to existing columns).
+
+## 6. Legacy import (what fills it)
+
+| Old | New | Old count |
+|---|---|---|
+| date_of_birth, gender, address/city/state/pincode, alternate_phone, joining_date, years_of_experience, current_profession | person_profiles | 3 / 5 / 3 / 2 / 1 / 0 / 0 |
+| avatar_url | photo (file copied from Tigris) | 1 |
+| aadhaar_number, pan, bank_name, account_number, ifsc_code, account_holder_name, gstin | person_identity (encrypted) | 0 each |
+| company_name, company_code, contact_person_name (+ gstin) | person_profiles reseller firm | 1 (Akshay Patil) |
+
+## 7. Edge cases
+
+- Reseller role removed later: firm fields hidden, kept (shown again if the role returns).
+- Person has both staff and reseller roles: both sections show.
+- Duplicate alternate phone = another user's main mobile: warning, allowed.
+- Invalid old values (bad Aadhaar checksum, short pincode): imported into a "needs review" list
+  in the check report, field left empty, not silently dropped.
+- Person removed (left): profile kept read-only; identity visible only to Super Admin.
+- Photo upload fails: initials stay; retry.
+- Encryption key rotated: re-encrypt script; missing key in production → API refuses to start.
+
+## 8. Impact and tests
+
+- API: people module (create/update/read), new identity endpoints with role checks, audit on reveal.
+- Web: person sheet sections, avatar component used across Team, chips, assignee pickers.
+- Field app: My profile screen.
+- Reseller commission PDF template.
+- Tests: role-gated read/write of identity fields; masking; Verhoeff/PAN/GSTIN/IFSC validation;
+  conditional reseller section; avatar fallback; acceptance scenario "HR adds bank + Aadhaar, Sales
+  cannot see it"; import script fills profiles and reports invalid values.
+- Effort estimate: about 2–3 developer-days.
