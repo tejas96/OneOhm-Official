@@ -1,14 +1,14 @@
 'use client';
 
 import type { ProjectDetail } from '@oneohm/api-contracts';
-import { Avatar, Button, Card, CardHeader, easing, seconds } from '@oneohm/design-system/web';
+import { Button, Card, CardHeader, easing, seconds } from '@oneohm/design-system/web';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { TeamSetupSummary } from '@/features/projects/team/team-setup-summary';
 import { TeamSheet } from '@/features/projects/team/team-sheet';
 import { useCan } from '@/providers/current-user';
-import { swatchFor } from '../../tasks/task-card';
 import { type PanelPerson, panelPeople } from './panel-people';
 
 /** Who is on the project and how much open work each of them holds here. */
@@ -87,7 +87,7 @@ function PersonRow({
   const t = useTranslations('projects.overview.team');
   return (
     <li className="flex items-center gap-3">
-      <Avatar name={member.name} swatch={swatchFor(member.name)} size="sm" />
+      <PersonAvatar person={{ id: member.id, fullName: member.name, photoUrl: member.photoUrl }} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex items-baseline justify-between gap-2 type-body-sm">
           <span className="truncate text-ink">

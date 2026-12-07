@@ -1,13 +1,12 @@
 'use client';
 
 import type { DocumentRecord } from '@oneohm/api-contracts';
-import { Avatar } from '@oneohm/design-system/web';
 import { History } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { PhotoGeotagDetail } from '@/features/site-activity/photo-geotag-detail';
-import { swatchFor } from '@/lib/format/contact';
 import { FOLDER_ICONS, folderOf } from './document-kinds';
 import { useFolderLabel, useRelativeTime } from './use-labels';
 
@@ -26,12 +25,7 @@ function AddedBy({ document }: { readonly document: DocumentRecord }) {
   if (!document.uploadedBy) return <span className="text-ink-muted">{t('notRecorded')}</span>;
   return (
     <>
-      <Avatar
-        name={document.uploadedBy.fullName}
-        swatch={swatchFor(document.uploadedBy.id)}
-        size="sm"
-        className="size-6 text-[0.625rem]"
-      />
+      <PersonAvatar person={document.uploadedBy} className="size-6 text-[0.625rem]" />
       <span className="truncate">{document.uploadedBy.fullName}</span>
     </>
   );

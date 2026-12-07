@@ -1,22 +1,15 @@
 'use client';
 
 import type { Person } from '@oneohm/api-contracts';
-import { Avatar, Badge, StatusPill } from '@oneohm/design-system/web';
+import { Badge, StatusPill } from '@oneohm/design-system/web';
+import { Phone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
+import { formatPhone } from '@/lib/format/contact';
 import { awaitsSignIn } from './invite-actions';
 import { InviteBadge, InviteMenu } from './invite-status';
 import { LeftTag } from './left-tag';
 import { useSkills } from './skills/use-skills';
-
-/** +919876543210 → +91 98765 43210 */
-export function formatPhone(phone: string): string {
-  const match = /^\+91(\d{5})(\d{5})$/.exec(phone);
-  return match ? `+91 ${match[1]} ${match[2]}` : phone;
-}
-
-/** The same person keeps the same avatar colour on every tab. */
-export const swatchOf = (id: string) =>
-  [...id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 6;
 
 export function PersonIdentity({
   person,
@@ -29,7 +22,7 @@ export function PersonIdentity({
   const subtitle = [person.designation, person.employeeCode].filter(Boolean).join(' · ');
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <Avatar name={person.fullName} swatch={swatchOf(person.id)} size="md" />
+      <PersonAvatar person={person} size="md" />
       <span className="flex min-w-0 flex-col">
         {onOpen ? (
           <button
@@ -75,6 +68,8 @@ export function PersonRoles({ person }: { readonly person: Person }) {
 }
 
 export function PersonContact({ person }: { readonly person: Person }) {
+  const t = useTranslations('team');
+  const emergency = person.profile?.alternatePhone;
   return (
     <span className="flex min-w-0 flex-col">
       {person.email && <span className="truncate type-body-sm text-ink">{person.email}</span>}
@@ -82,6 +77,16 @@ export function PersonContact({ person }: { readonly person: Person }) {
         <span className="font-mono text-[0.8125rem] text-ink-muted">
           {formatPhone(person.phone)}
         </span>
+      )}
+      {emergency && (
+        <a
+          href={`tel:${emergency}`}
+          aria-label={t('callEmergency', { name: person.fullName })}
+          className="relative z-10 inline-flex items-center gap-1 type-body-sm text-accent hover:underline"
+        >
+          <Phone aria-hidden className="size-3.5" />
+          {t('emergencyPhone', { phone: formatPhone(emergency) })}
+        </a>
       )}
     </span>
   );

@@ -26,6 +26,8 @@
       "leftNoDate": "Left"
     },
     "noRole": "No role",
+    "emergencyPhone": "Emergency: {phone}",
+    "callEmergency": "Call {name}’s emergency contact",
     "openTasks": "{count, plural, =0 {None} one {# task} other {# tasks}}",
     "edit": "Edit {name}",
     "form": {

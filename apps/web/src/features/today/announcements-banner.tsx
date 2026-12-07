@@ -5,6 +5,7 @@ import { IconButton, useToast } from '@oneohm/design-system/web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Megaphone, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
 import { useWorkforceFormat } from '../team/workforce-format';
@@ -52,7 +53,10 @@ export function AnnouncementsBanner() {
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 className="type-body font-medium text-ink">{item.title}</h2>
             <p className="type-body-sm whitespace-pre-line text-ink-muted">{item.body}</p>
-            <p className="type-label text-ink-faint">
+            <p className="flex items-center gap-1.5 type-label text-ink-faint">
+              {item.createdBy && (
+                <PersonAvatar person={item.createdBy} className="size-5 text-[0.5625rem]" />
+              )}
               {[
                 item.createdBy
                   ? t('posted', { name: item.createdBy.fullName, when: format.ago(item.createdAt) })

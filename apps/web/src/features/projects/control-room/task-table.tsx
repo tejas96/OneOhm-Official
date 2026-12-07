@@ -1,20 +1,14 @@
 'use client';
 
 import type { ProjectTask } from '@oneohm/api-contracts';
-import {
-  Avatar,
-  cn,
-  ResponsiveTable,
-  StatusPill,
-  type TableColumn,
-} from '@oneohm/design-system/web';
+import { cn, ResponsiveTable, StatusPill, type TableColumn } from '@oneohm/design-system/web';
 import { Lock, RotateCcw } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { TaskTitleButton } from '../task-panel/task-title-button';
 import { PriorityIcon } from '../tasks/priority-icon';
 import { StaleBadge } from '../tasks/stale-badge';
 import { TaskActions } from '../tasks/task-actions';
-import { swatchFor } from '../tasks/task-card';
 import { isBlocked, isReturned, taskStatusKey, taskTone } from '../tasks/task-status';
 
 function TaskCell({ task }: { readonly task: ProjectTask }) {
@@ -86,12 +80,7 @@ export function TaskTable({ tasks }: { readonly tasks: readonly ProjectTask[] })
       cell: (task) =>
         task.assignee ? (
           <span className="inline-flex items-center gap-2 text-ink-muted">
-            <Avatar
-              name={task.assignee.fullName}
-              swatch={swatchFor(task.assignee.fullName)}
-              size="sm"
-              className="size-5 text-[0.5625rem]"
-            />
+            <PersonAvatar person={task.assignee} className="size-5 text-[0.5625rem]" />
             {task.assignee.fullName}
           </span>
         ) : (

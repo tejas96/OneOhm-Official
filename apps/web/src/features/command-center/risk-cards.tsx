@@ -5,6 +5,7 @@ import { type PillTone, StatusPill } from '@oneohm/design-system/web';
 import { ArrowRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { hrefWithTask } from '@/features/projects/task-panel/task-panel-url';
 import { InfoButton } from './info-button';
 
@@ -129,7 +130,15 @@ function RiskCard({ risk }: { readonly risk: RiskItem }) {
           <UserRound aria-hidden className="size-4" />
           {t('owner')}
         </dt>
-        <dd className="truncate text-ink">{risk.owner ?? t('nobody')}</dd>
+        <dd className="flex min-w-0 items-center gap-1.5 text-ink">
+          {risk.owner && risk.ownerId && (
+            <PersonAvatar
+              person={{ id: risk.ownerId, fullName: risk.owner, photoUrl: risk.ownerPhotoUrl }}
+              className="size-5 text-[0.5625rem]"
+            />
+          )}
+          <span className="truncate">{risk.owner ?? t('nobody')}</span>
+        </dd>
         {risk.managerName && (
           <>
             <dt className="pl-[1.375rem] text-ink-faint">{t('manager')}</dt>

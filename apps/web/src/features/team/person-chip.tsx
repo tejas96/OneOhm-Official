@@ -1,7 +1,7 @@
-import { Avatar, cn } from '@oneohm/design-system/web';
+import { cn } from '@oneohm/design-system/web';
 import type { ReactNode } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { LeftTag } from './left-tag';
-import { swatchOf } from './person-row';
 
 /** A small avatar and name, with an optional line under it; a `Left` tag for past members. */
 export function PersonChip({
@@ -12,6 +12,7 @@ export function PersonChip({
   readonly person: {
     readonly id: string;
     readonly fullName: string;
+    readonly photoUrl?: string | null | undefined;
     /** Set when they left the team (spec Flow 5: old records keep a small Left tag). */
     readonly leftOn?: string | null;
   };
@@ -20,7 +21,7 @@ export function PersonChip({
 }) {
   return (
     <span className={cn('flex min-w-0 items-center gap-3', className)}>
-      <Avatar name={person.fullName} swatch={swatchOf(person.id)} size="sm" />
+      <PersonAvatar person={person} />
       <span className="flex min-w-0 flex-col">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate type-body font-medium text-ink">{person.fullName}</span>

@@ -1,10 +1,10 @@
 'use client';
 
 import type { TravelClaim } from '@oneohm/api-contracts';
-import { Avatar, Button, ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
+import { Button, ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { useTranslations } from 'next-intl';
-import { swatchFor } from '@/lib/format/contact';
+import { PersonAvatar } from '@/components/person-avatar';
 import { useSiteFormat } from '../site-format';
 import { AutoBadge } from './claim-km';
 import { ClaimStatus } from './claim-status';
@@ -30,7 +30,7 @@ export function ClaimsTable({
       primary: true,
       cell: (claim) => (
         <span className="flex min-w-0 items-center gap-2.5">
-          <Avatar name={claim.user.fullName} swatch={swatchFor(claim.user.id)} size="sm" />
+          <PersonAvatar person={claim.user} />
           <span className="truncate type-body font-medium text-ink">{claim.user.fullName}</span>
         </span>
       ),
