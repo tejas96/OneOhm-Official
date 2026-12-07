@@ -2,6 +2,7 @@ import type { TaskActivity } from '@oneohm/api-contracts';
 import { type DatabaseExecutor, projectActivities, projectTasks, users } from '@oneohm/database';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Actor } from '../../common/auth/actor';
+import { userRefOf } from '../../common/photo-url';
 
 /** How much history a task screen shows. */
 export const TIMELINE_ENTRIES = 10;
@@ -37,6 +38,7 @@ export async function taskTimeline(
     taskId: projectActivities.taskId,
     userId: projectActivities.userId,
     userName: users.fullName,
+    userAvatar: users.avatarDocumentId,
     createdAt: projectActivities.createdAt,
   };
   const read = (where: ReturnType<typeof and>) =>
@@ -67,7 +69,7 @@ export async function taskTimeline(
     kind: row.kind,
     message: row.message,
     taskId: row.taskId,
-    user: row.userId && row.userName ? { id: row.userId, fullName: row.userName } : null,
+    user: row.userId && row.userName ? userRefOf(row.userId, row.userName, row.userAvatar) : null,
     createdAt: row.createdAt.toISOString(),
   }));
 }

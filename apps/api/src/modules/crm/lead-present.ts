@@ -3,6 +3,7 @@ import { customers, type DatabaseExecutor, leads, users } from '@oneohm/database
 import { effectiveStep, isLeadLostReason, isRevisitDue, type LeadStage } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { inArray } from 'drizzle-orm';
+import { userRefOf } from '../../common/photo-url';
 import { loadLeadSteps } from './lead-steps-read';
 
 const CLOSED: LeadStage[] = ['won', 'lost'];
@@ -20,10 +21,12 @@ export async function presentLeads(
     ...new Set(rows.map((row) => row.ownerUserId).filter((id): id is string => id !== null)),
   ];
   const owners = ownerIds.length
-    ? await db
-        .select({ id: users.id, fullName: users.fullName })
-        .from(users)
-        .where(inArray(users.id, ownerIds))
+    ? (
+        await db
+          .select({ id: users.id, fullName: users.fullName, avatar: users.avatarDocumentId })
+          .from(users)
+          .where(inArray(users.id, ownerIds))
+      ).map((owner) => userRefOf(owner.id, owner.fullName, owner.avatar))
     : [];
   const referrerIds = [
     ...new Set(rows.map((row) => row.referredByCustomerId).filter((id) => id !== null)),

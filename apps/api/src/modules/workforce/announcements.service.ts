@@ -13,6 +13,7 @@ import { and, desc, eq, inArray, isNull, notInArray, type SQL } from 'drizzle-or
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
+import { userRefOf } from '../../common/photo-url';
 import { DATABASE, type Database } from '../../config/core.module';
 
 type Row = typeof announcements.$inferSelect;
@@ -141,20 +142,20 @@ export class AnnouncementsService {
   private async read(where?: SQL): Promise<Announcement[]> {
     const today = todayIn();
     const rows = await this.db
-      .select({ row: announcements, author: users.fullName })
+      .select({ row: announcements, author: users.fullName, avatar: users.avatarDocumentId })
       .from(announcements)
       .leftJoin(users, eq(users.id, announcements.createdByUserId))
       .where(where)
       .orderBy(desc(announcements.createdAt))
       .limit(100);
-    return rows.map(({ row, author }) => ({
+    return rows.map(({ row, author, avatar }) => ({
       id: row.id,
       title: row.title,
       body: row.body,
       audienceRoleKeys: row.audienceRoleKeys,
       endsOn: row.endsOn,
       createdBy:
-        row.createdByUserId && author ? { id: row.createdByUserId, fullName: author } : null,
+        row.createdByUserId && author ? userRefOf(row.createdByUserId, author, avatar) : null,
       createdAt: row.createdAt.toISOString(),
       active: isActive(row, today),
     }));

@@ -22,6 +22,7 @@ import { todayIn } from '@oneohm/shared';
 import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { currentCalendar } from '../../common/calendar';
+import { userRefOf } from '../../common/photo-url';
 import { visitRecords } from './site-visit-read';
 import { kmOf, liveMeasure } from './travel-km-read';
 
@@ -138,6 +139,7 @@ export async function readClaims(
     .select({
       claim: travelClaims,
       fullName: users.fullName,
+      avatar: users.avatarDocumentId,
       deciderName: decider.fullName,
       payableStatus: payables.status,
       paidOn: payables.paidOn,
@@ -163,52 +165,54 @@ export async function readClaims(
       rows.filter(({ claim }) => claim.status === 'pending').map(({ claim }) => claim.userId),
     ),
   ]);
-  return rows.map(({ claim, fullName, deciderName, payableStatus, paidOn, projectCode, day }) => ({
-    // The route facts come from the saved day, but the km paid are the claim's own, so the
-    // km and the amount always agree. A claim made before its day was saved reads as straight.
-    ...(day
-      ? { ...kmOf(day), paidM: claim.distanceM }
-      : {
-          routeM: 0,
-          straightM: claim.distanceM,
-          paidM: claim.distanceM,
-          method: 'straight' as const,
-          capApplied: false,
-          commuteDeductM: 0,
-          gapCount: 0,
-          gapMinutes: 0,
-          mockedCount: 0,
-        }),
-    withdrawn: claim.withdrawnByResumeAt !== null,
-    autoMade: claim.autoMade,
-    autoApproved: claim.autoApproved,
-    reviewReasons: claim.reviewReasons ?? [],
-    id: claim.id,
-    user: { id: claim.userId, fullName },
-    workDate: claim.workDate,
-    distanceM: claim.distanceM,
-    ratePaisePerKm: claim.ratePaisePerKm,
-    amountPaise: claim.amountPaise,
-    visits: claim.visits,
-    legs: claim.legs.map((leg) => ({ ...leg })),
-    project: claim.projectId && projectCode ? { id: claim.projectId, code: projectCode } : null,
-    note: claim.note,
-    status: claim.status,
-    paid: payableStatus === 'paid',
-    paidOn: payableStatus === 'paid' ? (paidOn ?? null) : null,
-    payableId: claim.payableId,
-    decidedBy:
-      claim.decidedByUserId && deciderName
-        ? { id: claim.decidedByUserId, fullName: deciderName }
-        : null,
-    decidedAt: claim.decidedAt?.toISOString() ?? null,
-    decisionNote: claim.decisionNote,
-    voidedAt: claim.voidedAt?.toISOString() ?? null,
-    voidReason: claim.voidReason,
-    canDecide: claim.status === 'pending' && mayDecide.has(claim.userId),
-    // Only finance or HR undo an approved claim; a manager decides a waiting one (S9, S10).
-    canVoid:
-      claim.status === 'approved' && payableStatus !== 'paid' && mayVoid(viewer, claim.userId),
-    createdAt: claim.createdAt.toISOString(),
-  }));
+  return rows.map(
+    ({ claim, fullName, avatar, deciderName, payableStatus, paidOn, projectCode, day }) => ({
+      // The route facts come from the saved day, but the km paid are the claim's own, so the
+      // km and the amount always agree. A claim made before its day was saved reads as straight.
+      ...(day
+        ? { ...kmOf(day), paidM: claim.distanceM }
+        : {
+            routeM: 0,
+            straightM: claim.distanceM,
+            paidM: claim.distanceM,
+            method: 'straight' as const,
+            capApplied: false,
+            commuteDeductM: 0,
+            gapCount: 0,
+            gapMinutes: 0,
+            mockedCount: 0,
+          }),
+      withdrawn: claim.withdrawnByResumeAt !== null,
+      autoMade: claim.autoMade,
+      autoApproved: claim.autoApproved,
+      reviewReasons: claim.reviewReasons ?? [],
+      id: claim.id,
+      user: userRefOf(claim.userId, fullName, avatar),
+      workDate: claim.workDate,
+      distanceM: claim.distanceM,
+      ratePaisePerKm: claim.ratePaisePerKm,
+      amountPaise: claim.amountPaise,
+      visits: claim.visits,
+      legs: claim.legs.map((leg) => ({ ...leg })),
+      project: claim.projectId && projectCode ? { id: claim.projectId, code: projectCode } : null,
+      note: claim.note,
+      status: claim.status,
+      paid: payableStatus === 'paid',
+      paidOn: payableStatus === 'paid' ? (paidOn ?? null) : null,
+      payableId: claim.payableId,
+      decidedBy:
+        claim.decidedByUserId && deciderName
+          ? { id: claim.decidedByUserId, fullName: deciderName }
+          : null,
+      decidedAt: claim.decidedAt?.toISOString() ?? null,
+      decisionNote: claim.decisionNote,
+      voidedAt: claim.voidedAt?.toISOString() ?? null,
+      voidReason: claim.voidReason,
+      canDecide: claim.status === 'pending' && mayDecide.has(claim.userId),
+      // Only finance or HR undo an approved claim; a manager decides a waiting one (S9, S10).
+      canVoid:
+        claim.status === 'approved' && payableStatus !== 'paid' && mayVoid(viewer, claim.userId),
+      createdAt: claim.createdAt.toISOString(),
+    }),
+  );
 }

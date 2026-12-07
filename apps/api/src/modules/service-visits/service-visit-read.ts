@@ -10,6 +10,7 @@ import {
 } from '@oneohm/database';
 import type { GeoPoint } from '@oneohm/domain';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, type SQL } from 'drizzle-orm';
+import { userRefOf } from '../../common/photo-url';
 import { toAttachment } from '../documents/document-read';
 import { visitRecords } from '../site-activity/site-visit-read';
 
@@ -118,14 +119,18 @@ export async function openVisitOf(db: DatabaseExecutor, userId: string) {
 
 async function reportsOf(db: DatabaseExecutor, requestId: string) {
   const rows = await db
-    .select({ report: serviceVisitReports, fullName: users.fullName })
+    .select({
+      report: serviceVisitReports,
+      fullName: users.fullName,
+      avatar: users.avatarDocumentId,
+    })
     .from(serviceVisitReports)
     .innerJoin(users, eq(users.id, serviceVisitReports.userId))
     .where(eq(serviceVisitReports.serviceRequestId, requestId))
     .orderBy(desc(serviceVisitReports.createdAt));
-  return rows.map(({ report, fullName }) => ({
+  return rows.map(({ report, fullName, avatar }) => ({
     id: report.id,
-    user: { id: report.userId, fullName },
+    user: userRefOf(report.userId, fullName, avatar),
     outcome: report.outcome,
     found: report.found,
     workDone: report.workDone,
@@ -137,7 +142,7 @@ async function reportsOf(db: DatabaseExecutor, requestId: string) {
 /** Files the team added on the request's visits (the customer's own photos are apart). */
 async function filesOf(db: DatabaseExecutor, requestId: string) {
   const rows = await db
-    .select({ document: documents, fullName: users.fullName })
+    .select({ document: documents, fullName: users.fullName, avatar: users.avatarDocumentId })
     .from(documents)
     .innerJoin(users, eq(users.id, documents.uploadedByUserId))
     .where(
@@ -149,10 +154,12 @@ async function filesOf(db: DatabaseExecutor, requestId: string) {
       ),
     )
     .orderBy(asc(documents.createdAt));
-  return rows.map(({ document, fullName }) => ({
+  return rows.map(({ document, fullName, avatar }) => ({
     ...toAttachment(document),
     category: document.category,
-    uploadedBy: document.uploadedByUserId ? { id: document.uploadedByUserId, fullName } : null,
+    uploadedBy: document.uploadedByUserId
+      ? userRefOf(document.uploadedByUserId, fullName, avatar)
+      : null,
   }));
 }
 

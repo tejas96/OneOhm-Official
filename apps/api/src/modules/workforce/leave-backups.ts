@@ -8,6 +8,7 @@ import {
 } from '@oneohm/database';
 import { suggestBackups } from '@oneohm/domain';
 import { and, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
+import { photoUrlOf } from '../../common/photo-url';
 
 /**
  * Who could cover a leave (Flow E step 3): active staff not away in the window, those
@@ -20,7 +21,12 @@ export async function backupsFor(
   taskRoleKeys: string[],
 ) {
   const staff = await db
-    .select({ id: users.id, fullName: users.fullName, roleKey: roles.key })
+    .select({
+      id: users.id,
+      fullName: users.fullName,
+      avatar: users.avatarDocumentId,
+      roleKey: roles.key,
+    })
     .from(users)
     .innerJoin(userRoles, eq(userRoles.userId, users.id))
     .innerJoin(roles, and(eq(roles.id, userRoles.roleId), eq(roles.kind, 'staff')))
@@ -55,6 +61,7 @@ export async function backupsFor(
   return suggestBackups(taskRoleKeys, candidates).map((person) => ({
     id: person.userId,
     fullName: person.fullName,
+    photoUrl: photoUrlOf(staff.find((row) => row.id === person.userId)?.avatar),
     openTasks: person.openTasks,
   }));
 }
