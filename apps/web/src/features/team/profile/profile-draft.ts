@@ -112,6 +112,19 @@ export function profileBodyFrom(draft: ProfileDraft, reseller: boolean): PersonP
   };
 }
 
+/** Only the keys that differ from what was loaded, so an untouched profile is not re-saved. */
+export function changedProfile(
+  body: PersonProfileInput,
+  loaded: PersonProfileInput,
+): PersonProfileInput {
+  const keys = Object.keys(body) as (keyof PersonProfileInput)[];
+  return Object.fromEntries(
+    keys
+      .filter((key) => JSON.stringify(body[key]) !== JSON.stringify(loaded[key]))
+      .map((key) => [key, body[key]]),
+  );
+}
+
 /** A problem code for each field, keyed as the API keys its field errors (`profile.pincode`). */
 export function profileDraftProblems(
   draft: ProfileDraft,

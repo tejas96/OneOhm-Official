@@ -23,6 +23,7 @@ import { MonthlyPayField } from './monthly-pay-field';
 import { bodyFrom, draftFrom, EMPTY_PERSON, PersonFields } from './person-fields';
 import { PersonPhoto } from './profile/person-photo';
 import {
+  changedProfile,
   EMPTY_PROFILE,
   problemMessages,
   profileBodyFrom,
@@ -61,6 +62,7 @@ export function EditPersonSheet({
   const form = useApiForm();
   const [draft, setDraft] = useState(EMPTY_PERSON);
   const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [loadedProfile, setLoadedProfile] = useState(EMPTY_PROFILE);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [onLeave, setOnLeave] = useState(false);
   const [skills, setSkills] = useState<string[]>([]);
@@ -80,6 +82,7 @@ export function EditPersonSheet({
     if (!person) return;
     setDraft(draftFrom(person));
     setProfile(profileDraftFrom(person));
+    setLoadedProfile(profileDraftFrom(person));
     setProblems({});
     setOnLeave(person.onLeave);
     setSkills(person.skills);
@@ -102,7 +105,10 @@ export function EditPersonSheet({
     if (Object.keys(found).length > 0) return;
     const body = {
       ...bodyFrom(draft),
-      profile: profileBodyFrom(profile, reseller),
+      profile: changedProfile(
+        profileBodyFrom(profile, reseller),
+        profileBodyFrom(loadedProfile, reseller),
+      ),
       onLeave,
       skills,
       ...workBodyFrom(work),
