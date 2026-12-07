@@ -48,16 +48,47 @@ we reuse them, not duplicate them. The staff bank fields above are for salary on
 - **Field app (mobile)**: "My profile" shows own personal fields read-only, photo editable.
   No identity/bank on mobile.
 
-## 3. Where it is used
+## 3. Where it is used (code audit 2026-12-07; owner rule: every field must be used, not only stored)
 
-| Use | Fields |
-|---|---|
-| Team list and person chips | photo (initials when none) |
-| Person sheet header | photo, designation, joining date ("with us since") |
-| Payroll / pay history export (Accounts) | bank, PAN |
-| Reseller commission statement PDF and Resellers tab | company name, contact person, GSTIN |
-| HR: birthdays on Today screen (optional, off by default) | date of birth |
-| Search | not searchable by Aadhaar/PAN/bank (privacy) |
+### Profile photo — everywhere a person shows (initials stay as the fallback)
+- One change in the shared pieces: `Avatar` (`packages/design-system/src/web/data/avatar.tsx`) gets a
+  `photoUrl`; field `InitialsBadge` (`apps/field/src/components/initials.tsx`) likewise; the shared
+  person reference `userRefSchema` (`packages/api-contracts/src/schemas/crm.schema.ts`) and its 13 local
+  `{id, fullName}` copies gain `photoUrl`.
+- Web, 27 places today: account menu, mobile menu; Team people, attendance, corrections, workload,
+  leave queue/history, points standings/recent/suggestions; project card manager, task card, assign
+  dialog, control-room task table, room facts, team panel, task panel; leads owner; site visits,
+  travel claims; service technician; contractor crew; document "uploaded by".
+- Web, name-only today → add the photo: bonuses, monthly review, reseller performance, commissions
+  table, cover requests, project team sheet/field, command-centre task board and risk cards, service
+  tickets, purchase requests, announcements (tab + Today banner).
+- Field app: profile screen, leave impact/backup cards; add to lead owner/activity, task timeline/notes,
+  cover card, announcements, service report, Today greeting.
+- Customer app: "Your contact" card, per-person star ratings, payments contact, and the visit line
+  ("who is coming") — customers see the face of the person coming to their home.
+- Side fix: one colour rule for initials (today 4 different ones; `users.avatar_swatch` is unused).
+- Optional: WhatsApp "visit booked" / "share crew contact" message with the technician's photo
+  (needs a Meta template with an image header).
+
+### Other fields (proposed uses; behaviour changes need the owner's OK)
+| Field | Proposed use | Changes behaviour? |
+|---|---|---|
+| Date of birth | Birthday card on Today (web + field) for the team; optional auto announcement | No |
+| Joining date | "With us since" on the person sheet; work-anniversary card on Today | No |
+| Joining date | Pro-rate leave days in the joining year (today everyone gets a full year) | Yes |
+| Address / pincode | Personal base for travel pay (today trips start at the company office) | Yes |
+| Address / pincode | "Lives near the site" hint in the assign dialog | No |
+| Alternate phone | Shown with a call button in the person card; used as emergency contact | No |
+| Experience | Shown in the assign dialog; tie-break when two people have the same workload | Small |
+| Current profession | Shown beside designation (e.g. for partners/crews) | No |
+| Gender | HR record only — no screen or message uses it (messages greet by first name) | No |
+| Staff bank | Pay employee bills (bonuses, travel claims) by RazorpayX bank transfer, like vendors | Yes (new) |
+| Staff PAN | HR record (staff payments carry no TDS today) | No |
+| Staff Aadhaar | HR KYC record only — no statutory report uses staff Aadhaar | No |
+| Reseller company, contact, GSTIN | Shown on Resellers performance, commissions table, reseller earnings screen; new commission statement PDF | No |
+| Reseller bank / UPI / PAN | Already exist in payout details — reused, not duplicated | No |
+
+- Search: never by Aadhaar/PAN/bank (privacy).
 
 ## 4. Privacy and security
 
@@ -105,4 +136,4 @@ we reuse them, not duplicate them. The staff bank fields above are for salary on
 - Tests: role-gated read/write of identity fields; masking; Verhoeff/PAN/GSTIN/IFSC validation;
   conditional reseller section; avatar fallback; acceptance scenario "HR adds bank + Aadhaar, Sales
   cannot see it"; import script fills profiles and reports invalid values.
-- Effort estimate: about 2–3 developer-days.
+- Effort estimate: fields + storage + forms 2–3 developer-days; photo everywhere (~45 places, 3 apps) +2 days; each "behaviour change" use 0.5–1 day.
