@@ -1,10 +1,11 @@
 'use client';
 
 import type { Celebration } from '@oneohm/api-contracts';
-import { Avatar, Card } from '@oneohm/design-system/web';
+import { Card } from '@oneohm/design-system/web';
 import { useQuery } from '@tanstack/react-query';
 import { Cake, PartyPopper } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useCurrentUser } from '@/providers/current-user';
 
@@ -49,7 +50,7 @@ export function CelebrationsCard() {
         <ul className="flex flex-col gap-3">
           {today.map((item) => (
             <li key={`${item.kind}-${item.user.id}`} className="flex items-center gap-3">
-              <Avatar name={item.user.fullName} swatch={2} size="lg" />
+              <PersonAvatar person={item.user} size="lg" />
               <p className="type-body font-medium text-ink">{todayLine(item)}</p>
             </li>
           ))}
@@ -64,7 +65,7 @@ export function CelebrationsCard() {
                 key={`${item.kind}-${item.user.id}`}
                 className="flex min-h-11 items-center gap-3 py-1.5"
               >
-                <Avatar name={item.user.fullName} swatch={2} size="sm" />
+                <PersonAvatar person={item.user} />
                 <span className="min-w-0 flex-1 truncate type-body-sm text-ink">
                   {item.user.fullName}
                   <span className="text-ink-muted"> · {soonLine(item)}</span>

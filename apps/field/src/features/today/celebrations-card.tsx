@@ -41,7 +41,7 @@ export function CelebrationsCard() {
       </View>
       {today.map((item) => (
         <View key={keyOf(item)} style={styles.row}>
-          <InitialsBadge name={item.user.fullName} size={40} />
+          <InitialsBadge name={item.user.fullName} photoUrl={item.user.photoUrl} size={40} />
           <Text variant="titleMd" style={styles.grow}>
             {item.kind === 'birthday'
               ? CELEBRATIONS.birthdayToday(item.user.fullName)
@@ -56,7 +56,7 @@ export function CelebrationsCard() {
           </Text>
           {soon.map((item) => (
             <View key={keyOf(item)} style={styles.row}>
-              <InitialsBadge name={item.user.fullName} size={28} />
+              <InitialsBadge name={item.user.fullName} photoUrl={item.user.photoUrl} size={28} />
               <View style={styles.grow}>
                 <Text variant="body" numberOfLines={1}>
                   {item.user.fullName}
