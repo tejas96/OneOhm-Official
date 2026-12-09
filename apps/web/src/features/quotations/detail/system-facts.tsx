@@ -14,11 +14,14 @@ export function SystemFacts({
   input,
   capacityWp,
   structureName,
+  productNames,
 }: {
   readonly input: QuotationInput;
   readonly capacityWp: number;
   /** The kind's name in the rates the quotation kept, when it has its own. */
   readonly structureName?: string | null | undefined;
+  /** Names the quotation keeps for its products, so archived ones still show by name. */
+  readonly productNames?: Readonly<Record<string, string>> | undefined;
 }) {
   const t = useTranslations('quotations.facts');
   const categoryT = useTranslations('quotations.category');
@@ -31,7 +34,8 @@ export function SystemFacts({
     : [];
   const name = (id: string | null | undefined) => {
     const product = id ? all.find((entry) => entry.id === id) : undefined;
-    return product ? productName(product) : t('unknownProduct');
+    if (product) return productName(product);
+    return (id && productNames?.[id]) || t('unknownProduct');
   };
   const panel = all.find((entry) => entry.id === input.panelProductId);
   const runs = input.costing?.runs?.length ?? 0;
@@ -55,7 +59,11 @@ export function SystemFacts({
       />
       <Fact
         label={t('panel')}
-        value={panel ? `${name(panel.id)} · ${panel.dcr ? 'DCR' : t('nonDcr')}` : name(null)}
+        value={
+          panel
+            ? `${name(panel.id)} · ${panel.dcr ? 'DCR' : t('nonDcr')}`
+            : name(input.panelProductId)
+        }
       />
       <Fact label={t('inverter')} value={inverterSummary(inverterPicks(input), (id) => name(id))} />
       {input.batteryProductId && <Fact label={t('battery')} value={name(input.batteryProductId)} />}

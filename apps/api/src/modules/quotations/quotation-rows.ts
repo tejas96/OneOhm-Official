@@ -18,6 +18,7 @@ export function quotationRow(
     | 'number'
     | 'revision'
     | 'previousQuotationId'
+    | 'notes'
     | 'leadId'
     | 'customerId'
     | 'propertyId'
