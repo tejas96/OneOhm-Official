@@ -9,7 +9,7 @@ hold **starter values** (marked "Starter values: review and replace") — not On
 | What | State after migration | Who / what to do |
 |---|---|---|
 | Cost price (103 panels and inverters) | Empty — shows "Not set" | Accounts/Purchase: enter the buying cost of each product |
-| Selling price | See the owner decision at the end | Sales head: check each price |
+| Selling price | Old price brought over (owner, 2026-12-09) | Sales head: review each price |
 | GST % | From the old app (5 % or 18 %) | Accounts: confirm |
 | HSN/SAC code | Empty | Accounts: enter (printed on tax invoices) |
 

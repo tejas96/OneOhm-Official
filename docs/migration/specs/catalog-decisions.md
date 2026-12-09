@@ -37,3 +37,4 @@ app's way; when the new app lacks a place for important data (e.g. model number)
   transport ₹35/km, floor +25 %, GST 5 %/18 % split): **not migrated as pricing**. Quotes are
   priced by the new Rate card. The table is kept in the archive file for reference.
 - Old quotations will move as records with their own old totals; they are not re-priced.
+| Product selling prices | Bring the old prices (team reviews them in Settings → Products) |
