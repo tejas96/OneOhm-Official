@@ -52,9 +52,9 @@ of quotes not moved 1,979.
   carried), Mark rejected (reason shown, notes read-only), Create project dialog opens (not
   saved: Step 16), customer page lists the quote, dark mode and phone width. Send and Mark
   accepted were not clicked: the data has real customer phone numbers.
-- **Found, not fixed (app gap, not from the import):** the web lead page does not list the
-  lead's quotations, for old or new quotes; it says "Create the quotation next". The field app
-  lists them.
+- **Found and fixed (PR #18, owner option 1):** the web lead page said "Create the quotation
+  next" even when a quote was sent. Its card now names the latest quotation, its status and an
+  Open quotation link; "Create quotation" shows only with no quote or a rejected one.
 
 ## For the owner / team
 - 225 totals-only quotes show "Our cost ₹0" and the whole subtotal as margin: the old app kept
