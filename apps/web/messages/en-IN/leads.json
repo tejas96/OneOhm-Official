@@ -167,7 +167,15 @@
       "convertedTitle": "Customer created",
       "convertedBody": "The site is on file. Create the quotation next.",
       "createQuotation": "Create quotation",
-      "openCustomer": "Open customer"
+      "openCustomer": "Open customer",
+      "quotedTitle": "Quotation {number}",
+      "quotedBody": {
+        "draft": "Saved as a draft, not sent yet. Open it to send or change it.",
+        "sent": "Sent to the customer. Open it to follow up or revise it. A new quotation for this site replaces it.",
+        "accepted": "The customer accepted it. Open it to create the project.",
+        "rejected": "The customer turned it down. Create a new quotation if they want another offer."
+      },
+      "openQuotation": "Open quotation"
     },
     "papersNeedSite": "Add the site to this lead to upload papers.",
     "estimate": {
