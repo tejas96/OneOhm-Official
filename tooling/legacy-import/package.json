@@ -1,0 +1,20 @@
+{
+  "name": "@oneohm/legacy-import",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One-off, step-by-step import of the old OneOhm (Fly) data. See docs/migration/LEGACY-MAPPING-PLAN.md.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@oneohm/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "8.23.1",
+    "tsx": "4.23.15",
+    "typescript": "catalog:"
+  }
+}
