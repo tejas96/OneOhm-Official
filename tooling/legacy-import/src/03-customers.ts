@@ -47,6 +47,9 @@ async function context(target: pg.Client): Promise<Ctx> {
   const groups = await target.query<{ id: string; name: string }>(
     'select id, name from customer_groups',
   );
+  const partners = await target.query<{ id: string; name: string }>(
+    'select id, name from lending_partners where active',
+  );
   return {
     target,
     users: await map('users', 'users'),
@@ -54,6 +57,9 @@ async function context(target: pg.Client): Promise<Ctx> {
     msedcl,
     key,
     groups: new Map(groups.rows.map((g) => [g.name.toLowerCase(), g.id])),
+    partners: new Map(partners.rows.map((p) => [p.name.toLowerCase(), p.id])),
+    switchDay:
+      process.env.SWITCH_DAY ?? new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10),
   };
 }
 

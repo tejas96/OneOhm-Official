@@ -27,6 +27,10 @@ export interface Ctx {
   readonly msedcl: string;
   readonly key: string;
   readonly groups: Map<string, string>;
+  /** Lending partners by lower-case name: an old bank that is listed links to it. */
+  readonly partners: Map<string, string>;
+  /** Owner: open leads with no old follow-up date are due on switch day (YYYY-MM-DD). */
+  readonly switchDay: string;
 }
 const str = (value: unknown) => (typeof value === 'string' ? value : null);
 
@@ -144,6 +148,12 @@ export async function importSite(ctx: Ctx, customerId: string, s: Row) {
   return { id, districtGuessed: dist.guessed };
 }
 
+/** A listed bank links to its lending partner; any other stays as the typed name. */
+function loanBank(ctx: Ctx, name: string | null) {
+  const partner = name ? ctx.partners.get(name.toLowerCase()) : undefined;
+  return { loan_bank_partner_id: partner ?? null, loan_bank_name: partner ? null : name };
+}
+
 /** The lead for a site (or, with `site` null, for a customer that has no site yet). */
 export async function importLead(
   ctx: Ctx,
@@ -170,8 +180,8 @@ export async function importLead(
       stage: facts.stage,
       owner_user_id: ownerOf(ctx, c),
       subsidy_category: subsidyCategory(str(site?.property_type)),
-      next_action_on: open ? (facts.next?.on ?? null) : null,
-      next_action_note: open ? (facts.next?.note ?? null) : null,
+      next_action_on: open ? (facts.next?.on ?? ctx.switchDay) : null,
+      next_action_note: open ? (facts.next?.note ?? 'Follow up — no date in the old app') : null,
       lost_reason: lost
         ? (tidy(str(site?.lost_reason) ?? undefined) ?? 'Lost in the old app')
         : null,
@@ -180,7 +190,7 @@ export async function importLead(
       won_at: facts.stage === 'won' ? facts.wonAt : null,
       temperature: str(site?.lead_temperature),
       wants_loan: site?.wants_loan === true,
-      loan_bank_name: bankName(str(site?.financing_bank)),
+      ...loanBank(ctx, bankName(str(site?.financing_bank))),
       created_at: site?.created_at ?? c.created_at,
     },
   );

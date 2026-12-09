@@ -11,3 +11,5 @@
 | Customer groups (128) | Add customer groups; the Add site form gets the same group picker to put a customer in a group |
 | Small site fields (current load, meter number, behind-the-meter, primary flag, old codes) | Into the site's lead notes |
 | DISCOM change requests inside sites (50) | Move with projects in Step 16 |
+| Open leads with no next follow-up in the old app (925) | Due on switch day, note "Follow up — no date in the old app" (owner, 2026-12-09) |
+| Old bank names | Matched to the Lending partners list by name when the bank is listed; else kept as typed |
