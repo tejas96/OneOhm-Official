@@ -57,3 +57,6 @@ of quotes not moved 1,979.
 - 8 voided accepted quotes belong to cancelled projects; they are archived, so in Step 16 those
   cancelled projects have no quotation in the app.
 - Running the import again resets imported quotes to the old values. On switch day it runs once.
+
+## Owner approval
+Approved by the owner on 2026-12-09. Step 15 is done on practice; production runs it on switch day.
