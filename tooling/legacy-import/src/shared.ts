@@ -104,6 +104,13 @@ export class Ledger {
     this.rows.push({ oldTable, oldId, outcome, reason, newId });
   }
 
+  /** The old ids of one table with this outcome so far. */
+  ids(oldTable: string, outcome: Outcome): Set<string> {
+    return new Set(
+      this.rows.filter((r) => r.oldTable === oldTable && r.outcome === outcome).map((r) => r.oldId),
+    );
+  }
+
   /** Money or other totals to compare old vs new, e.g. total('milestones ₹', old, new). */
   total(label: string, oldValue: string | number, newValue: string | number): void {
     this.totals[label] =
