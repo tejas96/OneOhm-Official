@@ -17,6 +17,7 @@ import {
   type ProjectPool,
   pickProjectAssignee,
 } from '@oneohm/domain';
+import { productSpecFacts } from './product-facts';
 
 type Customer = typeof customers.$inferSelect;
 type Property = typeof properties.$inferSelect;
@@ -82,7 +83,10 @@ export function initialFacts(
     consumer_number: property.consumerNumber ?? '',
     sanctioned_capacity_kw: property.sanctionedLoadW ? String(property.sanctionedLoadW / 1000) : '',
   };
-  return Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== ''));
+  const specs = productSpecFacts(panel, inverters[0]?.product, facts.inverter_make ?? '');
+  return Object.fromEntries(
+    Object.entries({ ...facts, ...specs }).filter(([, value]) => value !== ''),
+  );
 }
 
 /** One generated task as a row: a critical task's pick is only a proposal (PRD 3.8). */
