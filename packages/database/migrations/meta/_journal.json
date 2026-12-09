@@ -813,6 +813,13 @@
       "when": 1796798056151,
       "tag": "0115_customer_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796798682869,
+      "tag": "0116_customer_identity_grant",
+      "breakpoints": true
     }
   ]
 }
