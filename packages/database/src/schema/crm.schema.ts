@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { discoms } from './catalog.schema';
 import { calendarDate, createdAt, instant, primaryId, updatedAt, version } from './columns';
+import { customerGroups, leadTemperatureEnum } from './customer-groups.schema';
 import { discomOffices } from './discom-offices.schema';
 import {
   contactChannelEnum,
@@ -26,6 +27,7 @@ import {
 } from './enums';
 import { users } from './identity.schema';
 import { leadSteps } from './lead-steps.schema';
+import { lendingPartners } from './loans.schema';
 
 /** One customer identity across leads, quotations, projects and service (PRD 3.2). */
 export const customers = pgTable(
@@ -53,6 +55,10 @@ export const customers = pgTable(
     createdByUserId: uuid('created_by_user_id').references(() => users.id, {
       onDelete: 'set null',
     }),
+    /** Aadhaar, encrypted like staff Aadhaar; the last 4 digits for the masked view. */
+    aadhaarEnc: text('aadhaar_enc'),
+    aadhaarLast4: text('aadhaar_last4'),
+    groupId: uuid('group_id').references(() => customerGroups.id),
     version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -156,6 +162,12 @@ export const leads = pgTable(
     nextActionNote: text('next_action_note'),
     /** One of LEAD_LOST_REASONS; `lost_reason` holds the words (required for "other"). */
     lostReasonKey: text('lost_reason_key'),
+    temperature: leadTemperatureEnum('temperature'),
+    /** The customer asked about a loan; Create project starts with it. */
+    wantsLoan: boolean('wants_loan').notNull().default(false),
+    loanBankPartnerId: uuid('loan_bank_partner_id').references(() => lendingPartners.id),
+    /** A bank that is not in the lending partners list. */
+    loanBankName: text('loan_bank_name'),
     lostReason: text('lost_reason'),
     /** A lost lead worth another try: on this day it shows in the owner's follow-ups. */
     revisitOn: calendarDate('revisit_on'),
