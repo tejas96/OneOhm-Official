@@ -180,3 +180,10 @@ export function tidy(text: string | null | undefined): string | undefined {
   const t = text?.replace(/\s+/g, ' ').trim();
   return t ? t : undefined;
 }
+
+/** The one row a statement returns, or a clear error. */
+export function one<T>(rows: readonly T[], what: string): T {
+  const row = rows[0];
+  if (row === undefined) throw new Error(`Expected ${what}, got nothing.`);
+  return row;
+}

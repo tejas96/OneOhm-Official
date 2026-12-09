@@ -3,7 +3,7 @@
 // archived users skipped, "Dispatch Team" kept as one user, old passwords not carried).
 // Needs the target schema with person_profiles (branch feat/staff-profile-fields).
 //   NEW_DATABASE_URL=… pnpm --filter @oneohm/legacy-import exec tsx src/01-staff.ts [--undo]
-import { connect, ensureShared, Ledger, mapped, phoneE164, remember, tidy } from './shared.js';
+import { connect, ensureShared, Ledger, mapped, one, phoneE164, remember, tidy } from './shared.js';
 
 const AREA = 'staff';
 
@@ -162,7 +162,7 @@ async function importOne(target: import('pg').Client, s: OldStaff, roleIds: Map<
          values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
         [...values, s.created_at],
       );
-      id = r.rows[0]!.id;
+      id = one(r.rows, 'the new user id').id;
       await remember(target, AREA, 'users', s.id, 'users', id);
     }
     await target.query('delete from user_roles where user_id=$1', [id]);
