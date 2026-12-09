@@ -13,3 +13,4 @@
 | DISCOM change requests inside sites (50) | Move with projects in Step 16 |
 | Open leads with no next follow-up in the old app (925) | Due on switch day, note "Follow up — no date in the old app" (owner, 2026-12-09) |
 | Old bank names | Matched to the Lending partners list by name when the bank is listed; else kept as typed |
+| Customer names typed in capitals (188) | Capital Each Word, like staff names |

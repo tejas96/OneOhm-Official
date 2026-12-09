@@ -53,7 +53,7 @@ Clicked through in the practice app with the imported data (web and field app):
 - Won, lost (reason + Reopen), no-site and multi-site leads show correctly. Dark mode checked.
 
 ## For the owner / team
-- 188 customer names are in ALL CAPITALS as typed in the old app (e.g. "ABHAY VIJAY KALANTRE").
+- Names typed in capitals in the old app (188) are now Capital Each Word (owner, 2026-12-09).
 - 14 customers have the same site entered twice (same address and consumer number) — the team
   checks and archives the extra one; nothing was removed by the import.
 - Running the import again resets imported fields to the old values, over edits made in the new

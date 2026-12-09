@@ -74,13 +74,21 @@ export const subsidyCategory = (type: string | null) =>
 export const phase = (raw: string | null) =>
   raw === 'single_phase' ? 'single' : raw === 'three_phase' ? 'three' : null;
 
+/** A word typed in capitals ("KALANTRE") reads as "Kalantre"; initials ("A", "B.") stay. */
+const unshout = (word: string) =>
+  /^[A-Z][A-Z.'-]+$/.test(word) && /[A-Z]{2}/.test(word) ? word.toLowerCase() : word;
+
+/** Owner: Capital Each Word (also after ".", "-" and "'"), for names typed in capitals too. */
 export const fullName = (...parts: (string | null)[]) =>
-  capitalise(
-    parts
-      .map((part) => tidy(part ?? undefined))
-      .filter(Boolean)
-      .join(' '),
-  ) || 'Unnamed';
+  parts
+    .map((part) => tidy(part ?? undefined))
+    .filter(Boolean)
+    .join(' ')
+    .split(' ')
+    .map(unshout)
+    .join(' ')
+    .replace(/(^|[\s.'-])(\p{Ll})/gu, (_, gap: string, c: string) => gap + c.toUpperCase()) ||
+  'Unnamed';
 
 const BANKS: Record<string, string> = {
   sbi: 'State Bank of India',
