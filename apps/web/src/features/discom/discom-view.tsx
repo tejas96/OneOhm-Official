@@ -8,19 +8,21 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { ChangeRequestsList } from './change-requests-list';
+import { DeskOffices } from './desk-offices';
 import { DiscomDeskGroups } from './discom-desk';
 import { RaiseChangeRequestDialog } from './raise-change-request-dialog';
 import { StepAverages } from './step-averages';
 import { useDiscomDesk } from './use-discom';
 
-type Tab = 'desk' | 'requests';
+type Tab = 'desk' | 'requests' | 'offices';
 
 /** The open tab lives in `?tab=`, so "change requests" can open straight on its list. */
 function useDiscomTab(): readonly [Tab, (next: Tab) => void] {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const tab: Tab = params.get('tab') === 'requests' ? 'requests' : 'desk';
+  const asked = params.get('tab');
+  const tab: Tab = asked === 'requests' || asked === 'offices' ? asked : 'desk';
   const set = (next: Tab) =>
     router.replace(next === 'desk' ? pathname : `${pathname}?tab=${next}`, { scroll: false });
   return [tab, set];
@@ -67,6 +69,7 @@ export function DiscomView() {
             label: t('tabs.requests'),
             ...(totals ? { count: totals.openChangeRequests } : {}),
           },
+          { value: 'offices', label: t('tabs.offices') },
         ]}
       >
         <TabPanel value="desk" className="grid grid-cols-1 gap-8 pt-6 lg:grid-cols-12">
@@ -79,6 +82,9 @@ export function DiscomView() {
         </TabPanel>
         <TabPanel value="requests" className="pt-6">
           <ChangeRequestsList />
+        </TabPanel>
+        <TabPanel value="offices" className="pt-6">
+          {tab === 'offices' && <DeskOffices />}
         </TabPanel>
       </Tabs>
       <RaiseChangeRequestDialog open={raising} onOpenChange={setRaising} />

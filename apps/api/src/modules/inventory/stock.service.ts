@@ -26,6 +26,7 @@ import { conflict, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { dispatchList } from './material-read';
 import { moveStock, resolveLocation } from './stock-ledger';
+import { createLocation, listLocations, updateLocation } from './stock-locations';
 
 /** Stock by product and location, shortage alerts and the movement ledger (PRD 3.10). */
 @Injectable()
@@ -77,24 +78,20 @@ export class StockService {
     return dispatchList(this.db);
   }
 
-  async locations(): Promise<StockLocation[]> {
-    const rows = await this.db.select().from(stockLocations).orderBy(asc(stockLocations.name));
-    return rows.map(({ createdAt: _created, ...row }) => row);
+  locations(): Promise<StockLocation[]> {
+    return listLocations(this.db);
   }
 
-  async createLocation(actor: Actor, input: StockLocationData): Promise<StockLocation> {
-    const [taken] = await this.db
-      .select({ id: stockLocations.id })
-      .from(stockLocations)
-      .where(eq(stockLocations.code, input.code));
-    if (taken) throw invalid('That code is in use.', { code: 'Pick another code.' });
-    const [row] = await this.db.insert(stockLocations).values(input).returning();
-    if (!row) throw new Error('Location insert returned nothing.');
-    await recordAudit(this.db, actor.userId, 'stock_location.created', 'stock_location', row.id, {
-      ...input,
-    });
-    const { createdAt: _created, ...location } = row;
-    return location;
+  createLocation(actor: Actor, input: StockLocationData): Promise<StockLocation> {
+    return createLocation(this.db, actor, input);
+  }
+
+  updateLocation(
+    actor: Actor,
+    id: string,
+    input: Parameters<typeof updateLocation>[3],
+  ): Promise<StockLocation> {
+    return updateLocation(this.db, actor, id, input);
   }
 
   /** Opening stock and count corrections. Serialised items name each unit. */

@@ -264,6 +264,10 @@
       "archived": "Archived",
       "dcr": "DCR",
       "nonDcr": "Non-DCR",
+      "phaseShort": {
+        "single": "1-ph",
+        "three": "3-ph"
+      },
       "categories": {
         "panel": "Panels",
         "inverter": "Inverters",
@@ -321,8 +325,27 @@
         "uploadDatasheet": "Add datasheet",
         "replaceDatasheet": "Replace",
         "datasheetSaved": "Datasheet saved",
-        "datasheetFailed": "The datasheet was not saved"
-      }
+        "datasheetFailed": "The datasheet was not saved",
+        "modelNumber": "Model number",
+        "modelNumberHint": "Printed on quotations, for example SUN-10K-G.",
+        "description": "Description",
+        "descriptionHint": "A short note for sales, shown in product pickers. Not printed.",
+        "minWattageWp": "Lowest wattage (Wp)",
+        "maxWattageWp": "Highest wattage (Wp)",
+        "wattageRangeHint": "For a batch sold as a range, for example 600–620 Wp.",
+        "performanceYears": "Performance warranty (years)",
+        "performanceYearsHint": "The maker's power output warranty, for example 30.",
+        "phase": "Phase",
+        "phasePick": "Choose the phase",
+        "phases": {
+          "single": "Single phase",
+          "three": "Three phase"
+        },
+        "mpptCount": "MPPT channels",
+        "voltage": "Voltage",
+        "voltageHint": "For example 230 V or 415 V."
+      },
+      "costNotSet": "Not set"
     },
     "discoms": {
       "loading": "Loading DISCOMs",

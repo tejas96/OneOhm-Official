@@ -2,15 +2,13 @@
 
 import type { QuotationPreview, SiteDistance } from '@oneohm/api-contracts';
 import { cn, Field, Input, Select } from '@oneohm/design-system/web';
-import { STRUCTURE_TYPES } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { ChevronRight, ShieldAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/providers/current-user';
-import type { BuilderState, StructureType } from './builder-state';
-
-const STRUCTURES: readonly StructureType[] = STRUCTURE_TYPES;
+import { useStructureOptions } from '../structure-kinds';
+import type { BuilderState } from './builder-state';
 
 type Patch = (patch: Partial<BuilderState>) => void;
 const digits = (text: string) => text.replace(/\D/g, '');
@@ -41,13 +39,13 @@ export function SiteFields({
       : distance?.missing === 'base'
         ? costingT('noBase')
         : t('distanceHint');
-  const structureT = useTranslations('quotations.structure');
+  const structures = useStructureOptions(state.structureType);
   const [measured, setMeasured] = useState(
     state.dcCableMeters !== '' || state.acCableMeters !== '',
   );
   return (
     <div className="flex flex-col gap-6">
-      <Field label={t('structure')} hint={t('structureHint')}>
+      <Field label={t('structure')} hint={t('structureHint')} error={errors.structureType}>
         <Select
           value={state.structureType}
           // QA F49: a ground-mount site has no floors to climb.
@@ -58,7 +56,7 @@ export function SiteFields({
                 : { structureType: value },
             )
           }
-          options={STRUCTURES.map((value) => ({ value, label: structureT(value) }))}
+          options={structures}
           className="w-full sm:max-w-sm"
         />
       </Field>

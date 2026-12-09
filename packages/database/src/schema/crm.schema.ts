@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { discoms } from './catalog.schema';
 import { calendarDate, createdAt, instant, primaryId, updatedAt, version } from './columns';
+import { discomOffices } from './discom-offices.schema';
 import {
   contactChannelEnum,
   customerKindEnum,
@@ -95,6 +96,8 @@ export const properties = pgTable(
     subsidyCategory: subsidyCategoryEnum('subsidy_category').notNull().default('individual'),
     households: integer('households'),
     discomId: uuid('discom_id').references(() => discoms.id),
+    /** The DISCOM office the site falls under; must belong to `discom_id`. */
+    discomOfficeId: uuid('discom_office_id').references(() => discomOffices.id),
     consumerNumber: text('consumer_number'),
     meterHolderName: text('meter_holder_name'),
     sanctionedLoadW: integer('sanctioned_load_w'),

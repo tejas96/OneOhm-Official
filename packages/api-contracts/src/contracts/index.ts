@@ -20,6 +20,7 @@ import {
 } from './customer-language.contract';
 import { customerPayContract } from './customer-pay.contract';
 import { discomContract } from './discom.contract';
+import { discomOfficesContract } from './discom-offices.contract';
 import { changeRequestTypesContract, reportFormatsContract } from './discom-setup.contract';
 import { documentBundleContract } from './document-bundle.contract';
 import { documentChecklistContract } from './document-checklist.contract';
@@ -91,6 +92,7 @@ export type ApiRouterDefinition = typeof customerActionContracts & {
   readonly discom: typeof discomContract;
   readonly changeRequestTypes: typeof changeRequestTypesContract;
   readonly reportFormats: typeof reportFormatsContract;
+  readonly discomOffices: typeof discomOfficesContract;
   readonly workforce: typeof workforceContract;
   readonly rewards: typeof rewardsContract;
   readonly notifications: typeof notificationsContract;
@@ -165,6 +167,7 @@ export const apiRouterDefinition: ApiRouterDefinition = {
   discom: discomContract,
   changeRequestTypes: changeRequestTypesContract,
   reportFormats: reportFormatsContract,
+  discomOffices: discomOfficesContract,
   workforce: workforceContract,
   rewards: rewardsContract,
   notifications: notificationsContract,

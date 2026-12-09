@@ -5,4 +5,5 @@ export * from './change-request-effects';
 export * from './change-request-types';
 export * from './consumer-number';
 export * from './discom-capture';
+export * from './discom-office';
 export * from './property-type-change';

@@ -22,6 +22,7 @@ import { logLead } from './lead-history';
 import { LeadsService } from './leads.service';
 import { addSite, editSite, insertLeadSite } from './site-edit';
 import { confirmSiteLocation, restoreSiteLocation } from './site-location';
+import { presentSite, presentSites } from './site-present';
 import { savingSite } from './site-rules';
 
 const CHAT_LANGUAGES: Record<string, string> = { en: 'en-IN', mr: 'mr-IN', hi: 'hi-IN' };
@@ -35,25 +36,6 @@ async function chatLanguage(db: DatabaseExecutor, phone: string): Promise<string
     .limit(1);
   return CHAT_LANGUAGES[chat?.language ?? ''];
 }
-
-const presentProperty = (row: typeof properties.$inferSelect): Property => {
-  const {
-    createdAt: _c,
-    updatedAt: _u,
-    version: _v,
-    locationAccuracyM: _a,
-    locatedByUserId: _b,
-    locatedAt,
-    previousLatitude,
-    previousLongitude,
-    ...rest
-  } = row;
-  return {
-    ...rest,
-    locatedAt: locatedAt ? locatedAt.toISOString() : null,
-    hasPreviousLocation: previousLatitude !== null && previousLongitude !== null,
-  };
-};
 
 /** One customer identity across leads, quotations and projects (PRD 3.2). */
 @Injectable()
@@ -85,7 +67,7 @@ export class CustomersService {
       .orderBy(asc(properties.createdAt));
     return {
       ...customer,
-      properties: propertyRows.map(presentProperty),
+      properties: await presentSites(this.db, propertyRows),
       quotations: await quotationSummaries(this.db, eq(quotations.customerId, id)),
       projects: await projectSummaries(this.db, eq(projects.customerId, id)),
       accounts: await otherAccounts(this.db, row.phoneE164),
@@ -191,7 +173,7 @@ export class CustomersService {
       .limit(1);
     const [customer] = await this.present(owners);
     if (!customer) throw notFound('That customer');
-    return { ...presentProperty(row), customer };
+    return { ...(await presentSite(this.db, row)), customer };
   }
 
   /** Another site for a customer who already has one (PRD 3.2: a customer can have several). */
@@ -202,24 +184,25 @@ export class CustomersService {
       .where(eq(customers.id, customerId))
       .limit(1);
     if (!customer) throw notFound('That customer');
-    return presentProperty(await this.property(await addSite(this.db, actor, customerId, input)));
+    const id = await addSite(this.db, actor, customerId, input);
+    return presentSite(this.db, await this.property(id));
   }
 
   async updateProperty(actor: Actor, id: string, patch: Patch<PropertyInput>): Promise<Property> {
     await editSite(this.db, actor, await this.property(id), patch);
-    return presentProperty(await this.property(id));
+    return presentSite(this.db, await this.property(id));
   }
 
   /** The office keeps a flagged site pin (design 6.2). */
   async confirmLocation(actor: Actor, id: string): Promise<Property> {
     await confirmSiteLocation(this.db, actor, id);
-    return presentProperty(await this.property(id));
+    return presentSite(this.db, await this.property(id));
   }
 
   /** The office puts back the site's earlier point. */
   async restoreLocation(actor: Actor, id: string): Promise<Property> {
     await restoreSiteLocation(this.db, actor, id);
-    return presentProperty(await this.property(id));
+    return presentSite(this.db, await this.property(id));
   }
 
   private async present(rows: Array<typeof customers.$inferSelect>): Promise<Customer[]> {

@@ -5,6 +5,7 @@ import { CurrentActor } from '../../common/auth/auth.decorators';
 import { apiContract } from '../../contract';
 import { CatalogService } from './catalog.service';
 import { CatalogAdminService } from './catalog-admin.service';
+import { structureKindViews } from './structure-kinds';
 import { SubsidyImpactService } from './subsidy-impact.service';
 import { SubsidyRulesService } from './subsidy-rules.service';
 
@@ -44,6 +45,10 @@ export class CatalogController {
         assertCan(actor, 'settings.manage');
         return { status: 200, body: await this.admin.updateDiscom(actor, params.id, body) };
       },
+      listStructureKinds: async () => ({
+        status: 200,
+        body: structureKindViews((await this.admin.rateCard()).rates),
+      }),
       getRateCard: async () => {
         assertCan(actor, 'settings.manage', 'quotations.create');
         return { status: 200, body: await this.admin.rateCard() };

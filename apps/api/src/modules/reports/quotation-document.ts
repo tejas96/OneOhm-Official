@@ -1,5 +1,10 @@
 import type { Company, QuotationDetail, QuotationTotals } from '@oneohm/api-contracts';
-import { DEFAULT_MILESTONES, type MilestoneShare, planMilestones } from '@oneohm/domain';
+import {
+  DEFAULT_MILESTONES,
+  type MilestoneShare,
+  panelWattageText,
+  planMilestones,
+} from '@oneohm/domain';
 import { formatInr, formatKwp } from '@oneohm/shared';
 import { customerLines, lineView, percent } from './quotation-lines-view';
 
@@ -33,16 +38,23 @@ export interface ProductLabel {
   readonly efficiencyBp?: number | null;
   readonly technology?: string | null;
   readonly warrantyYears?: number | null;
+  /** Catalog spec §1: the model printed in the specs; panel range and performance years. */
+  readonly modelNumber?: string | null;
+  readonly minWattageWp?: number | null;
+  readonly maxWattageWp?: number | null;
+  readonly performanceWarrantyYears?: number | null;
+  readonly mpptCount?: number | null;
+  readonly voltage?: string | null;
 }
 
 const SYSTEM_TYPE = { on_grid: 'On-grid', hybrid: 'Hybrid', off_grid: 'Off-grid' } as const;
-const STRUCTURE = {
+const STRUCTURE: Readonly<Record<string, string>> = {
   rcc_elevated: 'Elevated structure on RCC roof',
   tin_shed: 'Structure on tin shed',
   aluminium_rail: 'Aluminium rail structure on RCC roof',
   ground_mount: 'Ground-mounted structure',
   custom: 'Custom structure designed for the site',
-} as const;
+};
 const CATEGORY = {
   individual: 'Individual home',
   society: 'Housing society / RWA',
@@ -79,7 +91,7 @@ const kilowatts = (watts: number) => `${Number((watts / 1000).toFixed(2))} kW`;
 
 const productLine = (product: ProductLabel) => {
   const rating = product.wattageWp
-    ? `${product.wattageWp} Wp`
+    ? panelWattageText(product)
     : product.ratedW
       ? kilowatts(product.ratedW)
       : null;
@@ -87,13 +99,27 @@ const productLine = (product: ProductLabel) => {
   return named || rating === null ? product.name : `${product.name} · ${rating}`;
 };
 
-/** Efficiency, technology and warranty in one short line, or null when none is known. */
+/** "12-year warranty", or "12-year product, 30-year performance warranty" for panels. */
+const warrantyText = ({
+  warrantyYears: years,
+  performanceWarrantyYears: performance,
+}: ProductLabel) =>
+  performance
+    ? `${years ? `${years}-year product, ` : ''}${performance}-year performance warranty`
+    : years
+      ? `${years}-year warranty`
+      : null;
+
+/** Model, efficiency, technology, inverter MPPT and voltage, warranty in one short line. */
 const specsLine = (product: ProductLabel | null): string | null => {
   if (!product) return null;
   const parts = [
+    product.modelNumber?.trim() ? `Model ${product.modelNumber.trim()}` : null,
     product.efficiencyBp ? `${percent(product.efficiencyBp)} efficiency` : null,
     product.technology?.trim() || null,
-    product.warrantyYears ? `${product.warrantyYears}-year warranty` : null,
+    product.mpptCount ? `${product.mpptCount} MPPT` : null,
+    product.voltage?.trim() || null,
+    warrantyText(product),
   ].filter((part): part is string => part !== null);
   return parts.length > 0 ? parts.join(' · ') : null;
 };
@@ -156,7 +182,7 @@ export function quotationView(quotation: QuotationDetail, extras: QuotationExtra
         specs: specsLine(label),
       })),
       battery: extras.battery ? productLine(extras.battery) : null,
-      structure: STRUCTURE[input.structureType],
+      structure: quotation.structureName ?? STRUCTURE[input.structureType] ?? input.structureType,
       panelSpecs: specsLine(extras.panel),
       batterySpecs: specsLine(extras.battery),
     },

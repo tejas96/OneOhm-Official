@@ -52,6 +52,8 @@ export const CREW = {
     historyTitle: 'Recent slips',
     kinds: { issue: 'Issued', use: 'Used', return: 'Returned' },
     line: (quantity: string, unit: string, name: string) => `${quantity} ${unit} ${name}`,
+    fromStore: (store: string) => `From ${store}`,
+    callStore: (name: string | null) => (name ? `Call ${name} at the store` : 'Call the store'),
   },
   use: {
     title: 'Record what you used',

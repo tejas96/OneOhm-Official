@@ -38,6 +38,10 @@ export const stockLocations = pgTable(
     code: text('code').notNull(),
     name: text('name').notNull(),
     address: text('address'),
+    /** Who to call at the store; printed on dispatch papers. */
+    contactName: text('contact_name'),
+    contactPhoneE164: text('contact_phone_e164'),
+    contactEmail: text('contact_email'),
     active: boolean('active').notNull().default(true),
     createdAt: createdAt(),
   },
