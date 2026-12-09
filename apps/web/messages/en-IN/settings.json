@@ -344,7 +344,8 @@
         "mpptCount": "MPPT channels",
         "voltage": "Voltage",
         "voltageHint": "For example 230 V or 415 V."
-      }
+      },
+      "costNotSet": "Not set"
     },
     "discoms": {
       "loading": "Loading DISCOMs",

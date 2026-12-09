@@ -48,7 +48,8 @@ function rating(product: Product, phase: (value: ElectricPhase) => string): stri
 }
 
 function margin(product: Product): string {
-  if (product.pricePaise === 0) return '—';
+  // No cost yet (e.g. imported from the old app): a margin would read a false 100 %.
+  if (product.pricePaise === 0 || product.costPaise === 0) return '—';
   const share = (product.pricePaise - product.costPaise) / product.pricePaise;
   return `${(share * 100).toFixed(1)}%`;
 }
@@ -130,7 +131,9 @@ export function ProductsPanel() {
       align: 'end',
       hideOnPhone: true,
       cell: (product) => (
-        <span className="text-ink-muted tabular-nums">{formatInr(product.costPaise)}</span>
+        <span className="text-ink-muted tabular-nums">
+          {product.costPaise === 0 ? t('costNotSet') : formatInr(product.costPaise)}
+        </span>
       ),
     },
     {
