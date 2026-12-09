@@ -76,4 +76,4 @@ git-ignored), with every task's old history log, priorities and team role names 
 - On switch day the script runs once with `SWITCH_DAY` set to that day.
 
 ## Owner approval
-Waiting for the owner.
+Approved by the owner on 2026-12-09. Step 16 is done on practice; production runs it on switch day.
