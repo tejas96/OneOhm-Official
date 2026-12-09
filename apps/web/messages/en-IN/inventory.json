@@ -24,6 +24,28 @@
       "liaisoning": "Liaisoning",
       "other": "Other"
     },
+    "stores": {
+      "title": "Stores",
+      "description": "Where stock is kept, and who to call there. The contact prints on dispatch papers and site crews can call them.",
+      "add": "Add store",
+      "edit": "Edit",
+      "save": "Save",
+      "saved": "Store saved",
+      "noContact": "No contact set",
+      "inactive": "Not in use",
+      "addTitle": "Add a store",
+      "editTitle": "Edit store",
+      "contactTitle": "Store contact",
+      "contactHint": "Leave empty and dispatch papers show the company phone.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "address": "Address",
+        "contactName": "Contact person",
+        "contactPhone": "Mobile",
+        "contactEmail": "Email"
+      }
+    },
     "stock": {
       "loading": "Loading stock",
       "caption": "Stock by product",

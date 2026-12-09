@@ -32,6 +32,10 @@ export class StockController {
         assertCan(actor, 'inventory.manage');
         return { status: 201, body: await this.stock.createLocation(actor, body) };
       },
+      updateLocation: async ({ params, body }) => {
+        assertCan(actor, 'inventory.manage');
+        return { status: 200, body: await this.stock.updateLocation(actor, params.id, body) };
+      },
       adjust: async ({ body }) => {
         assertCan(actor, 'inventory.manage');
         return { status: 201, body: await this.stock.adjust(actor, body) };

@@ -11,9 +11,9 @@ import {
   type Tone,
   useTheme,
 } from '@oneohm/mobile-ui';
-import { Package } from 'lucide-react-native';
+import { Package, Phone } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { SectionTitle } from '@/components/screen-header';
 import { COMMON } from '@/copy/common';
 import { CREW } from '@/copy/crew';
@@ -145,6 +145,8 @@ function ProjectCard({
 }
 
 function SlipRow({ slip }: { readonly slip: MaterialSlip }) {
+  const theme = useTheme();
+  const store = slip.kind === 'issue' ? slip.storeContact : null;
   return (
     <Card style={styles.slip}>
       <View style={styles.row}>
@@ -167,6 +169,20 @@ function SlipRow({ slip }: { readonly slip: MaterialSlip }) {
           {CREW.material.line(formatQuantity(line.quantity), line.unit, line.name)}
         </Text>
       ))}
+      {slip.kind === 'issue' && slip.locationName ? (
+        <Text variant="label" tone="tertiary">
+          {CREW.material.fromStore(slip.locationName)}
+        </Text>
+      ) : null}
+      {store ? (
+        <Button
+          label={CREW.material.callStore(store.name)}
+          variant="secondary"
+          icon={<Phone size={16} color={theme.colors.textPrimary} />}
+          onPress={() => void Linking.openURL(`tel:${store.phone}`)}
+          fullWidth
+        />
+      ) : null}
     </Card>
   );
 }

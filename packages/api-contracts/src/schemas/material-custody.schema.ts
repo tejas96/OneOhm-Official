@@ -52,6 +52,8 @@ export const materialSlipSchema = z.object({
   occurredOn: calendarDateSchema,
   note: z.string().nullable(),
   locationName: z.string().nullable(),
+  /** The store's contact person, for the crew's call button; null when none is set. */
+  storeContact: z.object({ name: z.string().nullable(), phone: z.string() }).nullable().optional(),
   dispatchNumber: z.string().nullable(),
   taskTitle: z.string().nullable(),
   photoDocumentId: idSchema.nullable(),

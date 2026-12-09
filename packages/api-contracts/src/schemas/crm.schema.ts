@@ -132,6 +132,19 @@ export const leadDetailSchema = leadSchema.extend({
 });
 export type LeadDetail = z.infer<typeof leadDetailSchema>;
 
+/**
+ * A site's DISCOM office (Settings → DISCOMs → Offices), without its in-charge people:
+ * those go only to staff with DISCOM desk access. `active` false shows as "archived".
+ */
+export const siteOfficeRefSchema = z.object({
+  id: idSchema,
+  circle: z.string(),
+  division: z.string(),
+  subdivision: z.string().nullable(),
+  active: z.boolean(),
+});
+export type SiteOfficeRef = z.infer<typeof siteOfficeRefSchema>;
+
 export const propertySchema = z.object({
   id: idSchema,
   customerId: idSchema,
@@ -144,6 +157,9 @@ export const propertySchema = z.object({
   subsidyCategory: subsidyCategorySchema,
   households: z.number().int().nullable(),
   discomId: idSchema.nullable(),
+  /** The DISCOM office the site falls under; always one of its DISCOM's offices. */
+  discomOfficeId: idSchema.nullable().optional(),
+  discomOffice: siteOfficeRefSchema.nullable().optional(),
   consumerNumber: z.string().nullable(),
   meterHolderName: z.string().nullable(),
   sanctionedLoadW: z.number().int().nullable(),

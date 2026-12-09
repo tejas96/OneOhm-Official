@@ -7,6 +7,7 @@ import { recordAudit } from '../../common/audit';
 import { type Actor, can } from '../../common/auth/actor';
 import { conflict, forbidden, invalid, notFound } from '../../common/http/errors';
 import { definedOnly } from '../../common/patch';
+import { officeAfterDiscom } from '../../common/read-models/site-office';
 import { DATABASE, type Database } from '../../config/core.module';
 import { canViewTask } from '../projects/task-access';
 import { leadVisibility } from './lead-read';
@@ -45,7 +46,14 @@ export class SiteConnectionService {
       await savingSite('consumerNumber', () =>
         this.db
           .update(properties)
-          .set({ ...patch, updatedAt: new Date() })
+          .set({
+            ...patch,
+            // A new DISCOM drops the office of the old one.
+            ...(patch.discomId !== undefined
+              ? { discomOfficeId: officeAfterDiscom(patch.discomId) }
+              : {}),
+            updatedAt: new Date(),
+          })
           .where(eq(properties.id, propertyId)),
       );
       await recordAudit(
@@ -84,7 +92,7 @@ export class SiteConnectionService {
       const now = new Date();
       await tx
         .update(properties)
-        .set({ discomId, updatedAt: now })
+        .set({ discomId, discomOfficeId: officeAfterDiscom(discomId), updatedAt: now })
         .where(eq(properties.id, task.propertyId));
       await tx
         .update(projects)

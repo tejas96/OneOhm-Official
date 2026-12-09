@@ -62,6 +62,10 @@ export const stockLocationSchema = z.object({
   code: z.string(),
   name: z.string(),
   address: z.string().nullable(),
+  /** Who to call at the store; printed on dispatch papers, a call button for site crews. */
+  contactName: z.string().nullable(),
+  contactPhone: z.string().nullable(),
+  contactEmail: z.string().nullable(),
   active: z.boolean(),
 });
 export type StockLocation = z.infer<typeof stockLocationSchema>;
@@ -74,6 +78,19 @@ export const stockLocationInputSchema = z.object({
     .regex(/^[A-Z0-9-]{2,16}$/, 'Use 2–16 letters, digits or dashes.'),
   name: nameSchema,
   address: optional(400),
+  contactName: optional(80),
+  /** Indian mobile; stored as +91… */
+  contactPhone: optionalPhone.default(null),
+  contactEmail: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .refine((value) => value === '' || z.string().email().safeParse(value).success, {
+      message: 'Enter a valid email address.',
+    })
+    .transform((value) => (value === '' ? null : value))
+    .nullable()
+    .default(null),
 });
 
 export const stockRowSchema = z.object({

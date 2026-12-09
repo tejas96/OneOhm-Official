@@ -4,6 +4,7 @@ import type { Discom } from '@oneohm/api-contracts';
 import { Select } from '@oneohm/design-system/web';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { OfficesSection } from '@/features/discom/offices-section';
 import { useDiscoms } from '../../use-settings';
 import { ChangeTypesSection } from './change-types-section';
 import { ReportFormatsSection } from './report-formats-section';
@@ -41,6 +42,7 @@ export function DiscomSetup() {
       <div className="max-w-md">
         <Select label={t('discom')} value={chosen.code} onValueChange={choose} options={options} />
       </div>
+      <OfficesSection discom={chosen} />
       <ChangeTypesSection discom={chosen} />
       <ReportFormatsSection discom={chosen} />
     </div>
