@@ -26,6 +26,8 @@ type Product = {
   name: string;
   brand: string;
   wattageWp: number | null;
+  /** The maker's model number, kept on the warranty record for claims. */
+  modelNumber?: string | null;
   /** The maker's years the quotation printed; null leaves the Settings years. */
   warrantyYears?: number | null;
   /** Panels: the maker's performance years; null leaves the Settings years. */
@@ -83,7 +85,12 @@ function asset(
  */
 const productFields = (product: Product, serials: string | undefined, recordedMake?: string) => ({
   make: recordedMake?.trim() || product.brand,
-  model: product.wattageWp ? `${product.name} (${product.wattageWp} Wp)` : product.name,
+  model: [
+    product.wattageWp ? `${product.name} (${product.wattageWp} Wp)` : product.name,
+    product.modelNumber?.trim(),
+  ]
+    .filter(Boolean)
+    .join(' · '),
   productId: product.id,
   serialNumbers: parseSerials(serials ?? ''),
 });
@@ -198,6 +205,7 @@ export async function recordInstalledAssets(
       name: products.name,
       brand: products.brand,
       wattageWp: products.wattageWp,
+      modelNumber: products.modelNumber,
       warrantyYears: products.warrantyYears,
       performanceWarrantyYears: products.performanceWarrantyYears,
     })
