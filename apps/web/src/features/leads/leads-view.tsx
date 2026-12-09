@@ -18,11 +18,18 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { LoadMore } from '@/components/load-more';
 import { BlockedPage, ListSkeleton, LoadError } from '@/components/query-state';
+import { GroupFilter } from '@/features/customer-groups/group-filter';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { usePagedList } from '@/lib/query/use-paged-list';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useCan } from '@/providers/current-user';
 import { LeadCreateDialog } from './lead-create-dialog';
+import {
+  type InterestFilter,
+  interestQuery,
+  LeadInterestFilter,
+  useInterestFilter,
+} from './lead-interest-filter';
 import { leadKeys } from './lead-labels';
 import { LeadsTable } from './leads-table';
 
@@ -61,10 +68,12 @@ function LeadsContent() {
   const t = useTranslations('leads');
   const canManage = useCan('leads.manage');
   const [filter, setFilter] = useLeadFilter();
+  const [interest, setInterest] = useInterestFilter();
+  const [groupId, setGroupId] = useState<string | undefined>();
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
   const term = useDebouncedValue(search.trim());
-  const list = useLeadList(filter, term);
+  const list = useLeadList(filter, term, interest, groupId);
   const today = todayIn();
   const counts = list.first;
 
@@ -89,7 +98,9 @@ function LeadsContent() {
         <Figure label={t('figures.overdue')} value={counts?.overdue ?? 0} tone="overdue" />
         <Figure label={t('figures.today')} value={counts?.dueToday ?? 0} tone="accent" />
       </dl>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      {/* Stage first, then the narrowing filters: one row was too tight once group and
+          interest filters joined, and the stage buttons were cut off. */}
+      <div className="flex flex-col gap-3">
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <SegmentedControl
             label={t('filterLabel')}
@@ -99,15 +110,19 @@ function LeadsContent() {
             options={FILTERS.map((value) => ({ value, label: t(`filters.${value}`) }))}
           />
         </div>
-        <Input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t('searchPlaceholder')}
-          aria-label={t('searchLabel')}
-          leading={<Search />}
-          className="lg:w-80"
-        />
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <GroupFilter value={groupId} onChange={setGroupId} className="sm:w-48" />
+          <LeadInterestFilter value={interest} onChange={setInterest} />
+          <Input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchLabel')}
+            leading={<Search />}
+            className="sm:ml-auto lg:w-80"
+          />
+        </div>
       </div>
       <LeadsBody
         list={list}
@@ -121,11 +136,18 @@ function LeadsContent() {
 }
 
 /** The leads the API filters, orders and pages (PRD 9.3), with the late and today counts. */
-function useLeadList(filter: Filter, term: string) {
-  return usePagedList<Lead, LeadPage>([...leadKeys.all, 'page', filter, term], (cursor) =>
+function useLeadList(filter: Filter, term: string, interest: InterestFilter, groupId?: string) {
+  const more = { ...interestQuery(interest), ...(groupId ? { groupId } : {}) };
+  return usePagedList<Lead, LeadPage>([...leadKeys.all, 'page', filter, term, more], (cursor) =>
     expectStatus(
       api.lists.leads({
-        query: { filter, limit: PAGE, ...(term ? { q: term } : {}), ...(cursor ? { cursor } : {}) },
+        query: {
+          filter,
+          limit: PAGE,
+          ...more,
+          ...(term ? { q: term } : {}),
+          ...(cursor ? { cursor } : {}),
+        },
       }),
       200,
     ),

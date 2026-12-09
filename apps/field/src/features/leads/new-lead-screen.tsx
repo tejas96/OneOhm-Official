@@ -18,11 +18,18 @@ import { api, keys } from '@/api/api';
 import { ScreenHeader } from '@/components/screen-header';
 import { useToast } from '@/components/toast';
 import { COMMON } from '@/copy/common';
+import { LEAD_INTEREST } from '@/copy/lead-interest';
 import { LEAD, NEW_LEAD } from '@/copy/sales';
 import { businessClock, businessToday } from '@/lib/dates';
 import { type Checks, isIndianMobile, passes, withoutKeys } from '@/lib/form';
 import { useCurrentUser } from '@/session/session-provider';
 import { defaultFollowUp, FollowUpDates, FollowUpTime } from './follow-up-dates';
+import {
+  bankNameMissing,
+  interestBody,
+  LeadInterestFields,
+  NO_INTEREST,
+} from './lead-interest-fields';
 import { NewLeadAlert } from './new-lead-alert';
 
 /** Capture a lead on site in under a minute; duplicates point to the existing lead. */
@@ -41,6 +48,7 @@ export function NewLeadScreen() {
   const [category, setCategory] = useState<SubsidyCategory>('individual');
   const [next, setNext] = useState(defaultFollowUp());
   const [time, setTime] = useState<string | null>(null);
+  const [interest, setInterest] = useState(NO_INTEREST);
   const [checks, setChecks] = useState<Checks>({});
   const set =
     (key: keyof typeof form, field: string = key) =>
@@ -74,6 +82,7 @@ export function NewLeadScreen() {
             nextActionTime: time,
             nextActionNote: form.nextNote.trim() || null,
             notes: form.notes.trim() || null,
+            ...interestBody(interest),
           },
         }),
       ),
@@ -92,6 +101,7 @@ export function NewLeadScreen() {
     if (form.city.trim().length < 2) found.city = NEW_LEAD.cityRequired;
     if (sizeWp() === undefined) found.estimatedWp = NEW_LEAD.sizeInvalid;
     if (time && minTime && time < minTime) found.nextActionTime = LEAD.sheet.timeInPast;
+    if (bankNameMissing(interest)) found.loanBank = LEAD_INTEREST.bankNameInvalid;
     setChecks(found);
     if (!passes(found)) {
       save.reset();
@@ -219,6 +229,7 @@ export function NewLeadScreen() {
           accessibilityLabel={NEW_LEAD.followUpNote}
         />
       </Field>
+      <LeadInterestFields value={interest} onChange={setInterest} error={errors.loanBank} />
       <Field label={NEW_LEAD.notes} optional={COMMON.optional} error={errors.notes}>
         <Input
           value={form.notes}

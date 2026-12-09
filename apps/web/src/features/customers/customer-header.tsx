@@ -6,10 +6,12 @@ import { ArrowLeft, Link2, Mail, PencilLine, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
+import { GroupTag } from '@/features/customer-groups/group-tag';
 import { SendToCustomerButton } from '@/features/send-to-customer/send-to-customer-button';
 import { OpenChatButton } from '@/features/service/whatsapp/open-chat-button';
 import { formatPhone, swatchFor } from '@/lib/format/contact';
 import { useCan } from '@/providers/current-user';
+import { CustomerAadhaar } from './customer-aadhaar';
 import { EditCustomerSheet } from './edit-customer-sheet';
 
 /** Who the customer is, how to reach them, other accounts on their number, and editing. */
@@ -18,7 +20,7 @@ export function CustomerHeader({
   accounts,
   children,
 }: {
-  readonly customer: Customer;
+  readonly customer: Customer & { readonly aadhaarMasked?: string | null };
   readonly accounts: readonly CustomerAccount[];
   /** The figures row under the name. */
   readonly children: ReactNode;
@@ -42,6 +44,7 @@ export function CustomerHeader({
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="soft">{t(`kind.${customer.kind}`)}</Badge>
+              <GroupTag group={customer.group} />
               <span className="font-mono text-[0.75rem] text-ink-faint uppercase">
                 {t('since', {
                   date: format.dateTime(new Date(customer.createdAt), {
@@ -69,6 +72,9 @@ export function CustomerHeader({
                 </>
               )}
             </p>
+            {customer.aadhaarMasked && (
+              <CustomerAadhaar customerId={customer.id} masked={customer.aadhaarMasked} />
+            )}
             <AccountBadges accounts={accounts} />
           </div>
         </div>

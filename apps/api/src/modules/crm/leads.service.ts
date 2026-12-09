@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Lead, LeadDetail } from '@oneohm/api-contracts';
+import type { Lead, LeadDetail, LeadInterestInput, LeadTemperature } from '@oneohm/api-contracts';
 import { leads } from '@oneohm/database';
 import type { LeadSource, LeadStage, SubsidyCategory } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
@@ -12,6 +12,7 @@ import { resolveReferralCode } from '../referrals/referral-codes';
 import { cancelAllAsks } from '../send-to-customer/send-cancel-all';
 import { followAssignee, lockVisitTarget } from '../visits/follow-assignee';
 import { autoMoveLead, logLead, logLeadChanges, tellLeadOwner } from './lead-history';
+import { hotFirst, interestColumns } from './lead-interest';
 import { alertNobodyFree, assertCanOwnLeads, newLeadOwner, ownerByRule } from './lead-owner';
 import { presentLeads } from './lead-present';
 import { leadVisibility, needsFollowUp, readLeadDetail, unownedLeads } from './lead-read';
@@ -25,7 +26,7 @@ import {
 
 const CLOSED: LeadStage[] = ['won', 'lost'];
 
-export interface NewLead {
+export interface NewLead extends LeadInterestInput {
   name: string;
   phone: string;
   email?: string | null | undefined;
@@ -53,12 +54,16 @@ export class LeadsService {
       search?: string | undefined;
       open?: boolean | undefined;
       unowned?: boolean | undefined;
+      temperature?: LeadTemperature | undefined;
+      wantsLoan?: boolean | undefined;
     },
   ): Promise<Lead[]> {
     const conditions: SQL[] = [leadVisibility(actor)];
     if (filter.stage) conditions.push(eq(leads.stage, filter.stage));
     if (filter.open) conditions.push(needsFollowUp(todayIn()));
     if (filter.unowned) conditions.push(unownedLeads(this.db));
+    if (filter.temperature) conditions.push(eq(leads.temperature, filter.temperature));
+    if (filter.wantsLoan) conditions.push(eq(leads.wantsLoan, true));
     if (filter.search) {
       const term = `%${filter.search}%`;
       const match = or(
@@ -72,7 +77,7 @@ export class LeadsService {
       .select()
       .from(leads)
       .where(and(...conditions))
-      .orderBy(asc(leads.nextActionOn), asc(leads.nextActionTime), desc(leads.createdAt));
+      .orderBy(asc(leads.nextActionOn), asc(leads.nextActionTime), hotFirst, desc(leads.createdAt));
     return presentLeads(this.db, rows);
   }
 
@@ -98,6 +103,7 @@ export class LeadsService {
     const { ruled, owner } = await newLeadOwner(this.db, actor, input);
     if (!owner) throw conflict('Nobody can take new leads yet. Ask an admin to set up Sales.');
     if (input.ownerUserId) await assertCanOwnLeads(this.db, input.ownerUserId);
+    const interest = await interestColumns(this.db, input);
     const [created] = await this.db
       .insert(leads)
       .values({
@@ -115,6 +121,7 @@ export class LeadsService {
         nextActionTime: input.nextActionTime ?? null,
         nextActionNote: input.nextActionNote ?? null,
         notes: input.notes ?? null,
+        ...interest,
       })
       .returning();
     if (!created) throw new Error('Lead insert returned nothing.');
@@ -143,6 +150,8 @@ export class LeadsService {
       await assertCanOwnLeads(this.db, patch.ownerUserId);
     }
     const lost = lostColumns(current, patch, stage, todayIn());
+    const { loanBank: _bank, ...columns } = patch;
+    const interest = await interestColumns(this.db, patch);
     // Reopening a lead that never had an owner gives it one by rule.
     const needsOwner = !CLOSED.includes(stage) && !current.owner && patch.ownerUserId === undefined;
     const ruled = needsOwner ? await ownerByRule(this.db, { city: current.city }) : null;
@@ -156,10 +165,11 @@ export class LeadsService {
         .update(leads)
         .set({
           ...definedOnly({
-            ...patch,
+            ...columns,
             ...lost,
             ...(owner === undefined ? {} : { ownerUserId: owner }),
           }),
+          ...interest,
           ...timeColumns(current, patch),
           ...stepColumns(step, patch.stage),
           ...(stage === 'won' && current.stage !== 'won' ? { wonAt: new Date() } : {}),

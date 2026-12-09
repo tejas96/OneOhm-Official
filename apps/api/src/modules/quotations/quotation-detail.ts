@@ -17,6 +17,7 @@ import {
 import { asc, eq } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
 import { quotationSummaries } from '../../common/read-models/quotation-summary';
+import { leadLoanOf } from '../crm/lead-interest';
 import { invertersOf } from './quotation-inverters';
 
 type LineRow = typeof quotationLines.$inferSelect;
@@ -99,6 +100,7 @@ export async function loadQuotationDetail(db: Database, id: string): Promise<Quo
     rejectionReason: row.rejectionReason,
     structureName: structureNameIn(snapshot.rates, row.structureType),
     costing: savedCosting(snapshot.rates, lines),
+    leadLoan: await leadLoanOf(db, row.leadId),
   };
 }
 

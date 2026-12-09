@@ -10,6 +10,8 @@ export const CAPABILITIES = [
   'marketing.manage',
   'customers.view',
   'customers.manage',
+  /** A customer's Aadhaar in full: reveal (audited). Everyone with customers.view sees it masked. */
+  'customers.identity',
   'surveys.perform',
   'quotations.view',
   'quotations.create',

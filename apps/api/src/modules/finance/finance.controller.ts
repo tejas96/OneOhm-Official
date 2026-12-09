@@ -104,7 +104,7 @@ export class FinanceController {
         };
       },
       listLenders: async () => {
-        assertCan(actor, 'finance.view', 'loans.manage', 'projects.create');
+        assertCan(actor, 'finance.view', 'loans.manage', 'projects.create', 'leads.manage');
         return { status: 200, body: await this.lenders.list() };
       },
       createLender: async ({ body }) => {

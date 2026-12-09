@@ -6,6 +6,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useRef, useState } from 'react';
+import {
+  CustomerGroupField,
+  useGroupChoice,
+} from '@/features/customer-groups/customer-group-field';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { ApiError, describeError } from '@/lib/api/api-error';
 import { useRevealError } from '@/lib/forms/use-reveal-error';
@@ -27,10 +31,12 @@ export function EditPropertyDialog({
   const [error, setError] = useState<ApiError | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   useRevealError(formRef, error);
+  const group = useGroupChoice(property.customerId, open);
   const save = useMutation({
     mutationFn: (body: NonNullable<Parameters<typeof api.crm.updateProperty>[0]['body']>) =>
       expectStatus(api.crm.updateProperty({ params: { id: property.id }, body }), 200),
     onSuccess: async () => {
+      await group.save();
       await queryClient.invalidateQueries({ queryKey: ['customers'] });
       toast({ tone: 'success', title: t('saved') });
       onOpenChange(false);
@@ -90,6 +96,7 @@ export function EditPropertyDialog({
           </p>
         )}
         <PropertyFields initial={property} errors={(field) => error?.fieldErrors[field]} />
+        {open && <CustomerGroupField choice={group} />}
       </form>
     </Dialog>
   );

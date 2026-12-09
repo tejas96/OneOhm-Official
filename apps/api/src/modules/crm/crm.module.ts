@@ -1,8 +1,12 @@
 import { Global, Module } from '@nestjs/common';
 import { CrmController } from './crm.controller';
+import { CustomerAadhaarController } from './customer-aadhaar.controller';
+import { CustomerAadhaarService } from './customer-aadhaar.service';
 import { CustomerActivityService } from './customer-activity.service';
 import { CustomerContactController } from './customer-contact.controller';
 import { CustomerContactService } from './customer-contact.service';
+import { CustomerGroupsController } from './customer-groups.controller';
+import { CustomerGroupsService } from './customer-groups.service';
 import { CustomersService } from './customers.service';
 import { LeadCampaignsController } from './lead-campaigns.controller';
 import { LeadCampaignsService } from './lead-campaigns.service';
@@ -23,6 +27,8 @@ import { SiteConnectionService } from './site-connection.service';
     LeadStepsController,
     LeadCampaignsController,
     CustomerContactController,
+    CustomerGroupsController,
+    CustomerAadhaarController,
     PhoneMatchController,
     WebsiteLeadController,
     SiteConnectionController,
@@ -35,10 +41,12 @@ import { SiteConnectionService } from './site-connection.service';
     LeadStepsService,
     LeadCampaignsService,
     CustomerContactService,
+    CustomerGroupsService,
+    CustomerAadhaarService,
     LeadIntakeService,
     SiteConnectionService,
     SalesChecksService,
   ],
-  exports: [CustomersService, LeadsService, LeadIntakeService],
+  exports: [CustomersService, LeadsService, LeadIntakeService, CustomerAadhaarService],
 })
 export class CrmModule {}

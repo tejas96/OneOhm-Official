@@ -10,6 +10,7 @@ import {
 import { effectiveStep, type LeadStage, type LeadStep } from '@oneohm/domain';
 import { and, eq, notInArray, sql } from 'drizzle-orm';
 import type { Actor } from '../../common/auth/actor';
+import { interestChangeNote } from './lead-interest-history';
 import { STAGE_LABEL } from './lead-labels';
 import { loadLeadSteps, movedNote } from './lead-steps-read';
 import { type LeadPatch, type lostColumns, lostNote } from './lead-update';
@@ -83,6 +84,8 @@ export async function logLeadChanges(
   if (move) await logLead(db, current.id, actor.userId, move.kind, move.note);
   const followUp = followUpNote(current, patch);
   if (followUp) await logLead(db, current.id, actor.userId, 'follow_up', followUp);
+  const interest = await interestChangeNote(db, current, patch);
+  if (interest) await logLead(db, current.id, actor.userId, 'note', interest, true);
   if (!owner || owner === current.owner?.id) return;
   const [person] = await db.select({ name: users.fullName }).from(users).where(eq(users.id, owner));
   const note = `Owner set to ${person?.name ?? 'someone new'}.`;

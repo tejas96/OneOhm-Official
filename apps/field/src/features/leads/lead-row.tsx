@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { LEAD, LEADS } from '@/copy/sales';
 import { whenLabel } from './follow-up-dates';
+import { InterestPills } from './lead-interest-tags';
 
 const STAGE_TONE: Readonly<Record<Lead['stage'], Tone>> = {
   new: 'review',
@@ -38,7 +39,10 @@ export function LeadRow({ lead }: { readonly lead: Lead }) {
         <ChevronRight size={18} color={theme.colors.textTertiary} />
       </View>
       <View style={styles.bottom}>
-        <StatusPill tone={STAGE_TONE[lead.stage]} label={LEADS.stage[lead.stage]} size="sm" />
+        <View style={styles.pills}>
+          <StatusPill tone={STAGE_TONE[lead.stage]} label={LEADS.stage[lead.stage]} size="sm" />
+          <InterestPills lead={lead} />
+        </View>
         {lead.revisitDue ? (
           <StatusPill tone="atRisk" label={LEAD.revisitDue} size="sm" />
         ) : (
@@ -58,5 +62,6 @@ const styles = StyleSheet.create({
   card: { gap: 10, paddingVertical: 16 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1, gap: 2 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, flexShrink: 1 },
   bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

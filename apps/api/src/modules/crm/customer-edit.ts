@@ -4,6 +4,7 @@ import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, notFound } from '../../common/http/errors';
 import { definedOnly, type Patch } from '../../common/patch';
+import { assertGroupChoosable } from './customer-group-rules';
 
 export type CustomerPatch = Patch<{
   name: string;
@@ -11,6 +12,8 @@ export type CustomerPatch = Patch<{
   email: string | null;
   kind: 'individual' | 'organization';
   gstin: string | null;
+  /** One group per customer; null takes them out of it. */
+  groupId: string | null;
 }>;
 
 /**
@@ -32,6 +35,10 @@ export async function editCustomer(
       .where(and(eq(customers.phoneE164, patch.phone), ne(customers.id, id)))
       .limit(1);
     if (other) throw conflict(`${other.name} already has this phone number.`, 'duplicate_phone');
+  }
+  // An archived group stays on its customers but cannot be newly chosen.
+  if (patch.groupId && patch.groupId !== current.groupId) {
+    await assertGroupChoosable(db, patch.groupId);
   }
   const { phone, ...rest } = patch;
   const sent = definedOnly({ ...rest, phoneE164: phone });
