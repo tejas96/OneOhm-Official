@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useLeadSteps } from '@/features/settings/lead-steps/use-lead-steps';
 import { useVisits } from '@/features/visits/use-visits';
 import { ApiError } from '@/lib/api/api-error';
+import { LeadInterestEditor } from './lead-interest-editor';
 import { STAGE_TONE } from './lead-labels';
 import { LostLeadDialog } from './lost-lead-dialog';
 import { needsSurveyBooking } from './survey-booking';
@@ -120,6 +121,7 @@ export function LeadStageCard({
           {error}
         </p>
       )}
+      <LeadInterestEditor lead={lead} canManage={canManage} />
       {canManage && (
         <SurveyBookingDialog
           lead={lead}

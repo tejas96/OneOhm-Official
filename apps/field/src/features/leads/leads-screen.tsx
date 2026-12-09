@@ -1,4 +1,4 @@
-import type { Lead } from '@oneohm/api-contracts';
+import { LEAD_TEMPERATURES, type Lead, type LeadTemperature } from '@oneohm/api-contracts';
 import {
   Button,
   ChoiceChips,
@@ -19,12 +19,15 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { api, keys } from '@/api/api';
 import { COMMON } from '@/copy/common';
+import { LEAD_INTEREST } from '@/copy/lead-interest';
 import { LEADS } from '@/copy/sales';
 import { businessToday } from '@/lib/dates';
 import { useCan } from '@/session/session-provider';
 import { LeadRow } from './lead-row';
 
 type Filter = keyof typeof LEADS.filters;
+type Heat = 'any' | LeadTemperature;
+const HEATS: readonly Heat[] = ['any', ...LEAD_TEMPERATURES];
 
 /** A follow-up due today or earlier, or a lost lead whose revisit day has come. */
 const isDue = (lead: Lead, today: string) =>
@@ -49,6 +52,7 @@ export function LeadsScreen() {
   const theme = useTheme();
   const canCreate = useCan('leads.manage');
   const [filter, setFilter] = useState<Filter>('all');
+  const [heat, setHeat] = useState<Heat>('any');
   const [search, setSearch] = useState('');
   const query = useQuery({
     queryKey: keys.leads,
@@ -57,8 +61,12 @@ export function LeadsScreen() {
   const today = businessToday();
   const leads = (query.data ?? [])
     .filter((lead) => matches(lead, filter, search, today))
-    .sort((left, right) =>
-      (left.nextActionOn ?? '9999').localeCompare(right.nextActionOn ?? '9999'),
+    .filter((lead) => heat === 'any' || lead.temperature === heat)
+    // Hot leads first among those due the same day.
+    .sort(
+      (left, right) =>
+        (left.nextActionOn ?? '9999').localeCompare(right.nextActionOn ?? '9999') ||
+        Number(right.temperature === 'hot') - Number(left.temperature === 'hot'),
     );
   const due = (query.data ?? []).filter((lead) => isDue(lead, today)).length;
 
@@ -97,6 +105,15 @@ export function LeadsScreen() {
         }))}
         value={filter}
         onChange={setFilter}
+      />
+      <ChoiceChips
+        label={LEAD_INTEREST.filterLabel}
+        choices={HEATS.map((value) => ({
+          value,
+          label: value === 'any' ? LEAD_INTEREST.filterAny : LEAD_INTEREST.temperatures[value],
+        }))}
+        value={heat}
+        onChange={setHeat}
       />
       {query.isPending ? <LoadingState label={LEADS.loading} /> : null}
       {query.isError ? (

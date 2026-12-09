@@ -1,4 +1,4 @@
-import type { LeadDetail } from '@oneohm/api-contracts';
+import type { LeadDetail, LeadInterestInput } from '@oneohm/api-contracts';
 import { type LeadLostReason, type LeadStage, lostLeadProblem } from '@oneohm/domain';
 import { invalid } from '../../common/http/errors';
 import type { Patch } from '../../common/patch';
@@ -17,7 +17,8 @@ export type LeadPatch = Patch<{
   lostReason: string | null;
   revisitOn: string | null;
   estimatedWp: number | null;
-}>;
+}> &
+  LeadInterestInput;
 
 export const isOpenStage = (stage: LeadStage) => !CLOSED.includes(stage);
 
