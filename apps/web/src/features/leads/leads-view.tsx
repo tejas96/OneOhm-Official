@@ -98,7 +98,9 @@ function LeadsContent() {
         <Figure label={t('figures.overdue')} value={counts?.overdue ?? 0} tone="overdue" />
         <Figure label={t('figures.today')} value={counts?.dueToday ?? 0} tone="accent" />
       </dl>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      {/* Stage first, then the narrowing filters: one row was too tight once group and
+          interest filters joined, and the stage buttons were cut off. */}
+      <div className="flex flex-col gap-3">
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <SegmentedControl
             label={t('filterLabel')}
@@ -108,7 +110,7 @@ function LeadsContent() {
             options={FILTERS.map((value) => ({ value, label: t(`filters.${value}`) }))}
           />
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <GroupFilter value={groupId} onChange={setGroupId} className="sm:w-48" />
           <LeadInterestFilter value={interest} onChange={setInterest} />
           <Input
@@ -118,7 +120,7 @@ function LeadsContent() {
             placeholder={t('searchPlaceholder')}
             aria-label={t('searchLabel')}
             leading={<Search />}
-            className="lg:w-80"
+            className="sm:ml-auto lg:w-80"
           />
         </div>
       </div>
