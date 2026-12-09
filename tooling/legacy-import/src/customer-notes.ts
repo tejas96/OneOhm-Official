@@ -3,8 +3,12 @@
 import { tidy } from './shared.js';
 
 type Row = Record<string, unknown>;
-const text = (value: unknown) =>
-  typeof value === 'string' || typeof value === 'number' ? tidy(String(value)) : undefined;
+/** Text as people read it: numbers from the database lose trailing zeros ("500.00" → "500"). */
+const text = (value: unknown) => {
+  if (typeof value === 'number') return String(value);
+  if (typeof value !== 'string') return undefined;
+  return /^\d+\.\d+$/.test(value.trim()) ? String(Number(value)) : tidy(value);
+};
 const day = (value: unknown) =>
   value instanceof Date
     ? value.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })

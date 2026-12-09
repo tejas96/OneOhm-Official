@@ -37,3 +37,24 @@ Satara. 18 sites with other PIN codes got their city as the district — check t
 ## Not in this step
 DISCOM change requests saved inside 50 sites → Step 16 (projects). Documents on 125 sites → Step 8
 (files).
+
+## Live QA (2026-12-09)
+Clicked through in the practice app with the imported data (web and field app):
+- Lead page: temperature and loan/bank changes save, and each writes a history line
+  ("Temperature: Hot → Cold.", "Wants a loan, bank: …", "No longer wants a loan.") — added in this QA.
+- **Found and fixed:** 925 open leads had no next follow-up, so the new app refused any change to
+  them. Owner: they are now due on switch day (note "Follow up — no date in the old app").
+  Expect a long "to follow up today" list on switch day.
+- **Found and fixed:** old bank names now link to the Lending partners list when the bank is listed
+  (7 of 12); others stay as typed.
+- Survey lines read "roof area sq ft: 400", not "400.00".
+- Edit customer: group change, Aadhaar replace and remove (audit logged). Settings → Customer
+  groups: rename, merge (customers move, old group archived), archive. Customers list group filter.
+- Won, lost (reason + Reopen), no-site and multi-site leads show correctly. Dark mode checked.
+
+## For the owner / team
+- 188 customer names are in ALL CAPITALS as typed in the old app (e.g. "ABHAY VIJAY KALANTRE").
+- 14 customers have the same site entered twice (same address and consumer number) — the team
+  checks and archives the extra one; nothing was removed by the import.
+- Running the import again resets imported fields to the old values, over edits made in the new
+  app. On switch day it runs once, before staff start using the app.
