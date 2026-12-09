@@ -53,3 +53,13 @@ export function officeFacts(
   if (address) facts.discom_office_address = address;
   return facts;
 }
+
+/** The DISCOM an office picker opens on: the one most customer sites use, else the first. */
+export function busiestDiscom<T extends { readonly siteCount?: number | undefined }>(
+  discoms: readonly T[],
+): T | undefined {
+  return discoms.reduce<T | undefined>(
+    (best, discom) => (best && (best.siteCount ?? 0) >= (discom.siteCount ?? 0) ? best : discom),
+    undefined,
+  );
+}

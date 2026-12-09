@@ -45,6 +45,8 @@ export const discomSchema = z.object({
   state: z.string(),
   expectedDays: z.number().int(),
   active: z.boolean(),
+  /** Customer sites on this DISCOM (in the list only): pickers open on the busiest one. */
+  siteCount: z.number().int().min(0).optional(),
 });
 export type Discom = z.infer<typeof discomSchema>;
 

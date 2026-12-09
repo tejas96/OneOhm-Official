@@ -2,6 +2,7 @@
 
 import type { Discom } from '@oneohm/api-contracts';
 import { Select } from '@oneohm/design-system/web';
+import { busiestDiscom } from '@oneohm/domain';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { OfficesSection } from '@/features/discom/offices-section';
@@ -16,7 +17,8 @@ function useChosenDiscom(discoms: readonly Discom[]) {
   const params = useSearchParams();
   const usable = discoms.filter((discom) => discom.active);
   const code = params.get('discom');
-  const chosen = discoms.find((discom) => discom.code === code) ?? usable[0] ?? discoms[0] ?? null;
+  const chosen =
+    discoms.find((discom) => discom.code === code) ?? busiestDiscom(usable) ?? discoms[0] ?? null;
   const choose = (next: string) => {
     const query = new URLSearchParams(params);
     query.set('discom', next);

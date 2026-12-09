@@ -1,6 +1,7 @@
 'use client';
 
 import { Select } from '@oneohm/design-system/web';
+import { busiestDiscom } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
@@ -18,7 +19,7 @@ export function DeskOffices() {
   if (discoms.isPending) return <ListSkeleton label={t('offices.loading')} rows={3} />;
   if (discoms.isError) return <LoadError error={discoms.error} onRetry={() => discoms.refetch()} />;
   const usable = discoms.data.filter((discom) => discom.active);
-  const chosen = usable.find((discom) => discom.id === picked) ?? usable[0];
+  const chosen = usable.find((discom) => discom.id === picked) ?? busiestDiscom(usable);
   if (!chosen) return null;
   return (
     <div className="flex flex-col gap-6">
