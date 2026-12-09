@@ -153,3 +153,18 @@ One sample project was made by hand from an imported accepted quote (practice DB
 9. New task with no old step → done when a later task is done.
 10. Open task assignee → old person if active with the role, else a team member with the role, else empty.
 11. Target finish → old end date, else start + quote weeks.
+12. Loan projects (82) → loan on; the 5 known banks move; bank and amount empty on the rest for the team to fill.
+13. Default project manager → **A.B. Jamdade** for the 362 projects with no manager and for the 11 whose old manager has left. Active old managers stay.
+14. Facts with no place → **Add** as project facts (dev item below).
+15. Step map → the best match above, and **every old step** (name, done or not, date, person) goes in one history note on the project, so nothing is lost if a match is wrong.
+
+## Dev plan (needs owner OK before build)
+Branch `feat/project-import-facts` from `feat/quotation-notes` (PR #18), in OneOhm-profile.
+1. Add 7 project facts (`packages/domain/src/tasks/fact-fields.ts`): earthing details (text),
+   application date (date), agreement date (date), witness — consumer name, witness — licensee name,
+   licensee signatory name, licensee address (long). A stored earthing-details fact prints on reports
+   in place of the one worked out from earthing resistance.
+2. Project page → Reports tab: a read-only **"Recorded details"** list of every fact the project has,
+   with its label, so staff can see old facts (today facts show only inside the task that records them).
+   English messages in `apps/web/messages/en-IN`. Field app: no change (tasks there still show their facts).
+3. Live QA on web (Reports tab, light + dark), then the import script.
