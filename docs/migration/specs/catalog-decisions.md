@@ -20,3 +20,12 @@ Field list and counts: `docs/migration/step13-catalog-gap-register.md`.
 | Add to products | Model number, description (all); wattage range (panels); phase, MPPT channels, voltage (inverters) |
 | System size range (inverters) | Archive |
 | Performance warranty (panels) | Add per panel; the warranty record uses it, else the company value |
+
+## Owner answers to the open points (2026-12-09)
+| Point | Decision |
+|---|---|
+| Panel with no old price | Not imported |
+| Store name | "AVI Assocaites" (as in the old app) |
+| Aluminium rail ₹840/kW vs 6 parts | Open: owner asked for a before/after example |
+| Contractor from old vendors | Imported with the details the old app has |
+| Office name spelling | Kept as in the old app |

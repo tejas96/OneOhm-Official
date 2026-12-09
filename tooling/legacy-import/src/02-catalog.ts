@@ -70,7 +70,8 @@ async function main(): Promise<void> {
 
 async function importAll(target: pg.Client, data: Old, ledger: Ledger) {
   for (const p of data.products.filter((x) => !isStructure(x))) {
-    await importProduct(target, p, ledger);
+    if (p.price === null) await skipUnpriced(target, p, ledger);
+    else await importProduct(target, p, ledger);
   }
   await importStructures(target, data.products.filter(isStructure), ledger);
   const used = new Set(data.products.map((p) => p.price_id));
@@ -97,14 +98,23 @@ async function checkTotals(target: pg.Client, products: OldProduct[], ledger: Le
      join products p on p.id = m.new_id where m.area = $1 and m.new_table = 'products'`,
     [AREA],
   );
-  const goods = products.filter((p) => !isStructure(p));
+  const goods = products.filter((p) => !isStructure(p) && p.price !== null);
   const expected = goods.reduce((sum, p) => sum + productRow(p).pricePaise, 0);
-  ledger.total('panels and inverters in new system', goods.length, rows[0]?.n ?? 0);
+  ledger.total('priced panels and inverters in new system', goods.length, rows[0]?.n ?? 0);
   ledger.total('their prices, paise', expected, rows[0]?.paise ?? 0);
-  const noPrice = goods.filter((p) => p.price === null).map((p) => p.code);
-  if (noPrice.length) {
-    process.stdout.write(`Needs a price (kept off new quotations): ${noPrice.join(', ')}\n`);
+}
+
+/** Owner (2026-12-09): a product the old app never priced is not imported. */
+async function skipUnpriced(target: pg.Client, p: OldProduct, ledger: Ledger) {
+  const id = await mapped(target, 'products', p.id, 'products');
+  if (id) {
+    await target.query('delete from products where id = $1', [id]);
+    await target.query(
+      "delete from legacy_import.id_map where old_table = 'products' and old_id = $1",
+      [p.id],
+    );
   }
+  ledger.note('products', p.id, 'skipped', 'no price in the old app (owner: not imported)');
 }
 
 async function importProduct(target: pg.Client, p: OldProduct, ledger: Ledger) {

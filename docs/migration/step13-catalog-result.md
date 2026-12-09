@@ -25,12 +25,17 @@ The 10 starter products were removed. The archive file sits in `reports/archive/
 - Structure price per kW = old base × cost multiplier (₹700 × 10 = ₹7,000); aluminium rail ₹840,
   ground mount ₹7,000 update the built-in kinds; the other 5 are new kinds.
 
-## Open points for the owner
-1. One panel has no price in the old app ("Waaree … 49-510Wp", code WAAREE-500Wp-PERC-DCR): imported
-   off new quotations. Price it in the app, or leave it archived.
-2. The old store's name and code look swapped (name "AVI Assocaites", code "Oneohm Hub Store").
-   Imported name: "AVI Assocaites". Which name should the store have?
-3. Aluminium rail is priced from its 6 parts in the new app; the ₹840 per kW is used only if
-   the parts are removed.
-4. The contractor from the old vendors has no kinds of work yet; pick them in Contractors.
-5. Office names keep the old spelling (e.g. "Kolhapur O& M Urabn Dn"); rename in the app if wanted.
+## Owner answers (2026-12-09)
+1. The unpriced panel (WAAREE-500Wp-PERC-DCR) is not imported (no old quote used it). Products: 110 moved, 1 skipped.
+2. The store keeps the old name "AVI Assocaites".
+3. Aluminium rail: owner asked for a before/after example first (still open).
+4. The contractor is imported with the details the old app has; kinds of work are picked later in the app.
+5. Office names keep the old spelling.
+
+## Found while answering 3: old installation pricing is not migrated yet
+The old app priced installation from `installation_pricing` (100 rows, one per kW from 1 to 100):
+fixed material, MSEDCL charges, electrical work, loading, labour, a floor amount (+25 % per floor),
+transport ₹35/km, and a profit % per size (20 % at 2 kW, 18 % at 3 kW, 15 % from 6 kW). GST was
+split 5 % on equipment and 18 % on services. The new app prices the same work from the Rate card
+(cable metres, earthing, ACDB/DCDB, installation per kW, transport, liaisoning, one margin), which
+still holds starter values. This needs its own decision before quotations are compared or migrated.
