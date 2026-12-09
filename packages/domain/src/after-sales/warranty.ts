@@ -27,6 +27,26 @@ export const DEFAULT_WARRANTY_POLICY: WarrantyPolicy = {
 /** The longest cover anyone can set, in years. */
 export const MAX_WARRANTY_YEARS = 40;
 
+/**
+ * The cover for one kind with the product's own years laid over the Settings years: the
+ * maker's warranty years and, for panels, its performance years. Missing values keep Settings.
+ */
+export function policyWithProduct(
+  policy: WarrantyPolicy,
+  kind: AssetKind,
+  product: {
+    readonly years?: number | null | undefined;
+    readonly performanceYears?: number | null | undefined;
+  },
+): WarrantyPolicy {
+  const term = policy[kind];
+  const years = product.years || term.years;
+  const performanceYears =
+    kind === 'panel' && product.performanceYears ? product.performanceYears : term.performanceYears;
+  if (years === term.years && performanceYears === term.performanceYears) return policy;
+  return { ...policy, [kind]: { years, performanceYears } };
+}
+
 const pad = (value: number) => String(value).padStart(2, '0');
 
 /** The same day `months` later; a day the month lacks (31 Feb) becomes its last day. */

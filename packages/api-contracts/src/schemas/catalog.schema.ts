@@ -1,4 +1,4 @@
-import { LINE_CATEGORIES } from '@oneohm/domain';
+import { ELECTRIC_PHASES, LINE_CATEGORIES } from '@oneohm/domain';
 import { z } from 'zod';
 import { idSchema, paiseSchema } from '../common/primitives';
 
@@ -19,6 +19,17 @@ export const productSchema = z.object({
   efficiencyBp: z.number().int().nullable().optional(),
   technology: z.string().nullable().optional(),
   warrantyYears: z.number().int().nullable().optional(),
+  /** Catalog spec §1: model and a short hint for pickers (all categories). */
+  modelNumber: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  /** Panels: the batch wattage range and the maker's performance warranty. */
+  minWattageWp: z.number().int().nullable().optional(),
+  maxWattageWp: z.number().int().nullable().optional(),
+  performanceWarrantyYears: z.number().int().nullable().optional(),
+  /** Inverters: output phase, MPPT channels and voltage. */
+  phase: z.enum(ELECTRIC_PHASES).nullable().optional(),
+  mpptCount: z.number().int().nullable().optional(),
+  voltage: z.string().nullable().optional(),
   /** The maker's datasheet, when uploaded. */
   datasheet: z.object({ id: idSchema, name: z.string() }).nullable().optional(),
   /** Printed on tax invoices (QA bug 25). */

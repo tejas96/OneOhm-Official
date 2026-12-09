@@ -10,6 +10,7 @@ import {
   unitSchema,
 } from '../common/primitives';
 import { costingCardSchema } from './costing.schema';
+import { productFieldsAgree, productSpecShape } from './product-fields.schema';
 
 const amountSchema = z.number().int().nonnegative('Use zero or more.');
 /** The price engine's configurable rates (PRD 3.9): the costing card. Amounts are paise. */
@@ -47,6 +48,7 @@ export const productInputSchema = z.object({
   technology: z.string().trim().max(80).nullable().optional(),
   warrantyYears: z.number().int().min(0).max(40, 'Use at most 40 years.').nullable().optional(),
   hsnSac: hsnSacSchema.nullable().optional(),
+  ...productSpecShape,
   active: z.boolean(),
 });
 export type ProductInput = z.infer<typeof productInputSchema>;
@@ -63,8 +65,13 @@ function priceWhenQuoted(
       message: 'Set a selling price above ₹0, or turn off "Available for new quotations".',
     });
 }
-export const productCreateSchema = productInputSchema.superRefine(priceWhenQuoted);
-export const productUpdateSchema = productInputSchema.partial().superRefine(priceWhenQuoted);
+export const productCreateSchema = productInputSchema
+  .superRefine(priceWhenQuoted)
+  .superRefine(productFieldsAgree);
+export const productUpdateSchema = productInputSchema
+  .partial()
+  .superRefine(priceWhenQuoted)
+  .superRefine(productFieldsAgree);
 
 export const discomInputSchema = z.object({
   code: z.string().trim().min(2, 'Use at least 2 characters.').max(20).toUpperCase(),

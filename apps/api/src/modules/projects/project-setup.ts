@@ -23,8 +23,11 @@ type Property = typeof properties.$inferSelect;
 type Quotation = typeof quotations.$inferSelect;
 type Product = typeof products.$inferSelect;
 
+/** Make and model for the report facts, e.g. "Deye 10 kW (SUN-10K-G)" (catalog spec §1). */
 const productName = (product: Product) =>
-  `${product.brand === 'Starter catalog' ? '' : `${product.brand} `}${product.name}`;
+  `${product.brand === 'Starter catalog' ? '' : `${product.brand} `}${product.name}${
+    product.modelNumber?.trim() ? ` (${product.modelNumber.trim()})` : ''
+  }`;
 
 export interface InverterProduct {
   readonly product: Product;

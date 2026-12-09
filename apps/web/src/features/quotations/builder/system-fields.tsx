@@ -2,12 +2,13 @@
 
 import type { Product } from '@oneohm/api-contracts';
 import { cn, Field, Input, SearchSelect, SegmentedControl } from '@oneohm/design-system/web';
-import { formatWp } from '@oneohm/shared';
+import { panelWattageText } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
-import { productOptions, useSearchWords } from '@/components/product-search';
+import { productOptions, useSearchWords, withHint } from '@/components/product-search';
 import { InverterRowsField } from '../inverter-rows';
 import { dcCapacityWp } from '../inverter-rows-state';
 import type { BuilderState, SubsidyCategory, SystemType } from './builder-state';
+import { useProperty } from './property-summary';
 
 const CATEGORIES: readonly SubsidyCategory[] = ['individual', 'society', 'commercial'];
 const SYSTEM_TYPES: readonly SystemType[] = ['on_grid', 'hybrid', 'off_grid'];
@@ -38,6 +39,7 @@ export function SystemFields({
   const categoryT = useTranslations('quotations.category');
   const typeT = useTranslations('quotations.systemType');
   const words = useSearchWords();
+  const site = useProperty(state.propertyId);
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-5 md:grid-cols-2">
@@ -106,10 +108,11 @@ export function SystemFields({
             {...words}
             value={state.panelProductId ?? undefined}
             onValueChange={(value) => patch({ panelProductId: value, panelChosen: true })}
-            options={productOptions(
-              catalog.panels,
-              (product) =>
-                `${formatWp(product.wattageWp ?? 0)} · ${product.dcr ? 'DCR' : t('nonDcr')}`,
+            options={productOptions(catalog.panels, (product) =>
+              withHint(
+                product,
+                `${panelWattageText(product) || '0 Wp'} · ${product.dcr ? 'DCR' : t('nonDcr')}`,
+              ),
             )}
           />
         </Field>
@@ -126,6 +129,7 @@ export function SystemFields({
         error={inverterError(errors)}
         hint={state.inverterChosen ? undefined : t('inverterHint')}
         needsBattery={state.systemType !== 'on_grid' || state.batteryProductId !== null}
+        sitePhase={site.data?.phase ?? null}
       />
 
       {state.systemType !== 'on_grid' && (

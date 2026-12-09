@@ -234,6 +234,7 @@
     },
     "complete": {
       "title": "Complete task",
+      "outsideRange": "Outside the quoted panel range ({range}). Check the label; you can still save.",
       "records": "Details this task records",
       "evidence": "Evidence this task asks for",
       "note": "Evidence notes",

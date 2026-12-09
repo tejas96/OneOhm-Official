@@ -78,6 +78,8 @@ export const TASK = {
   captureTitle: 'What to record',
   recordedTitle: 'What was recorded',
   dateHint: 'As YYYY-MM-DD, e.g. 2026-11-04',
+  outsideRange: (range: string) =>
+    `Outside the quoted panel range (${range}). Check the label; you can still save.`,
   captureBody:
     'Fill in what you found on site. Details already recorded on the project can stay empty.',
   // QA F11: office tasks (design, purchase order) are not done on a site.

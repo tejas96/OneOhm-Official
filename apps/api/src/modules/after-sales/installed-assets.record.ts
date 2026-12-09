@@ -8,7 +8,13 @@ import {
   quotationLines,
   quotations,
 } from '@oneohm/database';
-import { type AssetKind, parseSerials, type WarrantyPolicy, warrantyFor } from '@oneohm/domain';
+import {
+  type AssetKind,
+  parseSerials,
+  policyWithProduct,
+  type WarrantyPolicy,
+  warrantyFor,
+} from '@oneohm/domain';
 import { eq, inArray } from 'drizzle-orm';
 import { invertersOf } from '../quotations/quotation-inverters';
 import { warrantyPolicyOf } from './commissioned-on';
@@ -22,6 +28,8 @@ type Product = {
   wattageWp: number | null;
   /** The maker's years the quotation printed; null leaves the Settings years. */
   warrantyYears?: number | null;
+  /** Panels: the maker's performance years; null leaves the Settings years. */
+  performanceWarrantyYears?: number | null;
 };
 type NewAsset = typeof installedAssets.$inferInsert;
 
@@ -40,18 +48,20 @@ interface Sources {
 }
 
 /**
- * The cover for one kind: the product's own warranty years when it has them, as the
- * quotation printed them, else the years set in Settings → Warranty.
+ * The cover for one kind: the product's own warranty years (and a panel's performance
+ * years) when it has them, as the quotation printed them, else the years set in Settings → Warranty.
  */
 function asset(
   sources: Sources,
   kind: AssetKind,
   fields: Partial<NewAsset>,
   productYears?: number | null,
+  performanceYears?: number | null,
 ): NewAsset {
-  const policy = productYears
-    ? { ...sources.policy, [kind]: { ...sources.policy[kind], years: productYears } }
-    : sources.policy;
+  const policy = policyWithProduct(sources.policy, kind, {
+    years: productYears,
+    performanceYears,
+  });
   const cover = warrantyFor(kind, sources.startsOn, policy);
   return {
     projectId: sources.projectId,
@@ -104,6 +114,7 @@ export function assetsFrom(sources: Sources): NewAsset[] {
           quantity: Number.isInteger(counted) && counted > 0 ? counted : sources.moduleCount,
         },
         sources.panel.warrantyYears,
+        sources.panel.performanceWarrantyYears,
       ),
     );
   }
@@ -188,6 +199,7 @@ export async function recordInstalledAssets(
       brand: products.brand,
       wattageWp: products.wattageWp,
       warrantyYears: products.warrantyYears,
+      performanceWarrantyYears: products.performanceWarrantyYears,
     })
     .from(products)
     .where(

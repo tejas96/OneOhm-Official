@@ -1,5 +1,6 @@
 import type { FactFieldInfo, ProjectTask } from '@oneohm/api-contracts';
-import { Card, ChoiceChips, Field, Input, Text } from '@oneohm/mobile-ui';
+import { wattageOutsideRange } from '@oneohm/domain';
+import { Card, ChoiceChips, Field, Input, Text, useTheme } from '@oneohm/mobile-ui';
 import { StyleSheet, View } from 'react-native';
 import { COMMON } from '@/copy/common';
 import { TASK } from '@/copy/tasks';
@@ -20,7 +21,14 @@ interface FieldsProps {
 const factError = (errors: Readonly<Record<string, string>>, key: string) =>
   errors[key] ?? errors[`facts.${key}`];
 
+/** A value outside the field's range (the quoted panel's wattage) warns; it never blocks. */
+const outsideRange = (field: FactFieldInfo, value: string | undefined) =>
+  field.range
+    ? wattageOutsideRange(value, { minWattageWp: field.range.min, maxWattageWp: field.range.max })
+    : false;
+
 function FactFields({ fields, facts, errors, onFact }: FieldsProps) {
+  const theme = useTheme();
   return fields.map((field) => (
     <Field
       key={field.key}
@@ -49,6 +57,11 @@ function FactFields({ fields, facts, errors, onFact }: FieldsProps) {
           accessibilityLabel={field.label}
         />
       )}
+      {field.range && outsideRange(field, facts[field.key]) ? (
+        <Text variant="bodySm" color={theme.status.atRisk.fg} accessibilityRole="alert">
+          {TASK.outsideRange(field.range.text)}
+        </Text>
+      ) : null}
     </Field>
   ));
 }

@@ -94,6 +94,21 @@ describe('installed assets from the quotation', () => {
     expect(rows[0]?.performanceEndsOn).toBe('2051-10-31');
   });
 
+  it('records the panel product’s performance years when the catalog has them', () => {
+    const rows = assetsFrom({
+      ...base,
+      panel: {
+        ...product('p', 'Mono PERC module', 545),
+        warrantyYears: 12,
+        performanceWarrantyYears: 30,
+      },
+    });
+    expect(rows[0]).toMatchObject({
+      warrantyEndsOn: '2038-10-31',
+      performanceEndsOn: '2056-10-31',
+    });
+  });
+
   it('records the shortest years when inverter models differ', () => {
     const rows = assetsFrom({
       ...base,
