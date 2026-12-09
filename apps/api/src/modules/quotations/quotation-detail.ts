@@ -19,7 +19,7 @@ import { notFound } from '../../common/http/errors';
 import { quotationSummaries } from '../../common/read-models/quotation-summary';
 import { leadLoanOf } from '../crm/lead-interest';
 import { invertersOf } from './quotation-inverters';
-import { productNamesOf } from './quotation-products';
+import { currentStructureName, productNamesOf } from './quotation-products';
 
 type LineRow = typeof quotationLines.$inferSelect;
 
@@ -105,7 +105,9 @@ export async function loadQuotationDetail(db: Database, id: string): Promise<Quo
       row.batteryProductId,
       ...inverters.map((pick) => pick.productId),
     ]),
-    structureName: structureNameIn(snapshot.rates, row.structureType),
+    structureName: snapshot.rates
+      ? structureNameIn(snapshot.rates, row.structureType)
+      : await currentStructureName(db, row.structureType),
     costing: savedCosting(snapshot.rates, lines),
     leadLoan: await leadLoanOf(db, row.leadId),
   };

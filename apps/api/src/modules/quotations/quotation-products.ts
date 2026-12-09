@@ -1,5 +1,6 @@
-import { type Database, products } from '@oneohm/database';
-import { inArray } from 'drizzle-orm';
+import { type Database, products, rateCards } from '@oneohm/database';
+import { toCostingCard } from '@oneohm/domain';
+import { desc, inArray } from 'drizzle-orm';
 
 /** The starter catalog's placeholder brand is not shown before a product name. */
 const PLACEHOLDER_BRAND = 'Starter catalog';
@@ -24,4 +25,18 @@ export async function productNamesOf(
       brand && brand !== PLACEHOLDER_BRAND ? `${brand} ${name}` : name,
     ]),
   );
+}
+
+/**
+ * The structure kind's name in today's rate card, for a quotation that kept no rates of its
+ * own (one moved from the old app). Null keeps the built-in words.
+ */
+export async function currentStructureName(db: Database, type: string): Promise<string | null> {
+  const [row] = await db
+    .select({ rates: rateCards.rates })
+    .from(rateCards)
+    .orderBy(desc(rateCards.updatedAt))
+    .limit(1);
+  if (!row) return null;
+  return toCostingCard(row.rates).sites[type]?.name?.trim() || null;
 }
