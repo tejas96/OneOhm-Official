@@ -10,6 +10,7 @@ export const SECTIONS = [
   'rewards',
   'leadSteps',
   'leadAssignment',
+  'customerGroups',
   'whatsappOnboarding',
   'products',
   'rates',
@@ -39,7 +40,10 @@ export type Section = (typeof SECTIONS)[number];
 export const MENU: readonly NavGroup<Section>[] = [
   { key: 'company', items: ['company', 'roles', 'rewards'] },
   { key: 'hours', items: ['workingTime', 'visits', 'workforce'] },
-  { key: 'leads', items: ['leadSteps', 'leadAssignment', 'whatsappOnboarding'] },
+  {
+    key: 'leads',
+    items: ['leadSteps', 'leadAssignment', 'customerGroups', 'whatsappOnboarding'],
+  },
   { key: 'pricing', items: ['products', 'rates', 'payments', 'approvals'] },
   { key: 'projects', items: ['projectTypes', 'tasks', 'documents', 'discoms', 'assignment'] },
   { key: 'messages', items: ['messages', 'reminders', 'dashboard'] },

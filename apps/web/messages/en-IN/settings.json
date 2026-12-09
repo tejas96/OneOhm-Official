@@ -25,6 +25,7 @@
       "approvals": "Approvals",
       "assignment": "Task assignment",
       "leadAssignment": "Lead assignment",
+      "customerGroups": "Customer groups",
       "reminders": "Reminders",
       "dashboard": "Late and due-soon",
       "automation": "Automation runs",
@@ -124,7 +125,8 @@
       },
       "customers": {
         "view": "See customers and properties",
-        "manage": "Edit customers and properties"
+        "manage": "Edit customers and properties",
+        "identity": "See a customer's full Aadhaar"
       },
       "surveys": {
         "perform": "Carry out site surveys"
