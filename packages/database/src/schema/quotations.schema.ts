@@ -16,7 +16,6 @@ import {
   productCategoryEnum,
   quantityBasisEnum,
   quotationStatusEnum,
-  structureTypeEnum,
   subsidyCategoryEnum,
   systemTypeEnum,
 } from './enums';
@@ -53,7 +52,8 @@ export const quotations = pgTable(
       .notNull()
       .references(() => products.id),
     batteryProductId: uuid('battery_product_id').references(() => products.id),
-    structureType: structureTypeEnum('structure_type').notNull(),
+    /** A structure kind key from the rate card (built-in or added in Settings → Rate card). */
+    structureType: text('structure_type').notNull(),
     floors: integer('floors').notNull(),
     distanceKm: integer('distance_km').notNull().default(0),
     dcCableMeters: doublePrecision('dc_cable_meters'),
