@@ -50,7 +50,7 @@ of quotes not moved 1,979.
 
 ## For the owner / team
 - 225 totals-only quotes show "Our cost ₹0" and the whole subtotal as margin: the old app kept
-  no cost for them. They are shown as "Not set", like Step 13 product costs.
+  no cost for them (cost 0 means "not known", as with Step 13 product costs).
 - 27 old quotes had no structure type: they show "Custom structure".
 - 2 quotes have a negative margin (the discount was larger than the old profit).
 - All 382 accepted quotes sit under "Accepted, no project yet" until Step 16 links the projects.
