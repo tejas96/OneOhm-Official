@@ -38,6 +38,8 @@ async function readOld(old: pg.Client) {
     vendors: await all('select * from vendors where deleted_at is null'),
     discoms: await all('select * from discoms where deleted_at is null'),
     warehouses: await all('select * from warehouses where deleted_at is null'),
+    installation_pricing: await all('select * from installation_pricing'),
+    quote_configurations: await all('select * from quote_configurations'),
   };
 }
 
@@ -87,6 +89,9 @@ async function importAll(target: pg.Client, data: Old, ledger: Ledger) {
   note('brand_product_types', 'skipped', 'archived (owner)');
   note('product_types', 'skipped', 'covered by fixed categories');
   note('product_type_attributes', 'skipped', 'covered by fixed spec fields');
+  // Owner: the new Rate card prices quotes; the old pricing setup is kept for reference only.
+  note('installation_pricing', 'skipped', 'archived (new Rate card prices quotes)');
+  note('quote_configurations', 'skipped', 'archived (new Rate card prices quotes)');
   await importVendors(target, data.vendors, ledger);
   await importOffices(target, data.discoms, ledger);
   await importStore(target, data.warehouses, ledger);
@@ -173,6 +178,8 @@ function writeArchive(data: Old) {
     brand_product_types: data.brand_product_types,
     product_types: data.product_types,
     product_type_attributes: data.product_type_attributes,
+    installation_pricing: data.installation_pricing,
+    quote_configurations: data.quote_configurations,
     extras,
   };
   const dir = join(reportsDir, 'archive');

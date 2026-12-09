@@ -26,6 +26,14 @@ Field list and counts: `docs/migration/step13-catalog-gap-register.md`.
 |---|---|
 | Panel with no old price | Not imported |
 | Store name | "AVI Assocaites" (as in the old app) |
-| Aluminium rail ₹840/kW vs 6 parts | Open: owner asked for a before/after example |
+| Aluminium rail ₹840/kW vs 6 parts | New app's way: priced from its parts; ₹840/kW kept as the benchmark used when a kind has no parts |
 | Contractor from old vendors | Imported with the details the old app has |
 | Office name spelling | Kept as in the old app |
+
+## Owner rule (2026-12-09): the new app is the reference
+The old app's way of working is not copied. Migration moves the old **data** correctly into the new
+app's way; when the new app lacks a place for important data (e.g. model number), we add a field.
+- Old installation pricing table (`installation_pricing`: per-size packages, profit % by size,
+  transport ₹35/km, floor +25 %, GST 5 %/18 % split): **not migrated as pricing**. Quotes are
+  priced by the new Rate card. The table is kept in the archive file for reference.
+- Old quotations will move as records with their own old totals; they are not re-priced.

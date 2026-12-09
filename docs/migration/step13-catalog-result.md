@@ -28,7 +28,7 @@ The 10 starter products were removed. The archive file sits in `reports/archive/
 ## Owner answers (2026-12-09)
 1. The unpriced panel (WAAREE-500Wp-PERC-DCR) is not imported (no old quote used it). Products: 110 moved, 1 skipped.
 2. The store keeps the old name "AVI Assocaites".
-3. Aluminium rail: owner asked for a before/after example first (still open).
+3. Aluminium rail: priced the new app's way (from its parts); ₹840/kW stays as its benchmark.
 4. The contractor is imported with the details the old app has; kinds of work are picked later in the app.
 5. Office names keep the old spelling.
 
@@ -38,4 +38,4 @@ fixed material, MSEDCL charges, electrical work, loading, labour, a floor amount
 transport ₹35/km, and a profit % per size (20 % at 2 kW, 18 % at 3 kW, 15 % from 6 kW). GST was
 split 5 % on equipment and 18 % on services. The new app prices the same work from the Rate card
 (cable metres, earthing, ACDB/DCDB, installation per kW, transport, liaisoning, one margin), which
-still holds starter values. This needs its own decision before quotations are compared or migrated.
+still holds starter values. Owner (2026-12-09): not migrated as pricing — the new Rate card is the reference; the table is archived.
