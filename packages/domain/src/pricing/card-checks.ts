@@ -2,10 +2,11 @@ import {
   type CostingCard,
   MATERIAL_KINDS,
   type RateKind,
-  STRUCTURE_TYPES,
+  type SiteSetup,
   type StructureType,
 } from './costing-card';
 import type { CostingDetail } from './costing-detail';
+import { structureKindProblems } from './structure-kinds';
 
 export interface CardProblem {
   readonly path: readonly (string | number)[];
@@ -27,8 +28,7 @@ export function rateUses(card: CostingCard, key: string): RateUse[] {
   const uses: RateUse[] = [];
   if (card.jobItems.some((item) => item.rate === key)) uses.push({ where: 'job', site: null });
   if (card.extraFloor.rate === key) uses.push({ where: 'extraFloor', site: null });
-  for (const site of STRUCTURE_TYPES) {
-    const setup = card.sites[site];
+  for (const [site, setup] of Object.entries(card.sites)) {
     if (setup.parts.some((part) => part.rate === key)) uses.push({ where: 'part', site });
     if (setup.routes.some((route) => route.cable === key)) uses.push({ where: 'route', site });
     if (setup.routes.some((route) => route.routing === key)) uses.push({ where: 'routing', site });
@@ -41,10 +41,10 @@ export function rateUses(card: CostingCard, key: string): RateUse[] {
 /**
  * Why a card cannot be saved, or nothing: rate line keys are unique and free, every rate
  * a site or job item names exists and is of the right kind, products sit only on stock,
- * and the target margin leaves room for a price.
+ * structure kinds are sound, and the target margin leaves room for a price.
  */
 export function cardProblems(card: CostingCard): CardProblem[] {
-  const problems: CardProblem[] = [];
+  const problems: CardProblem[] = structureKindProblems(card);
   const kinds = new Map<string, RateKind>();
   card.rateLines.forEach((line, index) => {
     if (
@@ -85,7 +85,7 @@ export function cardProblems(card: CostingCard): CardProblem[] {
     need(['jobItems', index, 'rate'], item.rate, any);
   });
   need(['extraFloor', 'rate'], card.extraFloor.rate, ['labour']);
-  for (const site of STRUCTURE_TYPES) checkSite(card, site, need);
+  for (const [site, setup] of Object.entries(card.sites)) checkSite(site, setup, need);
   if (card.pricing.marginBp >= 9_000) {
     problems.push({ path: ['pricing', 'marginBp'], message: 'Use a margin below 90%.' });
   }
@@ -94,8 +94,7 @@ export function cardProblems(card: CostingCard): CardProblem[] {
 
 type Need = (path: CardProblem['path'], key: string | null, allowed: readonly RateKind[]) => void;
 
-function checkSite(card: CostingCard, site: StructureType, need: Need): void {
-  const setup = card.sites[site];
+function checkSite(site: StructureType, setup: SiteSetup, need: Need): void {
   const at = (...rest: (string | number)[]) => ['sites', site, ...rest];
   setup.parts.forEach((part, index) => {
     need(at('parts', index, 'rate'), part.rate, ['structure', 'labour', 'other']);

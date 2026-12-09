@@ -51,6 +51,7 @@ export const QUOTE = {
     ground_mount: 'Ground mount',
     custom: 'Custom',
   },
+  structureArchived: (name: string) => `${name} (archived)`,
   floors: 'Floors',
   checks: {
     size: 'Enter a size from 0.5 to 2000 kW.',

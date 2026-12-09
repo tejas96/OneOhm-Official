@@ -61,6 +61,10 @@ const equipmentRuleSchema = z.object({
 });
 
 export const siteSetupSchema = z.object({
+  /** The short name people pick; built-in kinds use their own words until renamed. */
+  name: z.string().trim().max(60).optional(),
+  /** Not offered for new quotations; quotations that have it keep it. */
+  archived: z.boolean().optional(),
   label: z.string().trim().min(2, 'Name the structure.').max(120),
   perKw: z.object({ pricePaise: amountSchema, costPaise: amountSchema }),
   heightM: z.number().min(0).max(20),
@@ -83,7 +87,8 @@ export const costingCardSchema = z
   .object({
     version: z.literal(2),
     rateLines: z.array(rateLineSchema).max(200),
-    sites: z.object(sitesShape),
+    // Every built-in kind, and any kind the card adds; card checks vet the added keys.
+    sites: z.object(sitesShape).catchall(siteSetupSchema),
     jobItems: z.array(rateItemSchema).max(30),
     extraFloor: z.object({
       rate: rateKeySchema.nullable(),

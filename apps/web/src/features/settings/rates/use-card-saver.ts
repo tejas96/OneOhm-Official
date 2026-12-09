@@ -4,6 +4,7 @@ import type { RateCardValues } from '@oneohm/api-contracts';
 import { useToast } from '@oneohm/design-system/web';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { STRUCTURE_KINDS_KEY } from '@/features/quotations/structure-kinds';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { SETTINGS_KEYS } from '../use-settings';
@@ -24,6 +25,7 @@ export function useCardSaver() {
       () => expectStatus(api.catalog.updateRateCard({ body: next }), 200),
       (result) => {
         queryClient.setQueryData(SETTINGS_KEYS.rateCard, result);
+        void queryClient.invalidateQueries({ queryKey: STRUCTURE_KINDS_KEY });
         toast({ title: settingsT('saved'), reference: result.name, tone: 'success' });
       },
     );

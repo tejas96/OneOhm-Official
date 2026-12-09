@@ -7,15 +7,28 @@ import type { LineCategory } from './quote-pricing';
  * basis points (100 = 1%), lengths are metres.
  */
 
-/** Kinds of site, named after the mounting structure they need. */
-export const STRUCTURE_TYPES = [
+/**
+ * The kinds of site every card has, named after the mounting structure they need. They can
+ * be renamed and archived but never removed; a card may add more (Settings → Rate card).
+ */
+export const BUILT_IN_STRUCTURE_TYPES = [
   'rcc_elevated',
   'tin_shed',
   'aluminium_rail',
   'ground_mount',
   'custom',
 ] as const;
-export type StructureType = (typeof STRUCTURE_TYPES)[number];
+export type BuiltInStructureType = (typeof BUILT_IN_STRUCTURE_TYPES)[number];
+/** The built-in kinds; the survey maps roofs onto these. */
+export const STRUCTURE_TYPES = BUILT_IN_STRUCTURE_TYPES;
+/** A structure kind's key: a built-in kind, or one the card adds. */
+export type StructureType = string;
+
+/** Lower case letters, digits and underscores, at most 40. */
+export const STRUCTURE_KEY_PATTERN = /^[a-z0-9][a-z0-9_]{0,39}$/;
+export const isStructureKey = (value: string): boolean => STRUCTURE_KEY_PATTERN.test(value);
+export const isBuiltInStructureType = (value: string): value is BuiltInStructureType =>
+  (BUILT_IN_STRUCTURE_TYPES as readonly string[]).includes(value);
 
 /** What a rate line prices; decides where it sits on the quotation and in the cost. */
 export const RATE_KINDS = [
@@ -115,6 +128,10 @@ export interface EquipmentRule {
 
 /** Everything a quick quote assumes about one kind of site until the survey says more. */
 export interface SiteSetup {
+  /** The short name people pick; built-in kinds use their own words until renamed. */
+  readonly name?: string | undefined;
+  /** Not offered for new quotations; quotations that have it keep it. */
+  readonly archived?: boolean | undefined;
   /** Names the structure line when no parts are listed. */
   readonly label: string;
   /** Benchmark per kW, used only when the structure has no parts. */
@@ -146,7 +163,8 @@ export interface TravelSetup {
 export interface CostingCard {
   readonly version: 2;
   readonly rateLines: readonly RateLine[];
-  readonly sites: Readonly<Record<StructureType, SiteSetup>>;
+  /** Every built-in kind, and any kind the card adds. */
+  readonly sites: Readonly<Record<BuiltInStructureType, SiteSetup> & Record<string, SiteSetup>>;
   /** On every job: kits, per-kW installation, the DISCOM work. */
   readonly jobItems: readonly RateItem[];
   /** Extra labour per kW for each floor above `freeFloors`. */

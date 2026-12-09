@@ -1,4 +1,4 @@
-import type { CostingCard, RateLine, SiteSetup, StructureType } from './costing-card';
+import type { BuiltInStructureType, CostingCard, RateLine, SiteSetup } from './costing-card';
 
 /** A price and cost pair, in paise. */
 interface Pair {
@@ -33,7 +33,7 @@ export interface LegacyRateCard {
 export const DEFAULT_ROAD_FACTOR_BP = 13_000;
 
 /** The names the old engine printed for each structure. */
-const STRUCTURE_LABELS: Readonly<Record<StructureType, string>> = {
+const STRUCTURE_LABELS: Readonly<Record<BuiltInStructureType, string>> = {
   rcc_elevated: 'Elevated RCC-roof structure (galvanised steel)',
   tin_shed: 'Mounting structure on tin shed (aluminium rail)',
   aluminium_rail: 'Aluminium rail structure on RCC roof',
@@ -42,7 +42,7 @@ const STRUCTURE_LABELS: Readonly<Record<StructureType, string>> = {
 };
 
 /** Height and tilt each kind of site starts from; the survey or a manager can change them. */
-const LAYOUT: Readonly<Record<StructureType, Pick<SiteSetup, 'heightM' | 'tiltDeg'>>> = {
+const LAYOUT: Readonly<Record<BuiltInStructureType, Pick<SiteSetup, 'heightM' | 'tiltDeg'>>> = {
   rcc_elevated: { heightM: 1.5, tiltDeg: 15 },
   tin_shed: { heightM: 0.3, tiltDeg: 0 },
   aluminium_rail: { heightM: 0.5, tiltDeg: 15 },
@@ -75,12 +75,12 @@ const rate = (
  * the per-kW installation line; nothing new is charged.
  */
 export function cardFromLegacy(old: LegacyRateCard): CostingCard {
-  const perKw: Readonly<Record<StructureType, Pair>> = {
+  const perKw: Readonly<Record<BuiltInStructureType, Pair>> = {
     ...old.structurePerKw,
     aluminium_rail: old.structurePerKw.tin_shed,
     custom: old.structurePerKw.rcc_elevated,
   };
-  const site = (type: StructureType): SiteSetup => ({
+  const site = (type: BuiltInStructureType): SiteSetup => ({
     label: STRUCTURE_LABELS[type],
     perKw: { pricePaise: perKw[type].price, costPaise: perKw[type].cost },
     ...LAYOUT[type],
