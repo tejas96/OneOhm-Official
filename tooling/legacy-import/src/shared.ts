@@ -187,3 +187,15 @@ export function one<T>(rows: readonly T[], what: string): T {
   if (row === undefined) throw new Error(`Expected ${what}, got nothing.`);
   return row;
 }
+
+/** Rows grouped by a key, in their original order (Map.groupBy without the ES2024 lib). */
+export function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const row of rows) {
+    const k = key(row);
+    const list = out.get(k);
+    if (list) list.push(row);
+    else out.set(k, [row]);
+  }
+  return out;
+}
