@@ -94,6 +94,8 @@ export const leadQuotationSchema = z.object({
   effectivePaise: z.number().int(),
   discountPendingApproval: z.boolean(),
   createdAt: instantSchema,
+  /** The quote's free notes, if any. */
+  notes: z.string().nullable().optional(),
 });
 export type LeadQuotation = z.infer<typeof leadQuotationSchema>;
 

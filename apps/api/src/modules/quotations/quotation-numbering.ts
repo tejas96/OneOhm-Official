@@ -1,6 +1,14 @@
 import { nextInSeries, quotations, type Transaction } from '@oneohm/database';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
+export interface NumberSlot {
+  readonly number: string;
+  readonly revision: number;
+  readonly previousQuotationId: string | null;
+  /** The previous revision's notes, carried forward so they are not lost. */
+  readonly notes: string | null;
+}
+
 export interface RevisionOf {
   readonly id: string;
   readonly number: string;
@@ -17,15 +25,21 @@ export async function numberFor(
   propertyId: string,
   today: string,
   revisionOf?: RevisionOf,
-): Promise<{ number: string; revision: number; previousId: string | null }> {
+): Promise<NumberSlot> {
   if (revisionOf)
     return {
       number: revisionOf.number,
       revision: revisionOf.revision + 1,
-      previousId: revisionOf.id,
+      previousQuotationId: revisionOf.id,
+      notes: await notesOf(tx, revisionOf.id),
     };
   const [previous] = await tx
-    .select({ id: quotations.id, number: quotations.number, revision: quotations.revision })
+    .select({
+      id: quotations.id,
+      number: quotations.number,
+      revision: quotations.revision,
+      notes: quotations.notes,
+    })
     .from(quotations)
     .where(
       and(eq(quotations.propertyId, propertyId), inArray(quotations.status, ['draft', 'sent'])),
@@ -37,7 +51,12 @@ export async function numberFor(
       .update(quotations)
       .set({ status: 'superseded', updatedAt: new Date() })
       .where(eq(quotations.id, previous.id));
-    return { number: previous.number, revision: previous.revision + 1, previousId: previous.id };
+    return {
+      number: previous.number,
+      revision: previous.revision + 1,
+      previousQuotationId: previous.id,
+      notes: previous.notes,
+    };
   }
   const number = await nextInSeries(tx, {
     column: quotations.number,
@@ -45,5 +64,13 @@ export async function numberFor(
     width: 4,
     lockKey: 'quotation',
   });
-  return { number, revision: 1, previousId: null };
+  return { number, revision: 1, previousQuotationId: null, notes: null };
+}
+
+async function notesOf(tx: Transaction, id: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ notes: quotations.notes })
+    .from(quotations)
+    .where(eq(quotations.id, id));
+  return row?.notes ?? null;
 }

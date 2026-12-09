@@ -70,9 +70,7 @@ export class QuotationsService {
         .insert(quotations)
         .values(
           quotationRow(input, priced, {
-            number: slot.number,
-            revision: slot.revision,
-            previousQuotationId: slot.previousId,
+            ...slot,
             leadId,
             customerId: property.customerId,
             propertyId: property.id,

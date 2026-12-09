@@ -71,6 +71,11 @@ export function LeadQuotes({ quotations }: { readonly quotations: readonly LeadQ
                   {formatInr(quotation.effectivePaise)} · {shortMoment(quotation.createdAt)}
                 </Text>
               </View>
+              {quotation.notes ? (
+                <Text variant="bodySm" tone="secondary" numberOfLines={3}>
+                  {quotation.notes}
+                </Text>
+              ) : null}
             </View>
             {opening === quotation.id ? (
               <ActivityIndicator color={theme.colors.accent} />

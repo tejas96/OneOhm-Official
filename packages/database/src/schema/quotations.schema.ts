@@ -83,6 +83,8 @@ export const quotations = pgTable(
     rejectedAt: instant('rejected_at'),
     /** What the customer said when turning it down (PRD 3.5 rejection tracking). */
     rejectionReason: text('rejection_reason'),
+    /** Free notes on the quote (site needs, what the customer asked for); carried to the next revision. */
+    notes: text('notes'),
     createdByUserId: uuid('created_by_user_id').references(() => users.id),
     version: version(),
     createdAt: createdAt(),

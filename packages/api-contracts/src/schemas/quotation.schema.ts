@@ -208,9 +208,19 @@ export const quotationDetailSchema = quotationSummarySchema.extend({
   customerPhone: z.string(),
   /** What the customer said when turning it down. */
   rejectionReason: z.string().nullable().optional(),
+  /** Free notes on the quote; editable while it is open. */
+  notes: z.string().nullable().optional(),
+  /** Names of the quoted products, also those archived since, keyed by product id. */
+  productNames: z.record(z.string(), z.string()).optional(),
   /** How the price was reached, from its saved lines and the rates it snapshotted. */
   costing: quotationCostingSchema.optional(),
   /** The lead asked for a loan: Create project starts with Loan ticked and this bank. */
   leadLoan: leadLoanSchema.nullable().optional(),
 });
 export type QuotationDetail = z.infer<typeof quotationDetailSchema>;
+
+export const QUOTATION_NOTES_MAX = 2000;
+export const quotationNotesInputSchema = z.object({
+  notes: z.string().trim().max(QUOTATION_NOTES_MAX).nullable(),
+});
+export type QuotationNotesInput = z.infer<typeof quotationNotesInputSchema>;
