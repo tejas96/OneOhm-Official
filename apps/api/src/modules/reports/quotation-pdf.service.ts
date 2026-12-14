@@ -72,6 +72,7 @@ export class QuotationPdfService {
         performanceWarrantyYears: product.performanceWarrantyYears,
         mpptCount: product.mpptCount,
         voltage: product.voltage,
+        capacityWh: product.capacityWh,
       };
     };
     const panel = label(detail.input.panelProductId);

@@ -1,25 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  Discom,
-  DiscomInput,
-  Product,
-  ProductInput,
-  RateCardSettings,
-  RateCardValues,
-} from '@oneohm/api-contracts';
+import type { Discom, DiscomInput, RateCardSettings, RateCardValues } from '@oneohm/api-contracts';
 import { discoms, products, quotations, rateCards, STARTER_RATE_CARD_NAME } from '@oneohm/database';
 import { type CostingCard, toCostingCard } from '@oneohm/domain';
-import { and, asc, desc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
 import { definedOnly, type Patch } from '../../common/patch';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
-import { assertProductShape, offCategoryNulls } from './product-shape';
-import { productViews } from './product-view';
 import { quotesBrokenBy } from './rate-card-use';
-import { rateLinesUsing, rateProductProblem } from './rate-products';
+import { rateProductProblem } from './rate-products';
 import { assertStructureKindsKept } from './structure-kinds';
 
 const OWN_RATE_CARD_NAME = 'OneOhm rate card';
@@ -31,8 +22,8 @@ const withoutStamps = <T extends { createdAt: Date; updatedAt: Date }>({
 }: T) => row;
 
 /**
- * Settings → Catalog & rates: products, DISCOMs and the rate card (PRD 3.9, 7.2); subsidy
- * rules have their own service. Every change is audited; accepted quotations keep their
+ * Settings → Catalog & rates: DISCOMs and the rate card (PRD 3.9, 7.2); products and subsidy
+ * rules have their own services. Every change is audited; accepted quotations keep their
  * own snapshot.
  */
 @Injectable()
@@ -41,48 +32,6 @@ export class CatalogAdminService {
     @Inject(DATABASE) private readonly db: Database,
     @Inject(ENVIRONMENT) private readonly env: Environment,
   ) {}
-
-  async allProducts(): Promise<Product[]> {
-    const rows = await this.db
-      .select()
-      .from(products)
-      .orderBy(asc(products.category), asc(products.name));
-    return productViews(this.db, rows);
-  }
-
-  async createProduct(actor: Actor, input: ProductInput): Promise<Product> {
-    await this.assertSkuFree(input.sku);
-    assertProductShape(input);
-    const values = { ...input, ...offCategoryNulls(input) };
-    const [row] = await this.db.insert(products).values(values).returning();
-    if (!row) throw new Error('Product insert returned nothing.');
-    await recordAudit(this.db, actor.userId, 'product.created', 'product', row.id, { ...input });
-    return this.view(row);
-  }
-
-  async updateProduct(actor: Actor, id: string, patch: Patch<ProductInput>): Promise<Product> {
-    const [existing] = await this.db.select().from(products).where(eq(products.id, id)).limit(1);
-    if (!existing) throw notFound('That product');
-    if (patch.sku && patch.sku !== existing.sku) await this.assertSkuFree(patch.sku, id);
-    const edited = definedOnly(patch);
-    const changes = { ...edited, ...offCategoryNulls({ ...existing, ...edited }) };
-    assertProductShape({ ...existing, ...changes });
-    if (existing.active && changes.active === false) await this.assertNotOnRateCard(id);
-    const [row] = await this.db
-      .update(products)
-      .set({ ...changes, updatedAt: new Date() })
-      .where(eq(products.id, id))
-      .returning();
-    if (!row) throw notFound('That product');
-    await recordAudit(this.db, actor.userId, 'product.updated', 'product', id, changes);
-    return this.view(row);
-  }
-
-  private async view(row: typeof products.$inferSelect): Promise<Product> {
-    const [product] = await productViews(this.db, [row]);
-    if (!product) throw notFound('That product');
-    return product;
-  }
 
   async createDiscom(actor: Actor, input: DiscomInput): Promise<Discom> {
     const [taken] = await this.db
@@ -128,6 +77,7 @@ export class CatalogAdminService {
     return {
       name: row.name,
       starter: row.name === STARTER_RATE_CARD_NAME,
+      version: row.version,
       updatedAt: row.updatedAt.toISOString(),
       rates: {
         ...rates,
@@ -136,28 +86,45 @@ export class CatalogAdminService {
     };
   }
 
-  async updateRateCard(actor: Actor, rates: RateCardValues): Promise<RateCardSettings> {
-    const [row] = await this.db
-      .select({ id: rateCards.id })
-      .from(rateCards)
-      .orderBy(desc(rateCards.updatedAt))
-      .limit(1);
-    if (!row) throw notFound('The rate card');
-    await this.assertRateProducts(rates);
-    assertStructureKindsKept((await this.rateCard()).rates, rates);
-    await this.assertOpenQuotesKept(rates);
-    // A linked product's GST is read from the catalog when pricing, never stored here.
-    const saved = {
-      ...rates,
-      rateLines: rates.rateLines.map(({ taxRateBp: _tax, ...line }) => line),
-    };
-    await this.db
-      .update(rateCards)
-      .set({ name: OWN_RATE_CARD_NAME, rates: saved, updatedAt: new Date() })
-      .where(eq(rateCards.id, row.id));
-    await recordAudit(this.db, actor.userId, 'rate_card.updated', 'rate_card', row.id, {
-      ...rates,
+  /**
+   * `cardVersion` is the version the person opened: an older one is refused before anything
+   * else is checked, so two people never overwrite each other's prices.
+   */
+  async updateRateCard(
+    actor: Actor,
+    rates: RateCardValues,
+    cardVersion?: number,
+  ): Promise<RateCardSettings> {
+    await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({ id: rateCards.id, version: rateCards.version })
+        .from(rateCards)
+        .orderBy(desc(rateCards.updatedAt))
+        .limit(1)
+        .for('update');
+      if (!row) throw notFound('The rate card');
+      if (cardVersion !== undefined && cardVersion !== row.version)
+        throw conflict('Someone else changed the rate card. Reload and try again.', 'stale');
+      await this.assertRateProducts(rates);
+      assertStructureKindsKept((await this.rateCard()).rates, rates);
+      await this.assertOpenQuotesKept(rates);
+      // A linked product's GST is read from the catalog when pricing, never stored here.
+      const saved = {
+        ...rates,
+        rateLines: rates.rateLines.map(({ taxRateBp: _tax, ...line }) => line),
+      };
+      await tx
+        .update(rateCards)
+        .set({
+          name: OWN_RATE_CARD_NAME,
+          rates: saved,
+          version: sql`${rateCards.version} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(eq(rateCards.id, row.id));
+      await recordAudit(tx, actor.userId, 'rate_card.updated', 'rate_card', row.id, { ...rates });
     });
+    // After the commit: `rateCard` reads on another connection.
     return this.rateCard();
   }
 
@@ -197,27 +164,5 @@ export class CatalogAdminService {
       `${broken.length === 1 ? '1 open quote uses' : `${broken.length} open quotes use`} a rate you removed or changed (${broken.slice(0, 5).join(', ')}). Edit those quotes first, or keep the rate.`,
       'rate_in_use',
     );
-  }
-
-  /** A product a rate line sells cannot be archived: the rate would sell it on. */
-  private async assertNotOnRateCard(id: string): Promise<void> {
-    const card = await this.rateCard();
-    const using = rateLinesUsing(card.rates.rateLines, id);
-    if (using.length === 0) return;
-    throw conflict(
-      `This product is linked to the rate card (${using.join(', ')}). Unlink it there before archiving it.`,
-      'product_on_rate_card',
-    );
-  }
-
-  private async assertSkuFree(sku: string, exceptId?: string): Promise<void> {
-    const [taken] = await this.db
-      .select({ id: products.id })
-      .from(products)
-      .where(
-        exceptId ? and(eq(products.sku, sku), ne(products.id, exceptId)) : eq(products.sku, sku),
-      )
-      .limit(1);
-    if (taken) throw conflict('Another product already uses this SKU.', 'duplicate_sku');
   }
 }

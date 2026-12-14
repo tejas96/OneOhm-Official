@@ -1,0 +1,72 @@
+import type { RateCardSettings } from '@oneohm/api-contracts';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { closeDb, rows } from '../support/db';
+import { Session } from '../support/http';
+import { retireProducts } from '../support/products';
+
+type Refusal = { code: string; fieldErrors?: Record<string, string> };
+
+// Settings → Rate card: the second of two people who save it is told so, and nothing is lost.
+describe('The rate card', () => {
+  let admin: Session;
+  let before: { id: string; name: string; rates: string } | undefined;
+  const open = () => admin.get<RateCardSettings>('/settings/rate-card');
+  const save = (rates: RateCardSettings['rates'], cardVersion: number) =>
+    admin.raw<RateCardSettings & Refusal>(
+      'PUT',
+      `/settings/rate-card?cardVersion=${cardVersion}`,
+      rates,
+    );
+  const priced = (card: RateCardSettings, key: string, pricePaise: number) => ({
+    ...card.rates,
+    rateLines: card.rates.rateLines.map((line) =>
+      line.key === key ? { ...line, pricePaise } : line,
+    ),
+  });
+  const priceOf = (card: RateCardSettings, key: string) =>
+    card.rates.rateLines.find((line) => line.key === key)?.pricePaise;
+
+  beforeAll(async () => {
+    admin = await Session.admin();
+    [before] = await rows<{ id: string; name: string; rates: string }>(
+      'SELECT id, name, rates::text AS rates FROM rate_cards ORDER BY updated_at DESC LIMIT 1',
+    );
+  });
+  afterAll(async () => {
+    // By SQL: through the API an added structure kind can only be archived.
+    if (before)
+      await rows('UPDATE rate_cards SET name = $2, rates = $3::jsonb WHERE id = $1', [
+        before.id,
+        before.name,
+        before.rates,
+      ]);
+    await retireProducts();
+    await closeDb();
+  });
+
+  it('the second save of the rate card is refused', async () => {
+    const opened = await open();
+    const first = await save(priced(opened, 'installation', 555_500), opened.version);
+    expect(first.status).toBe(200);
+    expect(first.body.version).toBe(opened.version + 1);
+    expect(priceOf(first.body, 'installation')).toBe(555_500);
+
+    const travel = { ...opened.rates.travel, flatPaise: 222_200 };
+    const second = await save({ ...opened.rates, travel }, opened.version);
+    expect(second.status).toBe(409);
+    expect(second.body.code).toBe('stale');
+    const now = await open();
+    expect(priceOf(now, 'installation')).toBe(555_500);
+    expect(now.rates.travel.flatPaise).toBe(opened.rates.travel.flatPaise);
+  });
+
+  it('an old card reads as stale, not as another error', async () => {
+    const opened = await open();
+    const custom = opened.rates.sites.custom;
+    const added = { ...opened.rates.sites, form_kind: { ...custom, name: 'Form kind (test)' } };
+    expect((await save({ ...opened.rates, sites: added }, opened.version)).status).toBe(200);
+    const late = await save(opened.rates, opened.version);
+    expect(late.status).toBe(409);
+    expect(late.body.code).toBe('stale');
+  });
+});

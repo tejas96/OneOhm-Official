@@ -21,6 +21,8 @@ export const rateCardSettingsSchema = z.object({
   name: z.string(),
   /** True while the seeded starter values have never been saved from Settings. */
   starter: z.boolean(),
+  /** Goes up with every save; send it back so an older form cannot overwrite a newer one. */
+  version: z.number().int(),
   updatedAt: instantSchema,
   rates: rateCardSchema,
 });
@@ -46,7 +48,13 @@ export const productInputSchema = z.object({
     .nullable()
     .optional(),
   technology: z.string().trim().max(80).nullable().optional(),
-  warrantyYears: z.number().int().min(0).max(40, 'Use at most 40 years.').nullable().optional(),
+  warrantyYears: z
+    .number()
+    .int()
+    .min(1, 'Use at least 1 year, or leave it empty.')
+    .max(40, 'Use at most 40 years.')
+    .nullable()
+    .optional(),
   hsnSac: hsnSacSchema.nullable().optional(),
   ...productSpecShape,
   active: z.boolean(),
@@ -70,6 +78,10 @@ export const productCreateSchema = productInputSchema
   .superRefine(productFieldsAgree);
 export const productUpdateSchema = productInputSchema
   .partial()
+  .extend({
+    /** The version the form was opened with; an older one is refused (`stale`). */
+    version: z.number().int().positive().optional(),
+  })
   .superRefine(priceWhenQuoted)
   .superRefine(productFieldsAgree);
 
