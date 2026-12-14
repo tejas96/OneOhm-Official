@@ -8,6 +8,7 @@ import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, forbidden, invalid, notFound } from '../../common/http/errors';
 import { STAFF_NOTICES } from '../../common/notices';
+import { userRefOf } from '../../common/photo-url';
 import { DATABASE, type Database } from '../../config/core.module';
 import { inMonth } from './monthly-review.read';
 import { isStaff } from './points';
@@ -32,15 +33,17 @@ export class PointsService {
         fullName: users.fullName,
         total: sql<number>`coalesce(sum(${pointsEntries.points}), 0)::int`,
         thisMonth: sql<number>`coalesce(sum(${pointsEntries.points}) filter (where ${thisMonth}), 0)::int`,
+        // Last, so `3 desc` below still sorts by the total.
+        avatar: users.avatarDocumentId,
       })
       .from(pointsEntries)
       .innerJoin(users, eq(users.id, pointsEntries.userId))
       // People who have left drop off the live board; their rows stay in history.
       .where(and(eq(pointsEntries.status, 'approved'), eq(users.status, 'active')))
-      .groupBy(users.id, users.fullName)
+      .groupBy(users.id, users.fullName, users.avatarDocumentId)
       .orderBy(sql`3 desc`, users.fullName);
-    return rows.map(({ id, fullName, total, thisMonth }) => ({
-      user: { id, fullName },
+    return rows.map(({ id, fullName, total, thisMonth, avatar }) => ({
+      user: userRefOf(id, fullName, avatar),
       total,
       thisMonth,
     }));

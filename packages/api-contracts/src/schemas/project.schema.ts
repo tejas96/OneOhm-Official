@@ -1,6 +1,12 @@
 import { EPC_STAGES, PROJECT_TYPES, WAITING_PARTIES } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
+import {
+  calendarDateSchema,
+  idSchema,
+  instantSchema,
+  paiseSchema,
+  photoUrlSchema,
+} from '../common/primitives';
 import { userRefSchema } from './crm.schema';
 import { attachmentSchema } from './document.schema';
 import { openLinkSchema } from './payment-link.schema';
@@ -62,7 +68,7 @@ export const projectSummarySchema = z.object({
   overdueTasks: z.number().int(),
   tasksDone: z.number().int(),
   tasksTotal: z.number().int(),
-  manager: z.object({ id: idSchema, fullName: z.string() }).nullable(),
+  manager: z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema }).nullable(),
   /** Why the work cannot move, in one sentence, when the project is blocked. */
   blockedBy: z.string().nullable(),
   /**

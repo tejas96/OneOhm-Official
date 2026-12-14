@@ -17,6 +17,7 @@ import {
 } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { and, asc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
+import { userRefOf } from '../photo-url';
 import { approverNamer } from './approver-names';
 import { changeRequestsBlocking, openChangeRequestBlocks } from './change-request-blocks';
 import { assignmentStates } from './task-assignment-state';
@@ -37,6 +38,7 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
       projectType: projects.type,
       groundMount: projects.groundMount,
       assigneeName: users.fullName,
+      assigneePhoto: users.avatarDocumentId,
     })
     .from(projectTasks)
     .innerJoin(projects, eq(projects.id, projectTasks.projectId))
@@ -101,84 +103,87 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
       rows.map((row) => row.managerUserId),
     ),
   ]);
-  return rows.map(({ task: stored, code, name, assigneeName, managerUserId, ...site }) => {
-    // A fact the site cannot have is not asked for, even on tasks made before the rule (QA F49).
-    const task = {
-      ...stored,
-      captures: stored.captures.filter((key) => factApplies(key, site)),
-    };
-    const attached = files.filter((file) => file.taskId === task.id);
-    const changes =
-      task.status === 'completed'
-        ? []
-        : changeRequestsBlocking(changeBlocks.get(task.projectId), task);
-    const measurements = measurementsFor(task).filter((key) => !task.captures.includes(key));
-    const fields = [...task.captures, ...measurements];
-    const recorded = new Set(
-      facts.filter((fact) => fact.projectId === task.projectId).map((fact) => fact.key),
-    );
-    const known = facts.filter(
-      (fact) => fact.projectId === task.projectId && fields.includes(fact.key),
-    );
-    return {
-      id: task.id,
-      projectId: task.projectId,
-      projectCode: code,
-      projectName: name,
-      templateKey: task.templateKey,
-      title: task.title,
-      description: task.description,
-      stage: task.stage,
-      roleKey: task.roleKey,
-      assignee:
-        task.assigneeUserId && assigneeName
-          ? { id: task.assigneeUserId, fullName: assigneeName }
-          : null,
-      proposedAssignee: assignment.get(task.id)?.proposedAssignee ?? null,
-      outsideTeam: task.outsideTeam,
-      status: task.status,
-      waitingParty: task.waitingParty,
-      startDate: task.startDate,
-      dueDate: task.dueDate,
-      overdue: task.status !== 'completed' && task.dueDate < today,
-      customerVisible: task.customerVisible,
-      approval: task.approval,
-      reviewer: task.reviewer === 'project_manager' ? 'project_manager' : 'approvers',
-      approverNames: approversOf(task, managerUserId),
-      ...reviewStateOf(reviews, task.id),
-      evidence: task.evidence,
-      captures: task.captures,
-      captureFields: fields.map(factField),
-      measurements: measurementsFor(task),
-      knownFacts: Object.fromEntries(known.map((fact) => [fact.key, fact.value])),
-      checklist: checklistFor(task).map((item) => ({ ...item, done: recorded.has(item.key) })),
-      attachments: attached.map((file) => ({
-        id: file.id,
-        name: file.name,
-        contentType: file.contentType,
-        category: file.category,
-        sizeBytes: file.sizeBytes,
-        createdAt: file.createdAt.toISOString(),
-      })),
-      missingEvidence: task.status === 'completed' ? [] : missingEvidence(task, attached, recorded),
-      blockedBy: [
-        ...deps
-          .filter((dep) => dep.taskId === task.id && dep.status !== 'completed')
-          .map((dep) => dep.title),
-        ...changes,
-        ...[assignment.get(task.id)?.budgetBlock ?? ''].filter(Boolean),
-      ],
-      changeBlockers: changes,
-      ...ownershipSignals(task, {
-        deps,
-        dependents,
-        setters,
-        freshness,
-        today,
-        waitingPayments: waiting,
-        urgentChain: chain,
-      }),
-      completedAt: task.completedAt?.toISOString() ?? null,
-    };
-  });
+  return rows.map(
+    ({ task: stored, code, name, assigneeName, assigneePhoto, managerUserId, ...site }) => {
+      // A fact the site cannot have is not asked for, even on tasks made before the rule (QA F49).
+      const task = {
+        ...stored,
+        captures: stored.captures.filter((key) => factApplies(key, site)),
+      };
+      const attached = files.filter((file) => file.taskId === task.id);
+      const changes =
+        task.status === 'completed'
+          ? []
+          : changeRequestsBlocking(changeBlocks.get(task.projectId), task);
+      const measurements = measurementsFor(task).filter((key) => !task.captures.includes(key));
+      const fields = [...task.captures, ...measurements];
+      const recorded = new Set(
+        facts.filter((fact) => fact.projectId === task.projectId).map((fact) => fact.key),
+      );
+      const known = facts.filter(
+        (fact) => fact.projectId === task.projectId && fields.includes(fact.key),
+      );
+      return {
+        id: task.id,
+        projectId: task.projectId,
+        projectCode: code,
+        projectName: name,
+        templateKey: task.templateKey,
+        title: task.title,
+        description: task.description,
+        stage: task.stage,
+        roleKey: task.roleKey,
+        assignee:
+          task.assigneeUserId && assigneeName
+            ? userRefOf(task.assigneeUserId, assigneeName, assigneePhoto)
+            : null,
+        proposedAssignee: assignment.get(task.id)?.proposedAssignee ?? null,
+        outsideTeam: task.outsideTeam,
+        status: task.status,
+        waitingParty: task.waitingParty,
+        startDate: task.startDate,
+        dueDate: task.dueDate,
+        overdue: task.status !== 'completed' && task.dueDate < today,
+        customerVisible: task.customerVisible,
+        approval: task.approval,
+        reviewer: task.reviewer === 'project_manager' ? 'project_manager' : 'approvers',
+        approverNames: approversOf(task, managerUserId),
+        ...reviewStateOf(reviews, task.id),
+        evidence: task.evidence,
+        captures: task.captures,
+        captureFields: fields.map(factField),
+        measurements: measurementsFor(task),
+        knownFacts: Object.fromEntries(known.map((fact) => [fact.key, fact.value])),
+        checklist: checklistFor(task).map((item) => ({ ...item, done: recorded.has(item.key) })),
+        attachments: attached.map((file) => ({
+          id: file.id,
+          name: file.name,
+          contentType: file.contentType,
+          category: file.category,
+          sizeBytes: file.sizeBytes,
+          createdAt: file.createdAt.toISOString(),
+        })),
+        missingEvidence:
+          task.status === 'completed' ? [] : missingEvidence(task, attached, recorded),
+        blockedBy: [
+          ...deps
+            .filter((dep) => dep.taskId === task.id && dep.status !== 'completed')
+            .map((dep) => dep.title),
+          ...changes,
+          ...[assignment.get(task.id)?.budgetBlock ?? ''].filter(Boolean),
+        ],
+        changeBlockers: changes,
+        ...ownershipSignals(task, {
+          deps,
+          dependents,
+          setters,
+          freshness,
+          today,
+          waitingPayments: waiting,
+          urgentChain: chain,
+        }),
+        completedAt: task.completedAt?.toISOString() ?? null,
+      };
+    },
+  );
 }

@@ -1,6 +1,7 @@
 import { CAPABILITIES, ROLE_KINDS } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema } from '../common/primitives';
+import { calendarDateSchema, idSchema, photoUrlSchema } from '../common/primitives';
+import { personProfileSchema } from './person-profile.schema';
 
 export const capabilitySchema = z.enum(CAPABILITIES);
 export const roleKindSchema = z.enum(ROLE_KINDS);
@@ -23,6 +24,7 @@ export const currentUserSchema = z.object({
   capabilities: z.array(capabilitySchema),
   /** Someone reports to this person (opens the live map without `people.manage`). */
   hasReports: z.boolean().optional(),
+  photoUrl: photoUrlSchema,
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 
@@ -66,7 +68,7 @@ export const personSchema = z.object({
    */
   monthlyPayPaise: z.number().int().nullable().optional(),
   /** Who the person reports to (PRD 3.12); null for no one. */
-  reportsTo: z.object({ id: idSchema, fullName: z.string() }).nullable(),
+  reportsTo: z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema }).nullable(),
   /** Whether they have signed in yet (last_active_at is set on the first sign-in). */
   invite: z.enum(['not_signed_in', 'signed_in']),
   /** What happened to the newest WhatsApp invite; null when none was queued. */
@@ -77,6 +79,11 @@ export const personSchema = z.object({
   invitesOn: z.boolean(),
   /** The day they left the team; null for current members. */
   leftOn: z.string().nullable(),
+  photoUrl: photoUrlSchema,
+  /** Personal details and the reseller firm (spec 2026-12-07); see personProfileSchema. */
+  profile: personProfileSchema.optional(),
+  /** Only with `?nearProjectId=`: lives in the site's pincode or city (assign dialog hint). */
+  nearSite: z.boolean().optional(),
 });
 export type Person = z.infer<typeof personSchema>;
 

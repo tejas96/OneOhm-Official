@@ -35,6 +35,7 @@ import { PendingUploadsCard } from '@/features/uploads/pending-uploads-card';
 import { BUSINESS_TIME_ZONE, businessToday, longToday } from '@/lib/dates';
 import { useCurrentUser } from '@/session/session-provider';
 import { groupTasks, onTimeShare, TASK_GROUPS } from '../tasks/task-groups';
+import { CelebrationsCard } from './celebrations-card';
 import { DayCard } from './day-card';
 import { QuickActions } from './quick-actions';
 
@@ -87,6 +88,7 @@ export function TodayScreen() {
 
       {user.kind === 'reseller' ? <PayoutBanner /> : null}
       <AnnouncementsCard />
+      <CelebrationsCard />
       {workday.data ? <AttendanceCard workday={workday.data} /> : null}
       {workday.data ? <LeaveAndPoints workday={workday.data} /> : null}
       <AtSiteCard />

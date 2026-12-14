@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Megaphone, X } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import { api } from '@/api/api';
+import { InitialsBadge } from '@/components/initials';
 import { useToast } from '@/components/toast';
 import { ANNOUNCEMENTS } from '@/copy/engagement';
 import { shortDate, shortMoment } from '@/lib/dates';
@@ -70,10 +71,19 @@ function AnnouncementItem({ item }: { readonly item: Announcement }) {
       <Text variant="body" tone="secondary">
         {item.body}
       </Text>
-      <Text variant="label" tone="tertiary">
-        {ANNOUNCEMENTS.posted(item.createdBy?.fullName ?? null, shortMoment(item.createdAt))}
-        {item.endsOn ? ` · ${ANNOUNCEMENTS.until(shortDate(item.endsOn))}` : ''}
-      </Text>
+      <View style={styles.head}>
+        {item.createdBy ? (
+          <InitialsBadge
+            name={item.createdBy.fullName}
+            photoUrl={item.createdBy.photoUrl}
+            size={22}
+          />
+        ) : null}
+        <Text variant="label" tone="tertiary" style={styles.grow}>
+          {ANNOUNCEMENTS.posted(item.createdBy?.fullName ?? null, shortMoment(item.createdAt))}
+          {item.endsOn ? ` · ${ANNOUNCEMENTS.until(shortDate(item.endsOn))}` : ''}
+        </Text>
+      </View>
     </Card>
   );
 }

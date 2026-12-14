@@ -1,10 +1,11 @@
 'use client';
 
-import { Avatar, Sheet } from '@oneohm/design-system/web';
+import { Sheet } from '@oneohm/design-system/web';
 import { Menu } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { useCurrentUser } from '@/providers/current-user';
 import { AccountMenu } from './account-menu';
 import { useCompanyName } from './company-name';
@@ -44,7 +45,7 @@ export function MobileMenu() {
         className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-raised pr-1 pl-2.5 text-ink-muted shadow-e1 hover:text-ink"
       >
         <Menu aria-hidden className="size-[1.125rem]" />
-        <Avatar name={user.fullName} swatch={1} size="sm" />
+        <PersonAvatar person={user} />
       </button>
       <Sheet
         open={open}

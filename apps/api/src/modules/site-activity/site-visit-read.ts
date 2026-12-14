@@ -11,6 +11,7 @@ import {
 } from '@oneohm/database';
 import type { GeoPoint } from '@oneohm/domain';
 import { desc, eq, type SQL } from 'drizzle-orm';
+import { userRefOf } from '../../common/photo-url';
 
 type VisitRow = typeof siteVisits.$inferSelect;
 
@@ -45,6 +46,7 @@ export async function readVisits(db: DatabaseExecutor, where: SQL): Promise<Visi
     .select({
       visit: siteVisits,
       fullName: users.fullName,
+      avatar: users.avatarDocumentId,
       taskTitle: projectTasks.title,
       serviceLabel: serviceCategories.label,
       projectCode: projects.code,
@@ -72,7 +74,7 @@ export async function readVisits(db: DatabaseExecutor, where: SQL): Promise<Visi
       site,
       record: {
         id: row.id,
-        user: { id: row.userId, fullName: entry.fullName },
+        user: userRefOf(row.userId, entry.fullName, entry.avatar),
         kind: row.kind,
         taskId: row.taskId,
         taskTitle: entry.taskTitle ?? entry.serviceLabel,

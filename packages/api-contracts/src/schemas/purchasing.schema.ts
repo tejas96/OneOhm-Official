@@ -4,12 +4,18 @@ import {
   VENDOR_ADVANCE_STATUSES,
 } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
+import {
+  calendarDateSchema,
+  idSchema,
+  instantSchema,
+  paiseSchema,
+  photoUrlSchema,
+} from '../common/primitives';
 import { moneyInMethodSchema, moneyOutMethodSchema } from './finance.schema';
 import { quantitySchema, vendorSchema } from './inventory.schema';
 import { purchaseOrderStatusSchema } from './procurement.schema';
 
-const person = z.object({ id: idSchema, fullName: z.string() });
+const person = z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema });
 const note = (max: number) =>
   z
     .string()

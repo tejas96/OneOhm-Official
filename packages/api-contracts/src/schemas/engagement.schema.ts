@@ -1,9 +1,15 @@
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
+import {
+  calendarDateSchema,
+  idSchema,
+  instantSchema,
+  paiseSchema,
+  photoUrlSchema,
+} from '../common/primitives';
 import { myMonthSchema } from './monthly-review.schema';
 import { decisionStatusSchema, pointsEntrySchema } from './workforce.schema';
 
-const userRef = z.object({ id: idSchema, fullName: z.string() });
+const userRef = z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema });
 
 /** A short notice to the team (PRD 4.1), shown on the field app's Today screen. */
 export const announcementSchema = z.object({

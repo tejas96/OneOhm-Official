@@ -38,6 +38,7 @@ export * from './payment-links.schema';
 export * from './payment-plans.schema';
 export * from './payouts.schema';
 export * from './people-history.schema';
+export * from './person-profiles.schema';
 export * from './procurement.schema';
 export * from './project-changes.schema';
 export * from './project-team.schema';

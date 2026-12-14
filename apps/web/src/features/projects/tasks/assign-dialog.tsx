@@ -1,12 +1,13 @@
 'use client';
 
 import type { Person, ProjectTask } from '@oneohm/api-contracts';
-import { Avatar, Badge, Button, Checkbox, cn, Dialog } from '@oneohm/design-system/web';
+import { Badge, Button, Checkbox, cn, Dialog } from '@oneohm/design-system/web';
 import { onLeaveOn } from '@oneohm/domain';
 import { useQuery } from '@tanstack/react-query';
-import { Check, CircleAlert, TriangleAlert, UserX } from 'lucide-react';
+import { Check, CircleAlert, MapPin, TriangleAlert, UserX } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { ListSkeleton } from '@/components/query-state';
 import { OverloadBadge } from '@/features/team/capacity/overload-badge';
 import { api, expectStatus } from '@/lib/api/api-client';
@@ -40,8 +41,10 @@ export function AssignDialog({
   const [warned, setWarned] = useState<Person | null>(null);
   const format = useFormatter();
   const people = useQuery({
-    queryKey: ['people'],
-    queryFn: () => expectStatus(api.people.listPeople(), 200),
+    // With the project, each person says whether they live near its site (display only).
+    queryKey: ['people', { nearProjectId: task.projectId }],
+    queryFn: () =>
+      expectStatus(api.people.listPeople({ query: { nearProjectId: task.projectId } }), 200),
     enabled: open,
   });
   const active = (people.data ?? []).filter((person) => person.status === 'active');
@@ -85,7 +88,7 @@ export function AssignDialog({
                       current && 'bg-accent-soft',
                     )}
                   >
-                    <Avatar name={person.fullName} swatch={1} size="sm" />
+                    <PersonAvatar person={person} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate type-body-sm font-medium text-ink">
                         {person.fullName}
@@ -95,6 +98,12 @@ export function AssignDialog({
                         {person.designation ? ` · ${person.designation}` : ''}
                       </span>
                     </span>
+                    {person.nearSite && (
+                      <Badge variant="outline" className="gap-1">
+                        <MapPin aria-hidden className="size-3" />
+                        {t('nearSite')}
+                      </Badge>
+                    )}
                     {person.onLeave && <Badge variant="outline">{t('onLeave')}</Badge>}
                     <OverloadBadge person={person} />
                     {current && <Check aria-label={t('current')} className="size-4 text-accent" />}

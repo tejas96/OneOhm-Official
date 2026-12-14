@@ -57,3 +57,38 @@ describe('auditablePatch (pay is never written to the log)', () => {
     expect(auditablePatch({ monthlyPayPaise: 2_500_000 }, false)).toEqual({});
   });
 });
+
+describe('personFor (birth date, gender and address are private)', () => {
+  const withProfile = {
+    ...person,
+    profile: {
+      dateOfBirth: '1990-05-01',
+      gender: 'male',
+      addressLine: 'Main road',
+      city: 'Sangli',
+      state: 'Maharashtra',
+      pincode: '416416',
+      alternatePhone: '+919800000001',
+      joinedOn: '2020-01-01',
+      experienceYears: 4,
+      profession: 'Electrician',
+      firm: null,
+    },
+  } as unknown as Person;
+
+  it('keeps the shared fields and drops the private ones for other staff', () => {
+    const seen = personFor(actor('boss', 'tasks.assign'), withProfile).profile;
+    expect(seen).toEqual({
+      alternatePhone: '+919800000001',
+      joinedOn: '2020-01-01',
+      experienceYears: 4,
+      profession: 'Electrician',
+      firm: null,
+    });
+  });
+
+  it('shows everything to HR and to the person themself', () => {
+    expect(personFor(actor('hr', 'people.manage'), withProfile).profile?.pincode).toBe('416416');
+    expect(personFor(actor('p1'), withProfile).profile?.dateOfBirth).toBe('1990-05-01');
+  });
+});

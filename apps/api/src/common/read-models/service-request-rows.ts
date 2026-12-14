@@ -18,6 +18,7 @@ import {
   serviceSla,
 } from '@oneohm/domain';
 import { desc, eq, type SQL } from 'drizzle-orm';
+import { photoUrlOf } from '../photo-url';
 import { filesOfRequests, type RequestFiles } from './service-request-photos';
 
 const NO_FILES: RequestFiles = { photos: [], media: [] };
@@ -33,6 +34,7 @@ export async function serviceRequestRows(db: DatabaseExecutor, where?: SQL) {
       customer: { id: customers.id, name: customers.name, phone: customers.phoneE164 },
       projectCode: projects.code,
       assigneeName: users.fullName,
+      assigneeAvatar: users.avatarDocumentId,
       label: serviceCategories.label,
       customerLabel: serviceCategories.customerLabel,
       visitDueOn: amcVisits.dueOn,
@@ -99,7 +101,11 @@ export function toTicket(row: Row, now: Date): ServiceTicket {
         : null,
     assignee:
       request.assigneeUserId && row.assigneeName
-        ? { id: request.assigneeUserId, name: row.assigneeName }
+        ? {
+            id: request.assigneeUserId,
+            name: row.assigneeName,
+            photoUrl: photoUrlOf(row.assigneeAvatar),
+          }
         : null,
     photos: row.photos,
     media: row.media,

@@ -1,6 +1,12 @@
 import { SERVICE_CATEGORY_KEY_PATTERN } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema, noteSchema } from '../common/primitives';
+import {
+  calendarDateSchema,
+  idSchema,
+  instantSchema,
+  noteSchema,
+  photoUrlSchema,
+} from '../common/primitives';
 import { attachmentSchema } from './document.schema';
 
 export const SERVICE_STATUSES = ['open', 'in_progress', 'resolved'] as const;
@@ -43,7 +49,7 @@ export const serviceTicketSchema = z.object({
   status: z.enum(SERVICE_STATUSES),
   customer: z.object({ id: idSchema, name: z.string(), phone: z.string() }),
   project: z.object({ id: idSchema, code: z.string() }).nullable(),
-  assignee: z.object({ id: idSchema, name: z.string() }).nullable(),
+  assignee: z.object({ id: idSchema, name: z.string(), photoUrl: photoUrlSchema }).nullable(),
   resolutionNote: z.string().nullable(),
   /** Photos the customer added in the app, oldest first. */
   photos: z.array(z.object({ id: idSchema, name: z.string() })),

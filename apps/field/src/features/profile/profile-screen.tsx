@@ -2,7 +2,6 @@ import { AppearanceCard, Button, Card, Screen, Text, useTheme } from '@oneohm/mo
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { API_BASE_URL } from '@/api/api';
-import { initials } from '@/components/initials';
 import { PROFILE } from '@/copy/common';
 import { LocationSharingCard } from '@/features/attendance/location-sharing-card';
 import { ChatsLink } from '@/features/chats/chats-link';
@@ -10,6 +9,7 @@ import { formatPhone } from '@/lib/phone';
 import { useCurrentUser, useSession } from '@/session/session-provider';
 import { ContactCard } from './contact-card';
 import { PayoutDetailsCard } from './payout-details-card';
+import { ProfilePhoto } from './profile-photo';
 
 /** Who is signed in, their roles, and sign out. */
 export function ProfileScreen() {
@@ -28,11 +28,7 @@ export function ProfileScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <View style={[styles.avatar, { backgroundColor: theme.colors.accentSoft }]}>
-          <Text variant="displayMd" color={theme.colors.onAccentSoft}>
-            {initials(user.fullName)}
-          </Text>
-        </View>
+        <ProfilePhoto user={user} />
         <Text variant="displayLg" align="center">
           {user.fullName}
         </Text>
@@ -94,13 +90,6 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: 8, paddingTop: 24 },
-  avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   card: { gap: 12 },
   roles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   role: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },

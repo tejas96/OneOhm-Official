@@ -1,6 +1,7 @@
 import {
   CONTACT_CHANNELS,
   EPC_STAGES,
+  GENDERS,
   LEAD_SOURCES,
   LEAD_STAGES,
   LINE_CATEGORIES,
@@ -13,6 +14,7 @@ import {
 import { pgEnum } from 'drizzle-orm/pg-core';
 
 export const roleKindEnum = pgEnum('role_kind', ROLE_KINDS);
+export const personGenderEnum = pgEnum('person_gender', GENDERS);
 export const userStatusEnum = pgEnum('user_status', ['active', 'inactive']);
 export const sessionClientEnum = pgEnum('session_client', ['web', 'mobile']);
 export const customerKindEnum = pgEnum('customer_kind', ['individual', 'organization']);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calendarDateSchema, idSchema } from '../common/primitives';
+import { calendarDateSchema, idSchema, photoUrlSchema } from '../common/primitives';
 import { userRefSchema } from './crm.schema';
 
 /** The project's contractor, named team and target finish (PRD 3.8, Flow H). */
@@ -24,6 +24,7 @@ export const teamOptionsSchema = z.object({
     z.object({
       id: idSchema,
       fullName: z.string(),
+      photoUrl: photoUrlSchema,
       roles: z.array(z.string()),
       /** Can see every project, so can be its manager. */
       canManage: z.boolean(),

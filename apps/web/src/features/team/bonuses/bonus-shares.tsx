@@ -3,6 +3,7 @@
 import type { Bonus } from '@oneohm/api-contracts';
 import { formatInr } from '@oneohm/shared';
 import { useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { useWorkforceFormat } from '../workforce-format';
 
 /** Each person's share and, once approved, how far finance has paid it. */
@@ -20,8 +21,9 @@ export function BonusShares({ bonus }: { readonly bonus: Bonus }) {
       {bonus.shares.map((share) => (
         <li
           key={share.user.id}
-          className="flex flex-wrap items-baseline justify-end gap-x-2 md:justify-start"
+          className="flex flex-wrap items-center justify-end gap-x-2 md:justify-start"
         >
+          <PersonAvatar person={share.user} className="size-5 text-[0.5625rem]" />
           <span className="type-body-sm text-ink">{share.user.fullName}</span>
           <span className="font-mono text-[0.8125rem] text-ink-muted tabular-nums">
             {formatInr(share.amountPaise)}

@@ -100,7 +100,7 @@ function AskSheet({
           }}
           style={[styles.person, { borderColor: theme.colors.borderSubtle }]}
         >
-          <InitialsBadge name={person.fullName} />
+          <InitialsBadge name={person.fullName} photoUrl={person.photoUrl} />
           <View style={styles.grow}>
             <Text variant="body">{person.fullName}</Text>
             <Text variant="label" tone="tertiary">

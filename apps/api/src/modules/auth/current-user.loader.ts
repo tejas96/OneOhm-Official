@@ -9,6 +9,7 @@ import {
 } from '@oneohm/database';
 import { type Capability, isCapability, type RoleKind } from '@oneohm/domain';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { photoUrlOf } from '../../common/photo-url';
 
 const KIND_ORDER: readonly RoleKind[] = ['staff', 'partner', 'reseller'];
 
@@ -56,5 +57,6 @@ export async function loadCurrentUser(db: Database, userId: string): Promise<Cur
     roles: roleRows,
     capabilities: capabilities.sort(),
     hasReports: reports.length > 0,
+    photoUrl: photoUrlOf(user.avatarDocumentId),
   };
 }

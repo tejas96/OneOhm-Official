@@ -1,11 +1,12 @@
 'use client';
 
 import type { ProjectTask } from '@oneohm/api-contracts';
-import { Avatar, cn, listItemEnter, StatusGlyph, StatusPill } from '@oneohm/design-system/web';
+import { cn, listItemEnter, StatusGlyph, StatusPill } from '@oneohm/design-system/web';
 import { CalendarClock, ClipboardList, Eye, Lock, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { TaskEvidenceLine } from '@/features/documents/task-evidence-line';
 import { TaskVisitLine } from '@/features/site-activity/task-visit-line';
 import { DoNextReasonLine } from '@/features/today/do-next-reason';
@@ -28,11 +29,6 @@ const DISC: Readonly<Record<string, string>> = {
   done: 'bg-done-tint text-done',
   neutral: 'bg-sunken text-ink-muted',
 };
-
-/** The same person keeps the same swatch everywhere. */
-export function swatchFor(name: string): number {
-  return [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-}
 
 /**
  * One task: what it is, who has it, when it is due, what holds it, and the next step.
@@ -105,12 +101,7 @@ export function TaskCard({
           />
           {task.assignee ? (
             <span className="inline-flex items-center gap-1.5">
-              <Avatar
-                name={task.assignee.fullName}
-                swatch={swatchFor(task.assignee.fullName)}
-                size="sm"
-                className="size-5 text-[0.5625rem]"
-              />
+              <PersonAvatar person={task.assignee} className="size-5 text-[0.5625rem]" />
               {task.assignee.fullName}
             </span>
           ) : (

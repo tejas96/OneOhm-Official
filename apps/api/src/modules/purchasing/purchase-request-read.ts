@@ -12,6 +12,7 @@ import { available, earliestNeed } from '@oneohm/domain';
 import { asc, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { notFound } from '../../common/http/errors';
+import { userRefOf } from '../../common/photo-url';
 import type { Database } from '../../config/core.module';
 
 const requesters = alias(users, 'requesters');
@@ -26,7 +27,9 @@ export async function purchaseRequestRows(db: Reader, where?: SQL): Promise<Purc
       request: purchaseRequests,
       project: { id: projects.id, code: projects.code, name: projects.name },
       requester: requesters.fullName,
+      requesterAvatar: requesters.avatarDocumentId,
       decider: deciders.fullName,
+      deciderAvatar: deciders.avatarDocumentId,
       order: {
         id: purchaseOrders.id,
         number: purchaseOrders.number,
@@ -77,12 +80,12 @@ export async function purchaseRequestRows(db: Reader, where?: SQL): Promise<Purc
       status: request.status,
       project: row.project?.id ? row.project : null,
       reason: request.reason,
-      requestedBy: { id: request.requestedByUserId, fullName: row.requester },
+      requestedBy: userRefOf(request.requestedByUserId, row.requester, row.requesterAvatar),
       requestedAt: request.createdAt.toISOString(),
       neededBy: earliestNeed(own),
       decidedBy:
         request.decidedByUserId && row.decider
-          ? { id: request.decidedByUserId, fullName: row.decider }
+          ? userRefOf(request.decidedByUserId, row.decider, row.deciderAvatar)
           : null,
       decidedAt: request.decidedAt?.toISOString() ?? null,
       decisionNote: request.decisionNote,

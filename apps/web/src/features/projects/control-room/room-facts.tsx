@@ -1,13 +1,13 @@
 'use client';
 
 import type { ProjectDetail } from '@oneohm/api-contracts';
-import { Avatar, cn } from '@oneohm/design-system/web';
+import { cn } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { Phone } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { formatPhone } from '@/lib/format/contact';
-import { swatchFor } from '../tasks/task-card';
 
 function Cell({
   label,
@@ -54,12 +54,7 @@ export function RoomFacts({ project }: { readonly project: ProjectDetail }) {
       <Cell label={t('manager')}>
         {project.manager ? (
           <>
-            <Avatar
-              name={project.manager.fullName}
-              swatch={swatchFor(project.manager.fullName)}
-              size="sm"
-              className="size-5 text-[0.5625rem]"
-            />
+            <PersonAvatar person={project.manager} className="size-5 text-[0.5625rem]" />
             <span className="line-clamp-2 [overflow-wrap:anywhere]">
               {project.manager.fullName}
             </span>

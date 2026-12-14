@@ -15,6 +15,7 @@ import { isMissedLine } from '@oneohm/domain';
 import { monthOf, monthRange, previousMonth } from '@oneohm/shared';
 import { and, asc, eq, gte, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { currentCalendar } from '../../common/calendar';
+import { photoUrlOf } from '../../common/photo-url';
 
 /** A point line's India day falls in the month. */
 export function inMonth(column: typeof pointsEntries.createdAt, month: string): SQL {
@@ -114,7 +115,7 @@ export async function readMonth(db: DatabaseExecutor, month: string): Promise<Mo
   const ids = [...new Set([...lines.map((line) => line.userId), ...reviews.map((r) => r.userId)])];
   const people = ids.length
     ? await db
-        .select({ id: users.id, fullName: users.fullName })
+        .select({ id: users.id, fullName: users.fullName, avatar: users.avatarDocumentId })
         .from(users)
         // Someone who left during the month is still reviewed for it; someone who left
         // before it is not. An old past member with no leaving day keeps past months only.
@@ -129,10 +130,10 @@ export async function readMonth(db: DatabaseExecutor, month: string): Promise<Mo
           ),
         )
     : [];
-  const rows: MonthlyRow[] = people.map((user) => {
+  const rows: MonthlyRow[] = people.map(({ avatar, ...user }) => {
     const review = reviews.find((entry) => entry.userId === user.id);
     return {
-      user,
+      user: { ...user, photoUrl: photoUrlOf(avatar) },
       ...monthTotals(
         lines.filter((line) => line.userId === user.id),
         fairSince,
@@ -157,7 +158,7 @@ export async function readMonth(db: DatabaseExecutor, month: string): Promise<Mo
 /** One person's month, every line grouped by the project it came from. */
 export async function readPersonMonth(
   db: DatabaseExecutor,
-  user: { readonly id: string; readonly fullName: string },
+  user: { readonly id: string; readonly fullName: string; readonly photoUrl?: string | null },
   month: string,
 ): Promise<MonthlyPerson> {
   const lines = await db

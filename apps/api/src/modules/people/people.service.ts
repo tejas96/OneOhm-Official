@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Person } from '@oneohm/api-contracts';
+import type { Person, PersonProfileInput } from '@oneohm/api-contracts';
 import { roleCapabilities, roles, userRoles, users } from '@oneohm/database';
 import type { Capability } from '@oneohm/domain';
 import { eq, inArray } from 'drizzle-orm';
@@ -8,6 +8,7 @@ import type { Actor } from '../../common/auth/actor';
 import { conflict, forbidden, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
+import type { ReadPeopleOptions } from './people-read';
 import { readPeople } from './people-read';
 import { auditablePatch, type PersonPatch, personFields } from './person-fields';
 import { kindsOfRoles, queueInvite, requireNewPassword } from './person-invite';
@@ -15,6 +16,7 @@ import { afterPhoneChange } from './person-phone-change';
 import { setSkills } from './person-skills';
 import { assertUnique } from './person-unique';
 import { savePay, saveWork, type WorkPatch } from './person-work';
+import { checkProfileEdit, saveProfile } from './profile/profile-store';
 import { saveReportingLine } from './reporting-line';
 import { archivedRolesNewlyGiven, rolesOutOfReach } from './role-grant';
 import { assertKeepsASuperAdmin } from './super-admin-guard';
@@ -26,6 +28,7 @@ export interface NewPerson {
   readonly employeeCode?: string | null | undefined;
   readonly designation?: string | null | undefined;
   readonly roleIds: readonly string[];
+  readonly profile?: PersonProfileInput | undefined;
 }
 
 @Injectable()
@@ -35,14 +38,18 @@ export class PeopleService {
     @Inject(ENVIRONMENT) private readonly env: Environment,
   ) {}
 
-  list(): Promise<Person[]> {
-    return readPeople(this.db, this.env);
+  list(options: ReadPeopleOptions = {}): Promise<Person[]> {
+    return readPeople(this.db, this.env, options);
   }
 
   async create(actor: Actor, input: NewPerson): Promise<Person> {
     await assertUnique(this.db, input);
     await this.assertRolesExist(input.roleIds);
     await this.assertCanGrant(actor, input.roleIds);
+    await checkProfileEdit(this.db, null, input.profile, {
+      roleIds: input.roleIds,
+      mainPhone: input.phone,
+    });
     const id = await this.db.transaction(async (tx) => {
       const [created] = await tx
         .insert(users)
@@ -59,8 +66,10 @@ export class PeopleService {
       await tx
         .insert(userRoles)
         .values(input.roleIds.map((roleId) => ({ userId: created.id, roleId })));
+      const profileChanged = input.profile ? await saveProfile(tx, created.id, input.profile) : [];
       await recordAudit(tx, actor.userId, 'person.created', 'user', created.id, {
         roleIds: input.roleIds,
+        ...(profileChanged.length > 0 ? { profileChanged } : {}),
       });
       const roleKinds = await kindsOfRoles(tx, input.roleIds);
       await queueInvite(tx, this.env, {
@@ -77,7 +86,11 @@ export class PeopleService {
   async update(
     actor: Actor,
     id: string,
-    patch: PersonPatch & WorkPatch & { reportsToUserId?: string | null | undefined },
+    patch: PersonPatch &
+      WorkPatch & {
+        reportsToUserId?: string | null | undefined;
+        profile?: PersonProfileInput | undefined;
+      },
   ): Promise<Person> {
     const [existing] = await this.db
       .select({
@@ -117,6 +130,10 @@ export class PeopleService {
       await this.assertCanGrant(actor, changed);
     }
     await assertUnique(this.db, patch, id);
+    await checkProfileEdit(this.db, id, patch.profile, {
+      roleIds: patch.roleIds,
+      mainPhone: phone,
+    });
     const fields = personFields(patch);
     await this.db.transaction(async (tx) => {
       if (patch.roleIds) await assertKeepsASuperAdmin(tx, id, patch.roleIds, patch.status);
@@ -128,6 +145,7 @@ export class PeopleService {
       await saveWork(tx, id, patch);
       const payChanged = await savePay(tx, id, patch.monthlyPayPaise, actor.userId);
       await saveReportingLine(tx, id, patch.reportsToUserId, actor.userId);
+      const profileChanged = patch.profile ? await saveProfile(tx, id, patch.profile) : [];
       if (Object.keys(fields).length > 0)
         await tx
           .update(users)
@@ -145,7 +163,7 @@ export class PeopleService {
         'person.updated',
         'user',
         id,
-        auditablePatch(patch, payChanged),
+        auditablePatch(patch, payChanged, profileChanged),
       );
     });
     return this.get(id);

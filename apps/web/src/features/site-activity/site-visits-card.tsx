@@ -2,7 +2,6 @@
 
 import type { SiteVisit } from '@oneohm/api-contracts';
 import {
-  Avatar,
   Badge,
   Card,
   CardHeader,
@@ -10,8 +9,8 @@ import {
   type TableColumn,
 } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { ListSkeleton, LoadError } from '@/components/query-state';
-import { swatchFor } from '@/lib/format/contact';
 import { useSiteFormat } from './site-format';
 import { useProjectSiteVisits } from './use-site-visits';
 import { VisitDistance } from './visit-distance';
@@ -33,7 +32,7 @@ export function SiteVisitsCard({ projectId }: { readonly projectId: string }) {
       primary: true,
       cell: (visit) => (
         <span className="flex min-w-0 items-center gap-2.5">
-          <Avatar name={visit.user.fullName} swatch={swatchFor(visit.user.id)} size="sm" />
+          <PersonAvatar person={visit.user} />
           <span className="truncate type-body font-medium text-ink">{visit.user.fullName}</span>
         </span>
       ),

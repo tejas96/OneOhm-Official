@@ -1,6 +1,12 @@
 import { RATE_BASES } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
+import {
+  calendarDateSchema,
+  idSchema,
+  instantSchema,
+  paiseSchema,
+  photoUrlSchema,
+} from '../common/primitives';
 import { userRefSchema } from './crm.schema';
 import { payeeBankHoldSchema } from './inventory.schema';
 import { projectTypeSchema, taskStatusSchema } from './project.schema';
@@ -22,6 +28,7 @@ export type ContractorRate = z.infer<typeof contractorRateSchema>;
 export const contractorMemberSchema = z.object({
   userId: idSchema,
   fullName: z.string(),
+  photoUrl: photoUrlSchema,
   phone: z.string().nullable(),
   lead: z.boolean(),
   active: z.boolean(),
@@ -169,6 +176,7 @@ export type WorkOrderDetail = z.infer<typeof workOrderDetailSchema>;
 export const crewCandidateSchema = z.object({
   userId: idSchema,
   fullName: z.string(),
+  photoUrl: photoUrlSchema,
   phone: z.string().nullable(),
   roleNames: z.array(z.string()),
   contractorId: idSchema.nullable(),

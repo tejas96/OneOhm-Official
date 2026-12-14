@@ -4,6 +4,7 @@ import { leaveRequests, projectTasks, roles, userRoles, users } from '@oneohm/da
 import { dueByWeek, leaveDaysByWeek, weekWindows } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { and, asc, eq, gte, inArray, lte, ne } from 'drizzle-orm';
+import { userRefOf } from '../../common/photo-url';
 import { DATABASE, type Database } from '../../config/core.module';
 import { workOf } from '../people/person-work';
 
@@ -22,7 +23,12 @@ export class CapacityService {
     const weeks = weekWindows(today, WEEKS);
     const last = weeks[weeks.length - 1]?.to ?? today;
     const staff = await this.db
-      .select({ id: users.id, fullName: users.fullName, role: roles.name })
+      .select({
+        id: users.id,
+        fullName: users.fullName,
+        avatar: users.avatarDocumentId,
+        role: roles.name,
+      })
       .from(users)
       .innerJoin(userRoles, eq(userRoles.userId, users.id))
       .innerJoin(roles, and(eq(roles.id, userRoles.roleId), eq(roles.kind, 'staff')))
@@ -70,7 +76,11 @@ export class CapacityService {
       ).length;
       const settings = work(id, own.length);
       return {
-        user: { id, fullName: staff.find((row) => row.id === id)?.fullName ?? '' },
+        user: userRefOf(
+          id,
+          staff.find((row) => row.id === id)?.fullName ?? '',
+          staff.find((row) => row.id === id)?.avatar,
+        ),
         roles: staff.filter((row) => row.id === id).map((row) => row.role),
         open: own.length,
         overdue,

@@ -6,7 +6,7 @@ import {
   SUBSIDY_CATEGORIES,
 } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema } from '../common/primitives';
+import { calendarDateSchema, idSchema, instantSchema, photoUrlSchema } from '../common/primitives';
 
 /** A time of day on the business clock, "HH:MM". */
 export const timeOfDaySchema = z
@@ -18,7 +18,12 @@ export const leadSourceSchema = z.enum(LEAD_SOURCES);
 export const subsidyCategorySchema = z.enum(SUBSIDY_CATEGORIES);
 export const leadLostReasonSchema = z.enum(LEAD_LOST_REASONS);
 
-export const userRefSchema = z.object({ id: idSchema, fullName: z.string() });
+/** A person wherever one is shown; `photoUrl` replaces the initials when set. */
+export const userRefSchema = z.object({
+  id: idSchema,
+  fullName: z.string(),
+  photoUrl: photoUrlSchema,
+});
 
 export const leadSchema = z.object({
   id: idSchema,

@@ -1,17 +1,12 @@
 'use client';
 
 import type { Lead } from '@oneohm/api-contracts';
-import {
-  Avatar,
-  cn,
-  ResponsiveTable,
-  StatusPill,
-  type TableColumn,
-} from '@oneohm/design-system/web';
+import { cn, ResponsiveTable, StatusPill, type TableColumn } from '@oneohm/design-system/web';
 import { formatKwp } from '@oneohm/shared';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
-import { formatPhone, swatchFor } from '@/lib/format/contact';
+import { PersonAvatar } from '@/components/person-avatar';
+import { formatPhone } from '@/lib/format/contact';
 import { clockLabel, isOpenLead, STAGE_TONE } from './lead-labels';
 
 /** The lead list: a table on desktop, cards on phones. The name opens the lead. */
@@ -64,7 +59,7 @@ export function LeadsTable({
       cell: (lead) =>
         lead.owner ? (
           <span className="inline-flex items-center gap-2">
-            <Avatar name={lead.owner.fullName} swatch={swatchFor(lead.owner.id)} size="sm" />
+            <PersonAvatar person={lead.owner} />
             <span className="truncate type-body-sm">{lead.owner.fullName}</span>
           </span>
         ) : (

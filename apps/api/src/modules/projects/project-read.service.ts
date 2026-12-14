@@ -14,6 +14,7 @@ import {
 } from '@oneohm/database';
 import { asc, desc, eq } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
+import { userRefOf } from '../../common/photo-url';
 import { projectSummaries } from '../../common/read-models/project-summary';
 import { presentTasks } from '../../common/read-models/project-tasks';
 import { DATABASE, type Database } from '../../config/core.module';
@@ -43,6 +44,7 @@ export class ProjectReadService {
         property: properties,
         quotation: quotations,
         managerName: users.fullName,
+        managerPhoto: users.avatarDocumentId,
       })
       .from(projects)
       .innerJoin(customers, eq(customers.id, projects.customerId))
@@ -52,7 +54,7 @@ export class ProjectReadService {
       .where(eq(projects.id, id))
       .limit(1);
     if (!summary || !row) throw notFound('That project');
-    const { project, customer, property, quotation, managerName } = row;
+    const { project, customer, property, quotation, managerName, managerPhoto } = row;
     const milestones = await this.db
       .select()
       .from(paymentMilestones)
@@ -87,7 +89,7 @@ export class ProjectReadService {
         .join(', '),
       manager:
         project.managerUserId && managerName
-          ? { id: project.managerUserId, fullName: managerName }
+          ? userRefOf(project.managerUserId, managerName, managerPhoto)
           : null,
       version: project.version,
       startDate: project.startDate,

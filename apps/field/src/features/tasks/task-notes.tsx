@@ -2,6 +2,7 @@ import type { ProjectTask } from '@oneohm/api-contracts';
 import { Text, useTheme } from '@oneohm/mobile-ui';
 import { RotateCcw } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
+import { InitialsBadge } from '@/components/initials';
 import { TASK } from '@/copy/tasks';
 
 /** What the task is (from its template) and, when work came back, what to fix. */
@@ -22,6 +23,13 @@ export function TaskNotes({ task }: { readonly task: ProjectTask }) {
         >
           <View style={styles.row}>
             <RotateCcw size={16} color={theme.status.atRisk.fg} />
+            {task.returned.by ? (
+              <InitialsBadge
+                name={task.returned.by.fullName}
+                photoUrl={task.returned.by.photoUrl}
+                size={22}
+              />
+            ) : null}
             <Text variant="titleMd" color={theme.status.atRisk.fg} style={styles.flex}>
               {TASK.returned.title(task.returned.by?.fullName ?? null)}
             </Text>

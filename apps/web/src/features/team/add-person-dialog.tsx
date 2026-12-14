@@ -2,15 +2,27 @@
 
 import type { Person, Role } from '@oneohm/api-contracts';
 import { Button, Dialog, useToast } from '@oneohm/design-system/web';
+import { todayIn } from '@oneohm/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { describeError } from '@/lib/api/api-error';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { type PastMember, pastMemberOf } from './past-member';
 import { type PastMemberChoice, PastMemberPrompt } from './past-member-prompt';
 import { bodyFrom, EMPTY_PERSON, type PersonDraft, PersonFields } from './person-fields';
+import { NewPersonPhoto, uploadPersonPhoto } from './profile/person-photo';
+import {
+  EMPTY_PROFILE,
+  problemMessages,
+  profileBodyFrom,
+  profileDraftProblems,
+  ticksReseller,
+  withFirmCodeField,
+} from './profile/profile-draft';
+import { ProfileSections } from './profile/profile-sections';
 import { useRejoin } from './use-departure';
 import { PEOPLE_KEY, ROLES_KEY } from './use-team';
 
@@ -41,11 +53,15 @@ export function AddPersonDialog({
 }) {
   const t = useTranslations('team.addDialog');
   const tForm = useTranslations('team.form');
+  const tProfile = useTranslations('team.profile');
   const formId = useId();
   const toast = useToast();
   const queryClient = useQueryClient();
   const form = useApiForm();
   const [draft, setDraft] = useState(EMPTY_PERSON);
+  const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [problems, setProblems] = useState<Record<string, string>>({});
   const [phoneMissing, setPhoneMissing] = useState(false);
   const [pastMember, setPastMember] = useState<PastMember | null>(null);
   const [choice, setChoice] = useState<PastMemberChoice | null>(null);
@@ -55,6 +71,9 @@ export function AddPersonDialog({
     onOpenChange(next);
     if (!next) {
       setDraft(EMPTY_PERSON);
+      setProfile(EMPTY_PROFILE);
+      setPhoto(null);
+      setProblems({});
       setPhoneMissing(false);
       setPastMember(null);
       form.reset();
@@ -69,14 +88,34 @@ export function AddPersonDialog({
     setDraft(next);
   };
 
+  const reseller = ticksReseller(roles, draft.roleIds);
   const create = () =>
-    expectStatus(
-      api.people.createPerson({ body: { ...bodyFrom(draft), phone: draft.phone.trim() } }),
-      201,
+    withFirmCodeField(
+      expectStatus(
+        api.people.createPerson({
+          body: {
+            ...bodyFrom(draft),
+            phone: draft.phone.trim(),
+            profile: profileBodyFrom(profile, reseller),
+          },
+        }),
+        201,
+      ),
     );
+
+  /** The photo goes once the person exists; if it fails they are still added, with initials. */
+  const sendPhoto = async (personId: string) => {
+    if (!photo) return;
+    try {
+      await uploadPersonPhoto(personId, photo);
+    } catch (caught) {
+      toast({ title: tProfile('photo.failed'), description: describeError(caught), tone: 'error' });
+    }
+  };
 
   const added = async (created: Person | null) => {
     if (!created) return;
+    await sendPhoto(created.id);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: PEOPLE_KEY }),
       queryClient.invalidateQueries({ queryKey: ROLES_KEY }),
@@ -90,7 +129,13 @@ export function AddPersonDialog({
     event.preventDefault();
     // Check every missing box at once, so the person is not told about one at a time.
     setPhoneMissing(true);
-    if (Object.keys(missingBoxes(draft, tForm)).length > 0) return;
+    const found = profileDraftProblems(profile, {
+      mainPhone: draft.phone,
+      reseller,
+      today: todayIn(),
+    });
+    setProblems(found);
+    if (Object.keys(missingBoxes(draft, tForm)).length > 0 || Object.keys(found).length > 0) return;
     setPastMember(null);
     await form.run(async () => {
       try {
@@ -138,9 +183,8 @@ export function AddPersonDialog({
   };
 
   // `phoneMissing` is set by a Save click and cleared when the number changes.
-  const errors = phoneMissing
-    ? { ...form.fieldErrors, ...missingBoxes(draft, tForm) }
-    : form.fieldErrors;
+  const fieldErrors = { ...problemMessages(problems, tProfile), ...form.fieldErrors };
+  const errors = phoneMissing ? { ...fieldErrors, ...missingBoxes(draft, tForm) } : fieldErrors;
 
   return (
     <Dialog
@@ -164,6 +208,15 @@ export function AddPersonDialog({
     >
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-5">
         <PersonFields draft={draft} onChange={change} roles={roles} errors={errors} phoneRequired />
+        {/* After the boxes: the dialog puts the cursor in the first text box, the name. */}
+        <NewPersonPhoto name={draft.fullName} file={photo} onChange={setPhoto} />
+        <ProfileSections
+          draft={profile}
+          onChange={setProfile}
+          errors={errors}
+          reseller={reseller}
+          personId={null}
+        />
         {pastMember && (
           <PastMemberPrompt
             member={pastMember}

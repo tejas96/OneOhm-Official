@@ -5,6 +5,7 @@ import { ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import { todayIn } from '@oneohm/shared';
 import Link from 'next/link';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { formatQuantity } from '../../inventory/use-inventory';
 import { RequestStatusPill } from './request-status';
 
@@ -85,7 +86,10 @@ function OutcomeCell({ request }: { readonly request: PurchaseRequest }) {
     return <span className="type-body-sm text-ink-faint">{t('waiting')}</span>;
   return (
     <span className="flex flex-col gap-0.5 type-body-sm">
-      <span className="text-ink">{request.decidedBy.fullName}</span>
+      <span className="inline-flex items-center gap-1.5 text-ink">
+        <PersonAvatar person={request.decidedBy} className="size-5 text-[0.5625rem]" />
+        {request.decidedBy.fullName}
+      </span>
       {request.decisionNote && (
         <span className="line-clamp-2 text-ink-faint md:max-w-[16rem]">{request.decisionNote}</span>
       )}
@@ -138,7 +142,10 @@ export function RequestsTable({
       hideOnPhone: true,
       cell: (request) => (
         <span className="flex flex-col gap-0.5 type-body-sm">
-          <span className="whitespace-nowrap text-ink">{request.requestedBy.fullName}</span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-ink">
+            <PersonAvatar person={request.requestedBy} className="size-5 text-[0.5625rem]" />
+            {request.requestedBy.fullName}
+          </span>
           <span className="whitespace-nowrap text-ink-faint">
             {format.relativeTime(new Date(request.requestedAt), now)}
           </span>

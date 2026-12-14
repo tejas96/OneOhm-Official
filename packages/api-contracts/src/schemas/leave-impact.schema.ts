@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calendarDateSchema, idSchema } from '../common/primitives';
+import { calendarDateSchema, idSchema, photoUrlSchema } from '../common/primitives';
 import { holidayDaySchema } from './staff-calendar.schema';
 
 /**
@@ -9,7 +9,7 @@ import { holidayDaySchema } from './staff-calendar.schema';
  */
 /** One other person's leave that clashes with a request (a warning, never a block). */
 export const leaveClashItemSchema = z.object({
-  user: z.object({ id: idSchema, fullName: z.string() }),
+  user: z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema }),
   fromDate: calendarDateSchema,
   toDate: calendarDateSchema,
   status: z.enum(['pending', 'approved']),
@@ -55,6 +55,13 @@ export const leaveImpactSchema = z.object({
     .default([]),
   /** Projects whose work is affected, with their managers (told on approval). */
   projectCodes: z.array(z.string()).default([]),
-  backups: z.array(z.object({ id: idSchema, fullName: z.string(), openTasks: z.number().int() })),
+  backups: z.array(
+    z.object({
+      id: idSchema,
+      fullName: z.string(),
+      photoUrl: photoUrlSchema,
+      openTasks: z.number().int(),
+    }),
+  ),
 });
 export type LeaveImpact = z.infer<typeof leaveImpactSchema>;

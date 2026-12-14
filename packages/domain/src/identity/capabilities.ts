@@ -41,6 +41,8 @@ export const CAPABILITIES = [
   'reports.generate',
   'people.view',
   'people.manage',
+  /** Aadhaar, PAN and bank of staff: see masked, reveal (audited) and change. */
+  'people.identity',
   'leave.request',
   'leave.approve',
   'attendance.mark',

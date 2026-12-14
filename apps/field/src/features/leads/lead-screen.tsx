@@ -17,6 +17,7 @@ import { Calculator, MapPinPlus, MessageCircle, Phone } from 'lucide-react-nativ
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { api } from '@/api/api';
+import { InitialsBadge } from '@/components/initials';
 import { ScreenHeader, SectionTitle } from '@/components/screen-header';
 import { useToast } from '@/components/toast';
 import { CHATS } from '@/copy/chats';
@@ -81,7 +82,7 @@ function LeadDetailView({ lead }: { readonly lead: LeadDetail }) {
       label: LEAD.size,
       value: lead.estimatedWp ? LEADS.kw((lead.estimatedWp / 1000).toFixed(1)) : '—',
     },
-    { label: LEAD.owner, value: lead.owner?.fullName ?? '—' },
+    { label: LEAD.owner, value: lead.owner?.fullName ?? '—', person: lead.owner },
   ];
   return (
     <Screen
@@ -157,9 +158,18 @@ function LeadDetailView({ lead }: { readonly lead: LeadDetail }) {
             <Text variant="label" tone="tertiary">
               {item.label}
             </Text>
-            <Text variant="body" numberOfLines={1}>
-              {item.value}
-            </Text>
+            <View style={styles.who}>
+              {'person' in item && item.person ? (
+                <InitialsBadge
+                  name={item.person.fullName}
+                  photoUrl={item.person.photoUrl}
+                  size={22}
+                />
+              ) : null}
+              <Text variant="body" numberOfLines={1} style={styles.flex}>
+                {item.value}
+              </Text>
+            </View>
           </View>
         ))}
       </Card>
@@ -175,7 +185,15 @@ function LeadDetailView({ lead }: { readonly lead: LeadDetail }) {
       <View style={styles.timeline}>
         {lead.activities.map((activity) => (
           <View key={activity.id} style={styles.event}>
-            <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
+            {activity.user ? (
+              <InitialsBadge
+                name={activity.user.fullName}
+                photoUrl={activity.user.photoUrl}
+                size={22}
+              />
+            ) : (
+              <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
+            )}
             <View style={styles.flex}>
               <Text variant="label" tone="tertiary">
                 {LEAD.activity[activity.kind]} · {shortMoment(activity.createdAt)}
@@ -209,5 +227,6 @@ const styles = StyleSheet.create({
   detail: { width: '50%', gap: 2, paddingRight: 8 },
   timeline: { gap: 14 },
   event: { flexDirection: 'row', gap: 12 },
-  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 5 },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 5, marginHorizontal: 7 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

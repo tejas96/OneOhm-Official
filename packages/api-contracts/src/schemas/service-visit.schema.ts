@@ -1,6 +1,6 @@
 import { SERVICE_NOTE_MAX, SERVICE_OUTCOMES } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema } from '../common/primitives';
+import { calendarDateSchema, idSchema, instantSchema, photoUrlSchema } from '../common/primitives';
 import { attachmentSchema } from './document.schema';
 import { SERVICE_KINDS, SERVICE_STATUSES, ticketSlaSchema } from './service-desk.schema';
 import {
@@ -11,7 +11,7 @@ import {
 } from './site-activity.schema';
 import { positionSchema } from './workforce.schema';
 
-const userRef = z.object({ id: idSchema, fullName: z.string() });
+const userRef = z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema });
 
 /** Where the work is: the project's site, or the customer's first saved site. */
 export const servicePlaceSchema = z.object({

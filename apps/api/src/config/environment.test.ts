@@ -94,10 +94,19 @@ describe('production start-up checks', () => {
     MSG91_PASSWORD_RESET_TEMPLATE_ID: 'r',
     PAY_LINK_SECRET: 'a-real-secret-for-pay-links-0123456789',
     API_PUBLIC_URL: 'https://app.oneohm.in',
+    PEOPLE_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   };
 
   it('accepts a complete production setting', () => {
     expect(loadEnvironment(production).NODE_ENV).toBe('production');
+  });
+
+  it('refuses to start without the people encryption key, or with a short one', () => {
+    const { PEOPLE_ENCRYPTION_KEY: _omitted, ...withoutKey } = production;
+    expect(() => loadEnvironment(withoutKey)).toThrow(/PEOPLE_ENCRYPTION_KEY/);
+    expect(() => loadEnvironment({ ...production, PEOPLE_ENCRYPTION_KEY: 'c2hvcnQ=' })).toThrow(
+      /32 random bytes/,
+    );
   });
 
   it('refuses live WhatsApp without the app secret', () => {

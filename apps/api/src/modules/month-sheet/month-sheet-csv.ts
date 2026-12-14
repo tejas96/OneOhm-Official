@@ -37,12 +37,26 @@ export function phoneCell(phone: string | null): string | null {
   return digits.replace(/(\d{1,4})(?=(\d{4})+$)/g, '$1 ');
 }
 
+/** A person's salary bank account, masked (people.identity holders' export only). */
+export interface MaskedBank {
+  readonly holder: string | null;
+  readonly account: string | null;
+  readonly ifsc: string | null;
+}
+
+const bankCells = (bank: MaskedBank | undefined) => [
+  bank?.holder ?? null,
+  bank?.account ?? null,
+  bank?.ifsc ?? null,
+];
+
 /**
  * The sheet as a spreadsheet (Duty Day step 7): one row per person with every column the
  * table shows, plus employee id and phone. Monthly pay and gross only for HR and finance;
- * a manager's file has no pay columns at all.
+ * a manager's file has no pay columns at all. With `bank` (HR, Accounts, Admin), the
+ * salary bank account follows, masked: holder, `•••• 1234`, IFSC.
  */
-export function monthCsv(sheet: MonthSheet): CsvTable {
+export function monthCsv(sheet: MonthSheet, bank?: ReadonlyMap<string, MaskedBank>): CsvTable {
   const pay = sheet.showsPay;
   const headers = [
     'Employee ID',
@@ -73,6 +87,7 @@ export function monthCsv(sheet: MonthSheet): CsvTable {
     'Bonus (₹)',
     'Check',
     'Changed after lock',
+    ...(bank ? ['Bank account holder', 'Bank account', 'IFSC'] : []),
   ];
   const rows = sheet.rows.map((row) => {
     const { counts, money, person } = row;
@@ -110,6 +125,7 @@ export function monthCsv(sheet: MonthSheet): CsvTable {
       rupees(money.bonusPaise),
       row.flags.map((flag) => `${FLAG_WORDS[flag.kind]}: ${dayList(flag.days)}`).join('; ') || null,
       row.inLock ? (row.changes.length > 0 ? 'Yes' : 'No') : 'Not in the locked sheet',
+      ...(bank ? bankCells(bank.get(person.id)) : []),
     ];
   });
   return { fileName: `month-sheet-${sheet.month}`, headers, rows };
