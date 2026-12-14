@@ -3,7 +3,10 @@
 // archived users skipped, "Dispatch Team" kept as one user, old passwords not carried).
 // Needs the target schema with person_profiles (branch feat/staff-profile-fields).
 //   NEW_DATABASE_URL=… pnpm --filter @oneohm/legacy-import exec tsx src/01-staff.ts [--undo]
-import { connect, ensureShared, Ledger, mapped, one, phoneE164, remember, tidy } from './shared.js';
+import type pg from 'pg';
+import { claimRun, releaseRun } from './guard.js';
+import { connect, ensureShared, Ledger, one, phoneE164, remember, tidy } from './shared.js';
+import { findLinks, fingerprint, LINK_AREA } from './staff-links.js';
 
 const AREA = 'staff';
 
@@ -99,49 +102,88 @@ async function main(): Promise<void> {
            e.contact_person_name, e.gstin, e.commission_percentage::text, e.avatar_url,
            (select array_agg(r.role) from user_roles r where r.user_id = u.id) as roles
     from users u join employee_profiles e on e.user_id = u.id order by u.created_at`);
-  const ledger = new Ledger(AREA, { users: rows.length });
+  let ok = false;
+  await target.query('begin');
+  try {
+    await claimRun(target, AREA);
+    ok = await importAll(old, target, rows);
+    await target.query(ok ? 'commit' : 'rollback');
+  } catch (e) {
+    await target.query('rollback');
+    throw e;
+  } finally {
+    await close(old, target);
+  }
+  process.stdout.write(ok ? 'Saved.\n' : 'Nothing was saved.\n');
+  process.exitCode = ok ? 0 : 1;
+}
+
+/** All or nothing: returns false when any record failed, and the caller rolls back. */
+async function importAll(old: pg.Client, target: pg.Client, rows: OldStaff[]): Promise<boolean> {
+  const links = await findLinks(old, target);
+  const linkedIds = [...new Set(links.values())];
+  const before = await fingerprint(target, linkedIds);
+  const staffIds = new Set(rows.map((r) => r.id));
+  const loginOnly = [...links.keys()].filter((id) => !staffIds.has(id));
+  const ledger = new Ledger(AREA, {
+    users: rows.length,
+    'users (no staff profile)': loginOnly.length,
+  });
+  for (const [oldId, id] of links) {
+    await remember(target, LINK_AREA, 'users', oldId, 'users', id);
+    ledger.note(
+      staffIds.has(oldId) ? 'users' : 'users (no staff profile)',
+      oldId,
+      'skipped',
+      'already in the new app: linked, not changed',
+      id,
+    );
+  }
   const roleIds = new Map(
     (await target.query<{ key: string; id: string }>('select key, id from roles')).rows.map((r) => [
       r.key,
       r.id,
     ]),
   );
-
   for (const s of rows) {
+    if (links.has(s.id)) continue;
     if (s.deleted_at) {
       ledger.note('users', s.id, 'skipped', 'archived user, never logged in (owner: skip)');
       continue;
     }
+    await target.query('savepoint person');
     try {
       const newId = await importOne(target, s, roleIds);
       ledger.note('users', s.id, 'moved', 'staff', newId);
     } catch (e) {
+      await target.query('rollback to savepoint person');
       ledger.note('users', s.id, 'failed', (e as Error).message);
     }
   }
   const moved = await target.query<{ n: string }>(
-    "select count(*) n from legacy_import.id_map where area = $1 and new_table = 'users'",
+    "select count(*) n from legacy_import.id_map m join users u on u.id = m.new_id where m.area = $1 and m.new_table = 'users'",
     [AREA],
   );
   ledger.total(
     'staff users in new system',
-    rows.filter((r) => !r.deleted_at).length,
+    rows.filter((r) => !r.deleted_at && !links.has(r.id)).length,
     moved.rows[0]?.n ?? 0,
   );
-  const ok = ledger.finish();
-  await close(old, target);
-  process.exitCode = ok ? 0 : 1;
+  if ((await fingerprint(target, linkedIds)) !== before) {
+    throw new Error('A person who was already in the new app was changed. Nothing was saved.');
+  }
+  return ledger.finish();
 }
 
-async function importOne(target: import('pg').Client, s: OldStaff, roleIds: Map<string, string>) {
+async function importOne(target: pg.Client, s: OldStaff, roleIds: Map<string, string>) {
   const phone = phoneE164(s.phone);
   if (!phone) throw new Error('no valid Indian mobile');
   const roles = newRoles(s);
   if (!roles.length) throw new Error('no role maps to the new system');
-  await target.query('begin');
-  try {
-    let id = await mapped(target, 'users', s.id, 'users');
-    const values = [
+  const r = await target.query<{ id: string }>(
+    `insert into users (full_name, email, employee_code, phone_e164, designation, status, last_active_at, created_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
+    [
       fullName(s),
       s.email?.trim().toLowerCase() || null,
       tidy(s.employee_id) ?? null,
@@ -149,62 +191,33 @@ async function importOne(target: import('pg').Client, s: OldStaff, roleIds: Map<
       designation(s.designation) ?? null,
       s.status === 'active' ? 'active' : 'inactive',
       s.last_login_at,
-    ];
-    if (id) {
-      await target.query(
-        `update users set full_name=$2, email=$3, employee_code=$4, phone_e164=$5, designation=$6,
-           status=$7, last_active_at=$8, updated_at=now() where id=$1`,
-        [id, ...values],
-      );
-    } else {
-      const r = await target.query<{ id: string }>(
-        `insert into users (full_name, email, employee_code, phone_e164, designation, status, last_active_at, created_at)
-         values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
-        [...values, s.created_at],
-      );
-      id = one(r.rows, 'the new user id').id;
-      await remember(target, AREA, 'users', s.id, 'users', id);
-    }
-    await target.query('delete from user_roles where user_id=$1', [id]);
-    for (const key of roles) {
-      const roleId = roleIds.get(key);
-      if (!roleId) throw new Error(`role ${key} missing in target`);
-      await target.query('insert into user_roles (user_id, role_id) values ($1,$2)', [id, roleId]);
-    }
-    await upsertProfile(target, id, s, roles.includes('reseller'));
-    if (roles.includes('reseller') && s.commission_percentage) {
-      await target.query(
-        `insert into commission_rules (reseller_user_id, basis, rate_bp) values ($1,'percent',$2)
-         on conflict (reseller_user_id) do update set rate_bp = excluded.rate_bp`,
-        [id, Math.round(Number(s.commission_percentage) * 100)],
-      );
-    }
-    await target.query('commit');
-    return id;
-  } catch (e) {
-    await target.query('rollback');
-    throw e;
+      s.created_at,
+    ],
+  );
+  const id = one(r.rows, 'the new user id').id;
+  await remember(target, AREA, 'users', s.id, 'users', id);
+  for (const key of roles) {
+    const roleId = roleIds.get(key);
+    if (!roleId) throw new Error(`role ${key} missing in target`);
+    await target.query('insert into user_roles (user_id, role_id) values ($1,$2)', [id, roleId]);
   }
+  await insertProfile(target, id, s, roles.includes('reseller'));
+  if (roles.includes('reseller') && s.commission_percentage) {
+    await target.query(
+      "insert into commission_rules (reseller_user_id, basis, rate_bp) values ($1,'percent',$2)",
+      [id, Math.round(Number(s.commission_percentage) * 100)],
+    );
+  }
+  return id;
 }
 
-async function upsertProfile(
-  target: import('pg').Client,
-  id: string,
-  s: OldStaff,
-  reseller: boolean,
-) {
+async function insertProfile(target: pg.Client, id: string, s: OldStaff, reseller: boolean) {
   const gender = ['female', 'male', 'other'].includes(s.gender ?? '') ? s.gender : null;
   const pin = /^[1-9]\d{5}$/.test(s.pincode ?? '') ? s.pincode : null;
   await target.query(
     `insert into person_profiles (user_id, date_of_birth, gender, address_line, city, state, pincode,
        alternate_phone_e164, joined_on, experience_years, profession, firm_name, firm_code, firm_contact_person, firm_gstin)
-     values ($1,$2,$3,$4,$5,coalesce($6,'Maharashtra'),$7,$8,$9,$10,$11,$12,$13,$14,$15)
-     on conflict (user_id) do update set date_of_birth=excluded.date_of_birth, gender=excluded.gender,
-       address_line=excluded.address_line, city=excluded.city, state=excluded.state, pincode=excluded.pincode,
-       alternate_phone_e164=excluded.alternate_phone_e164, joined_on=excluded.joined_on,
-       experience_years=excluded.experience_years, profession=excluded.profession, firm_name=excluded.firm_name,
-       firm_code=excluded.firm_code, firm_contact_person=excluded.firm_contact_person, firm_gstin=excluded.firm_gstin,
-       updated_at=now()`,
+     values ($1,$2,$3,$4,$5,coalesce($6,'Maharashtra'),$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
     [
       id,
       s.date_of_birth,
@@ -225,23 +238,24 @@ async function upsertProfile(
   );
 }
 
-async function undo(target: import('pg').Client): Promise<void> {
-  const ids = (
-    await target.query<{ new_id: string }>(
-      "select new_id from legacy_import.id_map where area=$1 and new_table='users'",
-      [AREA],
-    )
-  ).rows.map((r) => r.new_id);
+/** Removes only the people this import created. People it linked (the owner) are never deleted. */
+async function undo(target: pg.Client): Promise<void> {
   await target.query('begin');
-  await target.query('delete from users where id = any($1::uuid[])', [ids]);
-  await target.query('delete from legacy_import.id_map where area=$1', [AREA]);
+  await releaseRun(target, AREA);
+  const gone = await target.query(
+    `delete from users where id in
+       (select new_id from legacy_import.id_map where area = $1 and new_table = 'users')
+     and id not in (select new_id from legacy_import.id_map where area = $2)`,
+    [AREA, LINK_AREA],
+  );
+  await target.query('delete from legacy_import.id_map where area = any($1)', [[AREA, LINK_AREA]]);
   await target.query('commit');
   process.stdout.write(
-    `Undo: removed ${ids.length} imported staff users (roles, profiles, rules cascade).\n`,
+    `Undo: removed ${gone.rowCount} imported staff users (roles, profiles, rules cascade).\n`,
   );
 }
 
-async function close(...clients: import('pg').Client[]) {
+async function close(...clients: pg.Client[]) {
   for (const c of clients) await c.end();
 }
 

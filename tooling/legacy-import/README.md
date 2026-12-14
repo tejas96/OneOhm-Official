@@ -4,8 +4,10 @@ Step-by-step, one small script per area, written at that step. Plan and rules:
 `docs/migration/LEGACY-MAPPING-PLAN.md`.
 
 - `src/shared.ts` — the only shared code: connections, the `legacy_import.id_map` (old id → new id,
-  so steps can link records, re-run without duplicates, and be undone), and the check report that
+  so steps can link records and be undone), and the check report that
   accounts for every old record (moved / skipped with reason / failed) and compares totals.
+- `src/guard.ts` — one run per area, undo rules, and the check that the target is practice or live.
+- `src/staff-links.ts` — links the old login of a person who is already in the new app (the owner).
 - `src/NN-<area>.ts` — one script per area, run in order.
 - `reports/` — check reports (git-ignored: they can name records).
 
@@ -17,13 +19,23 @@ Step-by-step, one small script per area, written at that step. Plan and rules:
 - Before each step, back up the target:
   `docker exec oneohm-new-practice pg_dump -U oneohm -Fc oneohm > reports/before-<step>.dump`
   and restore with `pg_restore --clean --if-exists`.
-- Each script supports `--undo`, which removes exactly the rows its area created (from `id_map`).
+- **One run per area.** A second run stops before it writes anything. To import again, undo first.
+- The staff step is all or nothing: if one person fails, nothing is saved.
+- People who were in the new app before the import are linked only. The import never changes them,
+  and undo never deletes them.
+- A database without the table `legacy_import.practice` counts as live, also through an SSH tunnel.
+  Live needs `ALLOW_REMOTE_TARGET=yes` to import and `ALLOW_LIVE_UNDO=yes` to undo.
+- Each script supports `--undo`, which removes exactly the rows its area created (from `id_map`),
+  later steps first.
 - No `outbox` rows are written, so nothing is sent to customers or staff.
 
 ## Run (practice on the Mac)
 
 ```bash
 export NEW_DATABASE_URL=postgres://oneohm:practice@127.0.0.1:5471/oneohm
+# once, on the practice database only (never on live):
+docker exec oneohm-new-practice psql -U oneohm -d oneohm \
+  -c 'create schema if not exists legacy_import; create table legacy_import.practice ()'
 pnpm --filter @oneohm/legacy-import exec tsx src/01-staff.ts          # import
 pnpm --filter @oneohm/legacy-import exec tsx src/01-staff.ts --undo   # take it back out
 ```

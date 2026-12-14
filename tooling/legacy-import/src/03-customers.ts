@@ -6,6 +6,7 @@ import type pg from 'pg';
 import { importHistory, nextActions } from './customer-history.js';
 import { type Ctx, importCustomer, importLead, importSite, type Row } from './customer-import.js';
 import { DEVELOPMENT_KEY, type LeadStage, leadStage } from './customer-map.js';
+import { claimRun, releaseRun } from './guard.js';
 import { connect, ensureShared, groupBy, Ledger, one } from './shared.js';
 
 const AREA = 'customers';
@@ -77,6 +78,7 @@ async function main(): Promise<void> {
   const ctx = await context(target);
   await target.query('begin');
   try {
+    await claimRun(target, AREA);
     const expected = await importAll(ctx, data, ledger);
     await target.query('commit');
     await checkTotals(target, data, expected, ledger);
@@ -208,6 +210,7 @@ async function undo(target: pg.Client): Promise<void> {
       )
       .then((r) => r.rows.map((x) => x.new_id));
   await target.query('begin');
+  await releaseRun(target, AREA);
   for (const t of ['lead_activities', 'leads', 'customer_contacts', 'properties', 'customers']) {
     await target.query(`delete from ${t} where id = any($1::uuid[])`, [await ids(t)]);
   }

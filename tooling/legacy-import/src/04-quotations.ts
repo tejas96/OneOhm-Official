@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type pg from 'pg';
+import { claimRun, releaseRun } from './guard.js';
 import type { Product, Row } from './quote-map.js';
 import { AREA, type QuoteCtx, writeQuote } from './quote-write.js';
 import { connect, ensureShared, groupBy, Ledger, reportsDir } from './shared.js';
@@ -113,6 +114,7 @@ async function main(): Promise<void> {
   const ctx = await context(target, data);
   await target.query('begin');
   try {
+    await claimRun(target, AREA);
     await importAll(ctx, data, ledger);
     await target.query('commit');
   } catch (e) {
@@ -240,6 +242,7 @@ function writeArchive(data: Old) {
 
 async function undo(target: pg.Client): Promise<void> {
   await target.query('begin');
+  await releaseRun(target, AREA);
   await target.query(
     `delete from quotations where id in
        (select new_id from legacy_import.id_map where area=$1 and new_table='quotations')`,

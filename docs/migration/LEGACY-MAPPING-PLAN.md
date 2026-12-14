@@ -137,8 +137,8 @@ compressed, stored in the Oracle bucket `oneohm-backups` under `legacy-archive/`
 - Task names: from `workflow_steps` (99.9% of task `name` values are empty).
 - Phones: E.164; invalid → kept in a note, record flagged in the check report.
 - Free text normalised: lead source, department, designation, document tags, role codes.
-- Every converted record keeps its old id in an import map so runs are repeatable (idempotent)
-  and any number can be traced back.
+- Every converted record keeps its old id in an import map, so a run can be undone and any number
+  can be traced back. An area is imported once; a second run is blocked.
 
 ## How it runs
 - A converter script reads the old dump (scratch Postgres) and writes into a new-OneOhm database.

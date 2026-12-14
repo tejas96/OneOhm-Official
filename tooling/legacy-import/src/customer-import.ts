@@ -1,5 +1,5 @@
 // Step 14 writers: one customer, one site + its lead, one site-less lead, one history line.
-// Every row is upserted through legacy_import.id_map, so the script can run again safely.
+// Every row is upserted through legacy_import.id_map, so later steps can find each record.
 import type pg from 'pg';
 import { capitalise } from './catalog-map.js';
 import {

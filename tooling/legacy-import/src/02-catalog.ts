@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type pg from 'pg';
 import { type OldProduct, productExtras, productRow, structurePerKwPaise } from './catalog-map.js';
 import { importOffices, importStore, importStructures, importVendors } from './catalog-others.js';
+import { claimRun, releaseRun } from './guard.js';
 import { connect, ensureShared, Ledger, mapped, one, remember, reportsDir } from './shared.js';
 
 const AREA = 'catalog';
@@ -55,6 +56,7 @@ async function main(): Promise<void> {
   const ledger = new Ledger(AREA, Object.fromEntries(counts));
   await target.query('begin');
   try {
+    await claimRun(target, AREA);
     const removed = await removeStarters(target);
     await importAll(target, data, ledger);
     await target.query('commit');
@@ -198,6 +200,7 @@ async function undo(target: pg.Client): Promise<void> {
       )
       .then((r) => r.rows.map((x) => x.new_id));
   await target.query('begin');
+  await releaseRun(target, AREA);
   for (const t of ['products', 'vendors', 'contractors', 'discom_offices']) {
     await target.query(`delete from ${t} where id = any($1::uuid[])`, [await ids(t)]);
   }

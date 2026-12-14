@@ -4,6 +4,7 @@
 // history. Nothing is sent: no outbox rows. Needs feat/project-import-facts and Steps 12–15.
 //   NEW_DATABASE_URL=… [SWITCH_DAY=YYYY-MM-DD] pnpm exec tsx src/05-projects.ts [--undo]
 import pg from 'pg';
+import { claimRun, releaseRun } from './guard.js';
 import { writeArchive } from './project-archive.js';
 import { checkTotals, codes } from './project-checks.js';
 import { importChangeRequests } from './project-requests.js';
@@ -105,6 +106,7 @@ async function main(): Promise<void> {
   const ctx = await context(target, data);
   await target.query('begin');
   try {
+    await claimRun(target, AREA);
     const moved = await importProjects(ctx, data, ledger);
     await importChangeRequests(ctx, data, ledger, moved);
     for (const s of data.workflow_steps)
@@ -213,6 +215,7 @@ async function importProjects(ctx: ProjectCtx, data: Old, ledger: Ledger) {
 
 async function undo(target: pg.Client): Promise<void> {
   await target.query('begin');
+  await releaseRun(target, AREA);
   for (const table of ['projects', 'lead_activities'])
     await target.query(
       `delete from ${table} where id in (select new_id from legacy_import.id_map where area=$1 and new_table=$2)`,
