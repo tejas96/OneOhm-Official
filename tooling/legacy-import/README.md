@@ -20,7 +20,7 @@ Step-by-step, one small script per area, written at that step. Plan and rules:
   `docker exec oneohm-new-practice pg_dump -U oneohm -Fc oneohm > reports/before-<step>.dump`
   and restore with `pg_restore --clean --if-exists`.
 - **One run per area.** A second run stops before it writes anything. To import again, undo first.
-- The staff step is all or nothing: if one person fails, nothing is saved.
+- The staff and catalog steps are all or nothing: if one record fails, nothing is saved.
 - People who were in the new app before the import are linked only. The import never changes them,
   and undo never deletes them.
 - A database without the table `legacy_import.practice` counts as live, also through an SSH tunnel.

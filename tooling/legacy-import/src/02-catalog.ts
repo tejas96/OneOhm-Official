@@ -5,6 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type pg from 'pg';
+import { restoreBefore, saveBefore } from './catalog-before.js';
 import { type OldProduct, productExtras, productRow, structurePerKwPaise } from './catalog-map.js';
 import { importOffices, importStore, importStructures, importVendors } from './catalog-others.js';
 import { claimRun, releaseRun } from './guard.js';
@@ -54,21 +55,25 @@ async function main(): Promise<void> {
   const data = await readOld(old);
   const counts = Object.entries(data).map(([table, rows]) => [table, rows.length]);
   const ledger = new Ledger(AREA, Object.fromEntries(counts));
+  let ok = false;
   await target.query('begin');
   try {
     await claimRun(target, AREA);
+    await saveBefore(target);
     const removed = await removeStarters(target);
     await importAll(target, data, ledger);
-    await target.query('commit');
+    await checkTotals(target, data.products, ledger);
     process.stdout.write(`Starter products removed: ${removed}\n`);
+    ok = ledger.finish();
+    await target.query(ok ? 'commit' : 'rollback');
   } catch (e) {
     await target.query('rollback');
     throw e;
+  } finally {
+    await close(old, target);
   }
-  await checkTotals(target, data.products, ledger);
-  writeArchive(data);
-  const ok = ledger.finish();
-  await close(old, target);
+  if (ok) writeArchive(data);
+  process.stdout.write(ok ? 'Saved.\n' : 'Nothing was saved.\n');
   process.exitCode = ok ? 0 : 1;
 }
 
@@ -204,11 +209,12 @@ async function undo(target: pg.Client): Promise<void> {
   for (const t of ['products', 'vendors', 'contractors', 'discom_offices']) {
     await target.query(`delete from ${t} where id = any($1::uuid[])`, [await ids(t)]);
   }
+  await restoreBefore(target);
   await target.query('delete from legacy_import.id_map where area=$1', [AREA]);
   await target.query('commit');
   process.stdout.write(
-    'Undo: removed imported products, vendors, contractor and offices. The store and rate ' +
-      'card keep their imported values; starter products are not restored (re-seed).\n',
+    'Undo: removed imported products, vendors, contractor and offices. The starter products, the ' +
+      'store and the rate card are back as they were before the import.\n',
   );
 }
 

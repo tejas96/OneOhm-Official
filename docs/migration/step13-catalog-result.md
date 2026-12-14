@@ -39,3 +39,9 @@ transport ₹35/km, and a profit % per size (20 % at 2 kW, 18 % at 3 kW, 15 % fr
 split 5 % on equipment and 18 % on services. The new app prices the same work from the Rate card
 (cable metres, earthing, ACDB/DCDB, installation per kW, transport, liaisoning, one margin), which
 still holds starter values. Owner (2026-12-09): not migrated as pricing — the new Rate card is the reference; the table is archived.
+
+## Practice run on fresh data (2026-12-14)
+The old app has one more product (112). 111 moved (104 panels and inverters, 7 structure kinds), 1 skipped (no price).
+Prices: 104 of 104 the same as the old app. The import saves nothing when one check fails, and it runs once.
+`--undo` now puts the starter products, the rate card and the store back as they were.
+All 15 timed jobs were run on a copy: the catalog causes no alert or message.
