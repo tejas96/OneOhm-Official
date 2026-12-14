@@ -12,10 +12,50 @@ import { TaskPanelBody } from './task-panel-body';
 import { panelShown, panelView } from './task-panel-url';
 import { taskKey, useTaskPanel } from './use-task-panel';
 
+/** Longest wait before a linked panel opens anyway, and how often to look. */
+const SETTLE_LIMIT_MS = 5000;
+const CHECK_EVERY_MS = 50;
+
+/** React marks each element it has hydrated; one not yet hydrated has no mark. */
+const isHydrated = (node: Element | null) =>
+  !node || Object.keys(node).some((key) => key.startsWith('__reactFiber$'));
+
+/** The page's first and deepest last element: both hydrated means the page is. */
+function pageEnds(): [Element | null, Element | null] {
+  const page = document.querySelector('main');
+  let last = page?.lastElementChild ?? null;
+  while (last?.lastElementChild) last = last.lastElementChild;
+  return [page?.firstElementChild ?? null, last];
+}
+
+/**
+ * True once the page under the panel has hydrated. A panel opened from a link before that
+ * hid the page from screen readers while React was still hydrating it, and React warned
+ * that the page did not match the server's.
+ */
+function usePageSettled(): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const started = Date.now();
+    let timer = 0;
+    // A timer, not animation frames: those stop in a background tab (a link opened there).
+    const check = () => {
+      const [first, last] = pageEnds();
+      const done = isHydrated(first) && isHydrated(last);
+      if (done || Date.now() - started > SETTLE_LIMIT_MS) setSettled(true);
+      else timer = window.setTimeout(check, CHECK_EVERY_MS);
+    };
+    check();
+    return () => window.clearTimeout(timer);
+  }, []);
+  return settled;
+}
+
 /** One task panel for the whole app, opened by `?task=<id>` from any task list. */
 export function TaskPanel() {
   const { taskId, close } = useTaskPanel();
   const [lastShown, setLastShown] = useState<string | null>(null);
+  const settled = usePageSettled();
   const shown = panelShown(lastShown, taskId);
   useEffect(() => {
     if (taskId) setLastShown(taskId);
@@ -25,7 +65,7 @@ export function TaskPanel() {
     <OpenTaskPanel
       key={shown.id}
       taskId={shown.id}
-      open={shown.open}
+      open={shown.open && settled}
       onClose={close}
       onClosed={() => setLastShown(null)}
     />

@@ -110,6 +110,10 @@ export async function loadInvoiceSource(
     .from(paymentMilestones)
     .where(eq(paymentMilestones.projectId, projectId));
   const gstin = profile?.gstin ?? '';
+  // A line with no product code takes its category's code from Settings (QA bug 25).
+  const byCategory: Readonly<Record<string, string>> = profile?.hsnSacByCategory ?? {};
+  const codeOf = (line: { readonly key: string; readonly category: string }) =>
+    codes.get(line.key)?.trim() || byCategory[line.category]?.trim() || null;
   const [credit] = await db
     .select({ total: sql<string>`coalesce(sum(${milestoneCredits.amountPaise}), 0)` })
     .from(milestoneCredits)
@@ -122,7 +126,7 @@ export async function loadInvoiceSource(
     lines: priced
       .map((line) => ({
         description: line.description,
-        hsnSac: codes.get(line.key) ?? null,
+        hsnSac: codeOf(line),
         quantity: line.quantity,
         unit: line.unit,
         amountPaise: line.amountPaise,

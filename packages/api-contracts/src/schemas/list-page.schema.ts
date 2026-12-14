@@ -11,6 +11,7 @@ import { pageOf, pageQuerySchema } from '../common/paging';
 import { calendarDateSchema, idSchema } from '../common/primitives';
 import { customerSchema, leadSchema } from './crm.schema';
 import { receivedPaymentSchema } from './finance.schema';
+import { leadTemperatureSchema } from './lead-interest.schema';
 import { projectSummarySchema } from './project.schema';
 import { quotationSummarySchema } from './quotation.schema';
 import {
@@ -53,6 +54,11 @@ export type LeadListFilter = (typeof LEAD_LIST_FILTERS)[number];
 export const leadPageQuerySchema = pageQuerySchema.extend({
   filter: z.enum(LEAD_LIST_FILTERS).default('open'),
   q: searchSchema,
+  temperature: leadTemperatureSchema.optional(),
+  /** `true`: only leads that asked about a loan. */
+  wantsLoan: z.enum(['true']).optional(),
+  /** Only leads whose customer is in this group. */
+  groupId: idSchema.optional(),
 });
 
 export const leadPageSchema = pageOf(leadSchema).extend({
@@ -62,7 +68,11 @@ export const leadPageSchema = pageOf(leadSchema).extend({
 });
 export type LeadPage = z.infer<typeof leadPageSchema>;
 
-export const customerPageQuerySchema = pageQuerySchema.extend({ q: searchSchema });
+export const customerPageQuerySchema = pageQuerySchema.extend({
+  q: searchSchema,
+  /** Only customers in this group. */
+  groupId: idSchema.optional(),
+});
 export const customerPageSchema = pageOf(customerSchema);
 export type CustomerPage = z.infer<typeof customerPageSchema>;
 

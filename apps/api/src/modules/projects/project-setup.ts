@@ -17,14 +17,18 @@ import {
   type ProjectPool,
   pickProjectAssignee,
 } from '@oneohm/domain';
+import { productSpecFacts } from './product-facts';
 
 type Customer = typeof customers.$inferSelect;
 type Property = typeof properties.$inferSelect;
 type Quotation = typeof quotations.$inferSelect;
 type Product = typeof products.$inferSelect;
 
+/** Make and model for the report facts, e.g. "Deye 10 kW (SUN-10K-G)" (catalog spec §1). */
 const productName = (product: Product) =>
-  `${product.brand === 'Starter catalog' ? '' : `${product.brand} `}${product.name}`;
+  `${product.brand === 'Starter catalog' ? '' : `${product.brand} `}${product.name}${
+    product.modelNumber?.trim() ? ` (${product.modelNumber.trim()})` : ''
+  }`;
 
 export interface InverterProduct {
   readonly product: Product;
@@ -79,7 +83,10 @@ export function initialFacts(
     consumer_number: property.consumerNumber ?? '',
     sanctioned_capacity_kw: property.sanctionedLoadW ? String(property.sanctionedLoadW / 1000) : '',
   };
-  return Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== ''));
+  const specs = productSpecFacts(panel, inverters[0]?.product, facts.inverter_make ?? '');
+  return Object.fromEntries(
+    Object.entries({ ...facts, ...specs }).filter(([, value]) => value !== ''),
+  );
 }
 
 /** One generated task as a row: a critical task's pick is only a proposal (PRD 3.8). */

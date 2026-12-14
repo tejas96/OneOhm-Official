@@ -2,7 +2,7 @@
 
 import type { ChangeRequestDetail, ChangeRequestStepView } from '@oneohm/api-contracts';
 import { Field, Input, Select, Textarea } from '@oneohm/design-system/web';
-import { WAITING_PARTIES, type WaitingParty } from '@oneohm/domain';
+import { LISTED_STEP_KEYS, WAITING_PARTIES, type WaitingParty } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
@@ -106,6 +106,8 @@ export function CompleteStepDialog({
   );
   const [note, setNote] = useState('');
   const last = request.steps.at(-1)?.id === step.id;
+  // QA F44: the documents step records which papers the customer gave.
+  const listed = LISTED_STEP_KEYS.includes(step.key);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void save(
@@ -138,9 +140,20 @@ export function CompleteStepDialog({
           />
         </Field>
       ))}
-      <Field label={t('note')}>
-        <Textarea value={note} rows={2} onChange={(event) => setNote(event.target.value)} />
-      </Field>
+      {listed ? (
+        <Field
+          label={t('documents')}
+          hint={t('documentsHint')}
+          required
+          error={form.fieldErrors.note}
+        >
+          <Textarea value={note} rows={3} onChange={(event) => setNote(event.target.value)} />
+        </Field>
+      ) : (
+        <Field label={t('note')}>
+          <Textarea value={note} rows={2} onChange={(event) => setNote(event.target.value)} />
+        </Field>
+      )}
     </StepDialog>
   );
 }

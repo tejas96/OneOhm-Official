@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { ChangeRequestNotice } from '@/features/discom/change-request-notice';
+import { OfficeName } from '@/features/discom/office-name';
 import { RaiseChangeRequestDialog } from '@/features/discom/raise-change-request-dialog';
 import { LowIncomeBadge } from '@/features/state-support/low-income-badge';
 import { api, expectStatus } from '@/lib/api/api-client';
@@ -90,7 +91,13 @@ function PropertyCard({
   const canChange = useCan('discom.manage', 'customers.manage');
   const [editing, setEditing] = useState(false);
   const [changing, setChanging] = useState(false);
-  const place = [property.city, property.district, property.pincode].filter(Boolean).join(', ');
+  // "Pune, Pune" when the city and district match: say it once.
+  const place = [property.city, property.district, property.pincode]
+    .map((part) => part?.trim() ?? '')
+    .filter(
+      (part, index, all) => part !== '' && part.toLowerCase() !== all[index - 1]?.toLowerCase(),
+    )
+    .join(', ');
   return (
     <Card className="flex h-full flex-col gap-5 rounded-[28px] p-5">
       <div className="flex items-start justify-between gap-3">
@@ -124,7 +131,10 @@ function PropertyCard({
         )}
       </div>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-hairline pt-4 sm:grid-cols-3">
-        <Fact label={t('discom')}>{discom ?? '—'}</Fact>
+        <Fact label={t('discom')}>
+          {discom ?? '—'}
+          <OfficeName office={property.discomOffice} />
+        </Fact>
         <Fact label={t('consumerNumber')} mono>
           {property.consumerNumber ?? '—'}
         </Fact>

@@ -17,6 +17,7 @@ import {
 import { asc, eq } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
 import { quotationSummaries } from '../../common/read-models/quotation-summary';
+import { leadLoanOf } from '../crm/lead-interest';
 import { invertersOf } from './quotation-inverters';
 
 type LineRow = typeof quotationLines.$inferSelect;
@@ -97,8 +98,16 @@ export async function loadQuotationDetail(db: Database, id: string): Promise<Quo
       }) => ({ ...line, extra: asExtraKind(extraKind) }),
     ),
     rejectionReason: row.rejectionReason,
+    structureName: structureNameIn(snapshot.rates, row.structureType),
     costing: savedCosting(snapshot.rates, lines),
+    leadLoan: await leadLoanOf(db, row.leadId),
   };
+}
+
+/** The structure kind's own name in the rates the quotation kept; null keeps built-in words. */
+function structureNameIn(rates: unknown, type: string): string | null {
+  if (!rates) return null;
+  return toCostingCard(rates).sites[type]?.name?.trim() || null;
 }
 
 /** The detail a quotation was priced with, or null for site-type defaults. */

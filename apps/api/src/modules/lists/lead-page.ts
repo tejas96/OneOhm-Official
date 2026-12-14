@@ -1,10 +1,12 @@
-import type { LeadListFilter, LeadPage } from '@oneohm/api-contracts';
+import type { LeadListFilter, LeadPage, LeadTemperature } from '@oneohm/api-contracts';
 import { type DatabaseExecutor, leads } from '@oneohm/database';
 import { todayIn } from '@oneohm/shared';
 import { and, asc, desc, eq, lte, notInArray, or, type SQL, sql } from 'drizzle-orm';
 import type { Actor } from '../../common/auth/actor';
 import { offsetOf, pageFrom, searchWords } from '../../common/paging';
 import { matchWords } from '../../common/search-match';
+import { leadsInGroup } from '../crm/customer-group-read';
+import { hotFirst } from '../crm/lead-interest';
 import { presentLeads } from '../crm/lead-present';
 import { leadVisibility, needsFollowUp, unownedLeads } from '../crm/lead-read';
 
@@ -38,6 +40,9 @@ export async function leadPage(
   query: {
     filter: LeadListFilter;
     q?: string | undefined;
+    temperature?: LeadTemperature | undefined;
+    wantsLoan?: 'true' | undefined;
+    groupId?: string | undefined;
     limit: number;
     cursor?: string | undefined;
   },
@@ -46,6 +51,9 @@ export async function leadPage(
   const where = and(
     leadVisibility(actor),
     filterOf(db, query.filter, today),
+    query.temperature ? eq(leads.temperature, query.temperature) : undefined,
+    query.wantsLoan ? eq(leads.wantsLoan, true) : undefined,
+    query.groupId ? leadsInGroup(db, query.groupId) : undefined,
     matchWords(searchWords(query.q), {
       text: [leads.name, leads.city, leads.email],
       phones: [leads.phoneE164],
@@ -60,6 +68,7 @@ export async function leadPage(
       .orderBy(
         asc(leads.nextActionOn),
         asc(leads.nextActionTime),
+        hotFirst,
         desc(leads.createdAt),
         asc(leads.id),
       )

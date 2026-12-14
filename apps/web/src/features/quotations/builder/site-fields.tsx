@@ -2,15 +2,13 @@
 
 import type { QuotationPreview, SiteDistance } from '@oneohm/api-contracts';
 import { cn, Field, Input, Select } from '@oneohm/design-system/web';
-import { STRUCTURE_TYPES } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { ChevronRight, ShieldAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/providers/current-user';
-import type { BuilderState, StructureType } from './builder-state';
-
-const STRUCTURES: readonly StructureType[] = STRUCTURE_TYPES;
+import { useStructureOptions } from '../structure-kinds';
+import type { BuilderState } from './builder-state';
 
 type Patch = (patch: Partial<BuilderState>) => void;
 const digits = (text: string) => text.replace(/\D/g, '');
@@ -41,29 +39,38 @@ export function SiteFields({
       : distance?.missing === 'base'
         ? costingT('noBase')
         : t('distanceHint');
-  const structureT = useTranslations('quotations.structure');
+  const structures = useStructureOptions(state.structureType);
   const [measured, setMeasured] = useState(
     state.dcCableMeters !== '' || state.acCableMeters !== '',
   );
   return (
     <div className="flex flex-col gap-6">
-      <Field label={t('structure')} hint={t('structureHint')}>
+      <Field label={t('structure')} hint={t('structureHint')} error={errors.structureType}>
         <Select
           value={state.structureType}
-          onValueChange={(value) => patch({ structureType: value })}
-          options={STRUCTURES.map((value) => ({ value, label: structureT(value) }))}
+          // QA F49: a ground-mount site has no floors to climb.
+          onValueChange={(value) =>
+            patch(
+              value === 'ground_mount'
+                ? { structureType: value, floors: '0' }
+                : { structureType: value },
+            )
+          }
+          options={structures}
           className="w-full sm:max-w-sm"
         />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label={t('floors')} hint={t('floorsHint')} error={errors.floors} required>
-          <Input
-            inputMode="numeric"
-            value={state.floors}
-            onChange={(event) => patch({ floors: digits(event.target.value) })}
-            className="font-mono"
-          />
-        </Field>
+        {state.structureType !== 'ground_mount' && (
+          <Field label={t('floors')} hint={t('floorsHint')} error={errors.floors} required>
+            <Input
+              inputMode="numeric"
+              value={state.floors}
+              onChange={(event) => patch({ floors: digits(event.target.value) })}
+              className="font-mono"
+            />
+          </Field>
+        )}
         <Field label={t('distance')} hint={distanceHint} error={errors.distanceKm} required>
           <Input
             inputMode="numeric"

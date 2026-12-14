@@ -1,13 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { DiscomDesk } from '@oneohm/api-contracts';
+import type { DeskOffice, DiscomDesk } from '@oneohm/api-contracts';
 import {
   changeRequestSteps,
   changeRequests,
   customers,
   discomFollowUps,
+  discomOffices,
   discoms,
   projects,
   projectTasks,
+  properties,
   taskWaits,
   users,
 } from '@oneohm/database';
@@ -16,11 +18,22 @@ import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { notFound } from '../../common/http/errors';
+import { officeRef } from '../../common/read-models/site-office';
 import { DATABASE, type Database } from '../../config/core.module';
 import { buildDiscomDesk, type DiscomWait } from './discom-desk-build';
 
 const userRef = (id: string | null, name: string | null) =>
   id && name ? { id, fullName: name } : null;
+
+/** The site's office with its division in-charge to call (desk staff only, never customers). */
+const deskOffice = (row: typeof discomOffices.$inferSelect | null): DeskOffice | null =>
+  row
+    ? {
+        ...officeRef(row),
+        inchargeName: row.divisionInchargeName,
+        inchargePhone: row.divisionInchargePhoneE164,
+      }
+    : null;
 
 /**
  * Everything waiting on a DISCOM, per DISCOM, with ageing, reference numbers and the
@@ -56,9 +69,12 @@ export class DiscomDeskService {
         discomId: projects.discomId,
         assigneeName: users.fullName,
         followUp: discomFollowUps,
+        siteOffice: discomOffices,
       })
       .from(projectTasks)
       .innerJoin(projects, eq(projects.id, projectTasks.projectId))
+      .innerJoin(properties, eq(properties.id, projects.propertyId))
+      .leftJoin(discomOffices, eq(discomOffices.id, properties.discomOfficeId))
       .leftJoin(users, eq(users.id, projectTasks.assigneeUserId))
       .leftJoin(discomFollowUps, eq(discomFollowUps.taskId, projectTasks.id))
       .where(
@@ -67,7 +83,7 @@ export class DiscomDeskService {
           resumed.length > 0 ? inArray(projectTasks.id, resumed) : undefined,
         ),
       );
-    return rows.map(({ task, followUp, ...row }) => {
+    return rows.map(({ task, followUp, siteOffice, ...row }) => {
       const current = task.waitingParty === 'discom' ? task.waitingSince : null;
       return {
         kind: 'task',
@@ -87,6 +103,7 @@ export class DiscomDeskService {
         waitingNow: task.status === 'waiting' && current !== null,
         referenceNumber: followUp?.referenceNumber ?? null,
         office: followUp?.office ?? null,
+        siteOffice: deskOffice(siteOffice),
         nextFollowUpOn: followUp?.nextFollowUpOn ?? null,
         note: followUp?.note ?? task.note,
       };
@@ -101,10 +118,13 @@ export class DiscomDeskService {
         request: changeRequests,
         customerName: customers.name,
         assigneeName: users.fullName,
+        siteOffice: discomOffices,
       })
       .from(changeRequestSteps)
       .innerJoin(changeRequests, eq(changeRequests.id, changeRequestSteps.changeRequestId))
       .innerJoin(customers, eq(customers.id, changeRequests.customerId))
+      .innerJoin(properties, eq(properties.id, changeRequests.propertyId))
+      .leftJoin(discomOffices, eq(discomOffices.id, properties.discomOfficeId))
       .leftJoin(users, eq(users.id, changeRequestSteps.assigneeUserId))
       .where(
         and(
@@ -127,6 +147,7 @@ export class DiscomDeskService {
       waitingNow: step.status === 'waiting' && request.status === 'open',
       referenceNumber: request.referenceNumber,
       office: null,
+      siteOffice: deskOffice(row.siteOffice),
       nextFollowUpOn: step.nextFollowUpOn,
       note: step.note,
     }));

@@ -11,6 +11,7 @@ import {
 import { CalendarCheck, CalendarClock, Camera, Film, Mic } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { formatPhone } from '@/lib/format/contact';
 import { SlaCell } from './sla-pill';
 import { useAgo } from './use-ago';
@@ -120,7 +121,17 @@ export function TicketsTable({
       header: t('columns.assignee'),
       cell: (ticket) =>
         ticket.assignee ? (
-          <span className="whitespace-nowrap">{ticket.assignee.name}</span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <PersonAvatar
+              person={{
+                id: ticket.assignee.id,
+                fullName: ticket.assignee.name,
+                photoUrl: ticket.assignee.photoUrl,
+              }}
+              className="size-5 text-[0.5625rem]"
+            />
+            {ticket.assignee.name}
+          </span>
         ) : (
           <span
             className={

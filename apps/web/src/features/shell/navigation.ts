@@ -9,6 +9,7 @@ import {
   HardHat,
   IndianRupee,
   type LucideIcon,
+  MapPinned,
   Megaphone,
   Settings2,
   SolarPanel,
@@ -29,6 +30,8 @@ export interface NavItem {
   readonly built: boolean;
   /** Shown only to people holding at least one of these. */
   readonly requires?: readonly Capability[];
+  /** Also shown to anyone someone reports to (the live map). */
+  readonly orHasReports?: boolean;
 }
 
 export interface NavGroup {
@@ -43,7 +46,14 @@ export const NAVIGATION: readonly NavGroup[] = [
     key: null,
     items: [
       { key: 'today', href: '/today', icon: Sun, built: true },
-      { key: 'rewards', href: '/rewards', icon: Award, built: true },
+      {
+        key: 'rewards',
+        href: '/rewards',
+        icon: Award,
+        built: true,
+        // Staff only, like the API: partners and resellers have no attendance or rewards.
+        requires: ['attendance.mark', 'leave.request'],
+      },
       {
         key: 'visits',
         href: '/visits',
@@ -56,6 +66,14 @@ export const NAVIGATION: readonly NavGroup[] = [
           'service.manage',
           'surveys.perform',
         ],
+      },
+      {
+        key: 'live',
+        href: '/live',
+        icon: MapPinned,
+        built: true,
+        requires: ['people.manage'],
+        orHasReports: true,
       },
       {
         key: 'commandCenter',

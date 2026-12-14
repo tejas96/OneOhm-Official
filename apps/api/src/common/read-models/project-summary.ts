@@ -16,6 +16,7 @@ import {
 } from '@oneohm/domain';
 import { daysBetween, todayIn } from '@oneohm/shared';
 import { desc, eq, type SQL } from 'drizzle-orm';
+import { userRefOf } from '../photo-url';
 import {
   type MilestoneRow,
   type StageCount,
@@ -46,6 +47,7 @@ export async function projectSummaries(
       city: properties.city,
       discom: discoms.code,
       managerName: users.fullName,
+      managerPhoto: users.avatarDocumentId,
     })
     .from(projects)
     .innerJoin(properties, eq(properties.id, projects.propertyId))
@@ -74,12 +76,13 @@ export async function projectSummaries(
   const open = byProject(tasks);
   const counts = byProject(stages);
   const money = byProject(milestones);
-  return rows.map(({ project, city, discom, managerName }) =>
+  return rows.map(({ project, city, discom, managerName, managerPhoto }) =>
     summarise({
       project,
       city,
       discom,
       managerName,
+      managerPhoto,
       open: open.get(project.id) ?? [],
       stages: counts.get(project.id) ?? [],
       milestones: money.get(project.id) ?? [],
@@ -121,6 +124,7 @@ function summarise(input: {
   readonly city: string;
   readonly discom: string;
   readonly managerName: string | null;
+  readonly managerPhoto?: string | null;
   /** The project's open tasks only; finished work arrives as `stages` counts. */
   readonly open: readonly TaskRow[];
   readonly stages: readonly StageCount[];
@@ -131,8 +135,12 @@ function summarise(input: {
 }): ProjectSummary {
   const { project, open, stages, milestones, today } = input;
   const stagesWithTasks = new Set(stages.map((count) => count.stage));
+  // The first stage with open work; with none left, the last stage the project had (a
+  // finished project read "Survey 1/7" from the stored stage, which is never moved on).
   const currentStage: EpcStage =
-    EPC_STAGES.find((stage) => open.some((task) => task.stage === stage)) ?? project.currentStage;
+    EPC_STAGES.find((stage) => open.some((task) => task.stage === stage)) ??
+    [...EPC_STAGES].reverse().find((stage) => stagesWithTasks.has(stage)) ??
+    project.currentStage;
   const inStage = stages.find((count) => count.stage === currentStage);
   const stageProgress = inStage?.total ? inStage.done / inStage.total : 1;
   const tasksTotal = stages.reduce((sum, count) => sum + count.total, 0);
@@ -193,7 +201,7 @@ function summarise(input: {
     tasksTotal,
     manager:
       project.managerUserId && input.managerName
-        ? { id: project.managerUserId, fullName: input.managerName }
+        ? userRefOf(project.managerUserId, input.managerName, input.managerPhoto)
         : null,
     blockedBy: state.tone === 'blocked' ? (input.blockedBy?.detail ?? null) : null,
     forecast: deliveryForecast(open, today),

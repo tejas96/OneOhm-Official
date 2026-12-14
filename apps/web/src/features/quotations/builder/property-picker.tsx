@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { formatPhone } from '@/lib/format/contact';
 import { useDebouncedValue } from '../use-debounced-value';
 import { PropertySummary } from './property-summary';
 
@@ -102,7 +103,7 @@ function CustomerRow({
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate type-body font-medium text-ink">{customer.name}</span>
           <span className="type-label text-ink-faint">
-            {customer.phone} · {t('sites', { count: customer.propertyCount })}
+            {formatPhone(customer.phone)} · {t('sites', { count: customer.propertyCount })}
           </span>
         </span>
         <ChevronRight

@@ -1,5 +1,5 @@
 import type { Product } from '@oneohm/api-contracts';
-import { inverterFit } from '@oneohm/domain';
+import { inverterFit, phaseShort } from '@oneohm/domain';
 import {
   Button,
   Field,
@@ -23,7 +23,7 @@ export const productName = (product: Product) =>
     ? `${product.brand} ${product.name}`
     : product.name;
 
-/** Catalog products as search options: name shown, SKU and brand searchable. */
+/** Catalog products as search options: name shown, SKU, brand and model number searchable. */
 export function productOptions(
   products: readonly Product[],
   describe?: (product: Product) => string | undefined,
@@ -32,7 +32,7 @@ export function productOptions(
     value: product.id,
     label: productName(product),
     description: describe?.(product),
-    keywords: `${product.sku} ${product.brand}`,
+    keywords: [product.sku, product.brand, product.modelNumber].filter(Boolean).join(' '),
   }));
 }
 
@@ -59,8 +59,13 @@ export function InverterRows({
   const theme = useTheme();
   const copy = QUOTE.inverters;
   const shown = rows.length > 0 ? rows : [EMPTY_ROW];
-  const options = productOptions(inverters, (product) =>
-    product.ratedW ? kw(product.ratedW) : undefined,
+  // "5 kW · 1-ph": the phase shows when the catalog has it.
+  const options = productOptions(
+    inverters,
+    (product) =>
+      [product.ratedW ? kw(product.ratedW) : null, product.phase ? phaseShort(product.phase) : null]
+        .filter(Boolean)
+        .join(' · ') || undefined,
   );
   const update = (index: number, next: Partial<InverterRow>) =>
     onChange(shown.map((row, at) => (at === index ? { ...row, ...next } : row)));

@@ -10,6 +10,7 @@ import {
 import { daysBetween, todayIn } from '@oneohm/shared';
 import { and, asc, eq, gte, isNotNull, isNull, lt, ne, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { photoUrlOf } from '../../common/photo-url';
 import { centerScope, indiaStart } from './command-center-scope';
 
 const MAX_ROWS = 300;
@@ -89,6 +90,7 @@ export async function taskBoard(db: Database, query: TaskBoardQuery): Promise<Ta
       projectCode: projects.code,
       projectName: projects.name,
       assigneeName: users.fullName,
+      assigneeAvatar: users.avatarDocumentId,
       contractorName: contractors.name,
       managerName: manager.fullName,
     })
@@ -119,7 +121,11 @@ export async function taskBoard(db: Database, query: TaskBoardQuery): Promise<Ta
       priority: task.priority,
       assignee:
         task.assigneeUserId && row.assigneeName
-          ? { id: task.assigneeUserId, name: row.assigneeName }
+          ? {
+              id: task.assigneeUserId,
+              name: row.assigneeName,
+              photoUrl: photoUrlOf(row.assigneeAvatar),
+            }
           : null,
       contractorName: row.contractorName,
       managerName: row.managerName,

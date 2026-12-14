@@ -1,5 +1,5 @@
 import type { QuotationPreviewInput } from '@oneohm/api-contracts';
-import { detailProblems, type RateCard, zeroCostLines } from '@oneohm/domain';
+import { detailProblems, type RateCard, structureKindProblem, zeroCostLines } from '@oneohm/domain';
 import { invalid } from '../../common/http/errors';
 import type { QuotedLine } from './quotation-totals';
 
@@ -17,8 +17,24 @@ export function assertQuotable(
   });
 }
 
-/** A quotation's own detail may only name rates the card still has. */
-export function assertDetailPriceable(rates: RateCard, input: QuotationPreviewInput): void {
+/**
+ * A quotation's structure kind must be on the card it is priced with, and a new quote may
+ * not use an archived one. Its own detail may only name rates the card still has.
+ */
+export function assertPriceable(
+  rates: RateCard,
+  input: QuotationPreviewInput,
+  newQuote: boolean,
+): void {
+  const kind = structureKindProblem(rates, input.structureType);
+  if (kind === 'unknown' || (kind === 'archived' && newQuote)) {
+    throw invalid(
+      kind === 'archived'
+        ? 'This structure kind is archived, so it cannot go on a new quote.'
+        : 'This structure kind is not on the rate card this quote is priced with.',
+      { structureType: 'Pick another structure kind.' },
+    );
+  }
   const problems = input.costing ? detailProblems(rates, input.costing) : [];
   if (problems.length === 0) return;
   throw invalid(

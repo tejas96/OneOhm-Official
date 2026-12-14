@@ -18,6 +18,7 @@ import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, notFound } from '../../common/http/errors';
 import { definedOnly, type Patch } from '../../common/patch';
+import { photoUrlOf } from '../../common/photo-url';
 import { DATABASE, type Database } from '../../config/core.module';
 import { bankAfterSave, bankFieldsOf, recordBankChange } from '../bank-payouts/bank-hold';
 import { assertNameWithNumber } from '../banking/bank-input';
@@ -117,6 +118,7 @@ export class ContractorsService {
       members: members.map(({ member, user }) => ({
         userId: user.id,
         fullName: user.fullName,
+        photoUrl: photoUrlOf(user.avatarDocumentId),
         phone: user.phoneE164,
         lead: member.lead,
         active: user.status === 'active',

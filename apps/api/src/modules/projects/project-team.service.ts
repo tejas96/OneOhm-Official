@@ -16,6 +16,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
+import { photoUrlOf } from '../../common/photo-url';
 import { DATABASE, type Database } from '../../config/core.module';
 import { surveyTaskOf } from '../reports/survey-report.data';
 import { moveCustomerChats } from '../whatsapp/chat-owner';
@@ -35,7 +36,12 @@ export class ProjectTeamService {
   /** Active staff with their roles, and every contractor with its crew size and lead. */
   async options(): Promise<TeamOptions> {
     const staff = await this.db
-      .select({ id: users.id, fullName: users.fullName, role: roles.name })
+      .select({
+        id: users.id,
+        fullName: users.fullName,
+        avatar: users.avatarDocumentId,
+        role: roles.name,
+      })
       .from(users)
       .innerJoin(userRoles, eq(userRoles.userId, users.id))
       .innerJoin(roles, and(eq(roles.id, userRoles.roleId), isNull(roles.archivedAt)))
@@ -50,6 +56,7 @@ export class ProjectTeamService {
       const person = people.get(row.id) ?? {
         id: row.id,
         fullName: row.fullName,
+        photoUrl: photoUrlOf(row.avatar),
         roles: [],
         canManage: managers.has(row.id),
       };

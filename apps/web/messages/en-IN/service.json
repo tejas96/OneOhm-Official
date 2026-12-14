@@ -49,7 +49,7 @@
       "whatsapp": "WhatsApp",
       "log": "Message log"
     },
-    "noAccess": "You do not have access to service.",
+    "noAccess": "Service is not part of your role. Ask an admin if you need it.",
     "whatsapp": {
       "loading": "Loading chats",
       "listLabel": "WhatsApp chats",
@@ -297,6 +297,27 @@
       "saved": "Visit booked for {date}",
       "cleared": "Visit day cleared",
       "failed": "The visit day did not save"
+    },
+    "logRequest": {
+      "open": "Log a request",
+      "title": "Log a service request",
+      "description": "For a customer who phoned or came in. The request gets the usual service times and owner, and the customer gets a WhatsApp note.",
+      "findCustomer": "Find the customer",
+      "searchCustomer": "Name or mobile number",
+      "customer": "Customer",
+      "pickCustomer": "Pick the customer",
+      "pickCustomerFirst": "Pick the customer first.",
+      "project": "Project",
+      "projectHint": "The system with the problem, if the customer has one.",
+      "noProject": "No project",
+      "category": "Kind of problem",
+      "pickCategory": "Pick the kind",
+      "problem": "What the customer told you",
+      "problemHint": "In their words: what is wrong, since when, and what they see.",
+      "tellMore": "Write a little more: at least 5 letters.",
+      "cancel": "Cancel",
+      "submit": "Log request",
+      "done": "Request logged for {name}"
     }
   }
 }

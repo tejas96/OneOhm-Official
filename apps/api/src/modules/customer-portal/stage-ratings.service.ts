@@ -85,17 +85,19 @@ export class StageRatingsService {
         .where(eq(projects.id, input.projectId));
       if (project?.manager) {
         const low = input.rating <= LOW_RATING;
-        await notify(
-          tx,
-          { userId: project.manager },
-          {
-            kind: low ? 'stage_rating_low' : 'stage_rated',
-            title: `${low ? 'Low rating: ' : ''}${project.customer} gave the ${STAGE_NAME[input.stage]} ${input.rating}/5`,
-            body: input.comment?.trim() || `${card.projectCode}: no comment.`,
-            subject: { type: 'project', id: input.projectId, projectId: input.projectId },
-            dedupeKey: `stage_rated:${row.id}`,
-          },
-        );
+        // A low rating is one alert: the call to make, with the comment (below).
+        if (!low)
+          await notify(
+            tx,
+            { userId: project.manager },
+            {
+              kind: 'stage_rated',
+              title: `${project.customer} gave the ${STAGE_NAME[input.stage]} ${input.rating}/5`,
+              body: input.comment?.trim() || `${card.projectCode}: no comment.`,
+              subject: { type: 'project', id: input.projectId, projectId: input.projectId },
+              dedupeKey: `stage_rated:${row.id}`,
+            },
+          );
         if (low) {
           const [who] = await tx
             .select({ phone: customers.phoneE164 })
@@ -111,6 +113,7 @@ export class StageRatingsService {
             stars: input.rating,
             key: `rating_low:stage:${row.id}`,
             timeZone: this.env.BUSINESS_TIMEZONE,
+            comment: input.comment?.trim() || null,
           });
         }
       }

@@ -1,6 +1,7 @@
 import { CAPABILITIES, ROLE_KINDS } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema } from '../common/primitives';
+import { calendarDateSchema, idSchema, photoUrlSchema } from '../common/primitives';
+import { personProfileSchema } from './person-profile.schema';
 
 export const capabilitySchema = z.enum(CAPABILITIES);
 export const roleKindSchema = z.enum(ROLE_KINDS);
@@ -21,8 +22,19 @@ export const currentUserSchema = z.object({
   kind: roleKindSchema,
   roles: z.array(roleRefSchema),
   capabilities: z.array(capabilitySchema),
+  /** Someone reports to this person (opens the live map without `people.manage`). */
+  hasReports: z.boolean().optional(),
+  photoUrl: photoUrlSchema,
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
+
+/** A person's home or base place, where travel is paid from when the day starts away from an office. */
+export const personBaseSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  label: z.string().trim().max(120).nullable(),
+});
+export type PersonBase = z.infer<typeof personBaseSchema>;
 
 export const personSchema = z.object({
   id: idSchema,
@@ -48,8 +60,15 @@ export const personSchema = z.object({
   loadState: z.enum(['ok', 'full', 'over']),
   /** Location for this person over their roles and the company: on, off, or null to follow. */
   tracking: z.enum(['on', 'off']).nullable(),
+  /** Where travel is paid from when the day starts away from an office (home), null when not saved. Left out for anyone but people.manage holders and the person themself. */
+  base: personBaseSchema.nullable().optional(),
+  /**
+   * Monthly pay in paise for the month sheet's gross pay (Duty Day step 7); null when not set.
+   * Left out for anyone but people.manage and finance holders and the person themself.
+   */
+  monthlyPayPaise: z.number().int().nullable().optional(),
   /** Who the person reports to (PRD 3.12); null for no one. */
-  reportsTo: z.object({ id: idSchema, fullName: z.string() }).nullable(),
+  reportsTo: z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema }).nullable(),
   /** Whether they have signed in yet (last_active_at is set on the first sign-in). */
   invite: z.enum(['not_signed_in', 'signed_in']),
   /** What happened to the newest WhatsApp invite; null when none was queued. */
@@ -60,6 +79,11 @@ export const personSchema = z.object({
   invitesOn: z.boolean(),
   /** The day they left the team; null for current members. */
   leftOn: z.string().nullable(),
+  photoUrl: photoUrlSchema,
+  /** Personal details and the reseller firm (spec 2026-12-07); see personProfileSchema. */
+  profile: personProfileSchema.optional(),
+  /** Only with `?nearProjectId=`: lives in the site's pincode or city (assign dialog hint). */
+  nearSite: z.boolean().optional(),
 });
 export type Person = z.infer<typeof personSchema>;
 

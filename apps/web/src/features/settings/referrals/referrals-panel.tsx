@@ -58,7 +58,11 @@ export function ReferralsPanel() {
     event.preventDefault();
     const problems = Object.entries(programChecks(draft));
     setChecks(Object.fromEntries(problems.map(([field, key]) => [field, checkT(key)])));
-    if (problems.length > 0) return;
+    if (problems.length > 0) {
+      // The last save's answer no longer fits what is typed now.
+      form.reset();
+      return;
+    }
     await form.run(
       () => expectStatus(api.referrals.saveProgram({ body: draft }), 200),
       async (result) => {

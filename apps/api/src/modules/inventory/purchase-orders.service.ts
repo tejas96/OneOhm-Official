@@ -20,6 +20,7 @@ import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { buysPanelsOrInverter, finishStoreTask } from '../projects/store-task-link';
 import { purchaseOrderDetail, purchaseOrderSummaries } from './purchase-order-read';
 import { nextNumber, suggestFacts } from './stock-ledger';
 
@@ -68,6 +69,14 @@ export class PurchaseOrdersService {
           message: `Purchase order ${order.number} sent.`,
           userId: actor.userId,
         });
+        if (await buysPanelsOrInverter(tx, id))
+          await finishStoreTask(
+            tx,
+            order.projectId,
+            'purchase_order',
+            actor.userId,
+            `sending ${order.number}`,
+          );
       }
       await recordAudit(tx, actor.userId, 'purchase_order.sent', 'purchase_order', id);
     });

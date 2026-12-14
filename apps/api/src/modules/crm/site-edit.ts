@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, can } from '../../common/auth/actor';
 import { definedOnly, type Patch } from '../../common/patch';
+import { nextSiteOffice } from '../../common/read-models/site-office';
 import { webLocation } from './site-location';
 import { assertConsumerNumberFree, assertLabelFree, freeLabel, savingSite } from './site-rules';
 
@@ -38,12 +39,14 @@ export async function insertLeadSite(
     ? { ...typed, latitude: leadPin?.latitude, longitude: leadPin?.longitude }
     : typed;
   const located = webLocation(actor, null, fields, fromLead ? 'whatsapp_pin' : locationSource);
+  const discomOfficeId = await nextSiteOffice(tx, null, input, 'property.discomOfficeId');
   const [created] = await tx
     .insert(properties)
     .values({
       customerId,
       ...fields,
       ...located?.fields,
+      discomOfficeId: discomOfficeId ?? null,
       label,
       households: input.households ?? null,
     })
@@ -68,11 +71,18 @@ export async function addSite(
   });
   const { locationSource, ...fields } = input;
   const located = webLocation(actor, null, input, locationSource);
+  const discomOfficeId = (await nextSiteOffice(db, null, input)) ?? null;
   return savingSite('consumerNumber', () =>
     db.transaction(async (tx) => {
       const [created] = await tx
         .insert(properties)
-        .values({ customerId, ...fields, ...located?.fields, households: input.households ?? null })
+        .values({
+          customerId,
+          ...fields,
+          ...located?.fields,
+          discomOfficeId,
+          households: input.households ?? null,
+        })
         .returning({ id: properties.id });
       if (!created) throw new Error('Property insert returned nothing.');
       await recordAudit(tx, actor.userId, 'property.created', 'property', created.id, {
@@ -114,10 +124,15 @@ export async function editSite(
   });
   const { locationSource, ...fields } = patch;
   const located = webLocation(actor, current, patch, locationSource);
+  const discomOfficeId = await nextSiteOffice(db, current, patch);
   await savingSite('consumerNumber', () =>
     db
       .update(properties)
-      .set({ ...definedOnly(fields), ...located?.fields, updatedAt: new Date() })
+      .set({
+        ...definedOnly({ ...fields, discomOfficeId }),
+        ...located?.fields,
+        updatedAt: new Date(),
+      })
       .where(eq(properties.id, current.id)),
   );
   await recordAudit(db, actor.userId, 'property.updated', 'property', current.id, patch);

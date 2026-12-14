@@ -2,7 +2,8 @@
 
 import type { ProjectBilling, TaxInvoice } from '@oneohm/api-contracts';
 import { Button, Card, CardHeader, StatusPill } from '@oneohm/design-system/web';
-import { Ban, FileDown, FileText } from 'lucide-react';
+import { formatInr } from '@oneohm/shared';
+import { Ban, CircleAlert, FileDown, FileText } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
@@ -24,9 +25,21 @@ function PdfLink({ invoice, label }: { readonly invoice: TaxInvoice; readonly la
   );
 }
 
-function Issued({ invoice, onCancel }: { invoice: TaxInvoice; onCancel?: () => void }) {
+function Issued({
+  invoice,
+  draft,
+  onCancel,
+}: {
+  invoice: TaxInvoice;
+  /** The invoice as the project stands now. */
+  draft: ProjectBilling['draft'];
+  onCancel?: () => void;
+}) {
   const t = useTranslations('finance.billing.invoice');
   const format = useFormatter();
+  // QA F43: the price changed after the invoice was issued; an issued invoice is never edited.
+  const nowPaise = draft.blocker ? null : draft.totalPaise;
+  const outdated = nowPaise !== null && nowPaise !== invoice.totalPaise;
   return (
     <div className="flex flex-col gap-4 px-5 pb-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -41,6 +54,12 @@ function Issued({ invoice, onCancel }: { invoice: TaxInvoice; onCancel?: () => v
         </span>
         <StatusPill size="sm" tone="done" label={t('issued')} />
       </div>
+      {outdated && (
+        <p className="flex items-start gap-2 rounded-md bg-at-risk-tint px-3 py-2.5 type-body-sm text-at-risk">
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t('outdated', { now: formatInr(nowPaise), was: formatInr(invoice.totalPaise) })}
+        </p>
+      )}
       <InvoiceFigures figures={invoice} placeOfSupply={invoice.placeOfSupply} />
       <p className="type-body-sm text-ink-muted">
         {t('customerGstin')}: {invoice.customerGstin ?? t('unregistered')}
@@ -173,6 +192,7 @@ export function InvoiceCard({
       ) : current ? (
         <Issued
           invoice={current}
+          draft={query.data.draft}
           {...(canCancel ? { onCancel: () => setCancelling(current) } : {})}
         />
       ) : (

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Purchase order {{number}}</title>
+  </head>
+  <body>
+    <header class="q-head">
+      <div class="q-brand">
+        <img class="q-logo" src="{{logo}}" alt="{{company.brand}}" />
+        <p><strong>{{company.name}}</strong></p>
+        <p class="q-muted">{{company.address}}</p>
+        <p class="q-muted">GSTIN {{company.gstin}} · {{company.email}}</p>
+        <p class="q-muted">{{company.phones}}</p>
+      </div>
+      <div class="q-meta">
+        <p class="q-overline">Purchase order</p>
+        <p class="q-number">{{number}}</p>
+        <dl>
+          <div class="q-row"><dt>Order date</dt><dd>{{orderDate}}</dd></div>
+          {{#if expectedOn}}<div class="q-row"><dt>Deliver by</dt><dd>{{expectedOn}}</dd></div>{{/if}}
+          {{#if project}}<div class="q-row"><dt>Project</dt><dd>{{project}}</dd></div>{{/if}}
+        </dl>
+      </div>
+    </header>
+    <div class="q-rule"></div>
+    {{#if banner}}<p class="w-cancelled">{{banner}}</p>{{/if}}
+
+    <section class="q-parties">
+      <div>
+        <p class="q-overline">Vendor</p>
+        <p class="q-name">{{vendor.name}}</p>
+        {{#if vendor.gstin}}<p>GSTIN {{vendor.gstin}}</p>{{/if}}
+        {{#if vendor.contact}}<p>{{vendor.contact}}</p>{{/if}}
+        {{#if vendor.address}}<p class="q-muted">{{vendor.address}}</p>{{/if}}
+      </div>
+      <div>
+        <p class="q-overline">Bill to and deliver to</p>
+        <p class="q-name">{{company.name}}</p>
+        <p>{{company.address}}</p>
+        <p class="q-muted">GSTIN {{company.gstin}}</p>
+      </div>
+    </section>
+
+    <section class="q-section">
+      <p class="q-overline">Items</p>
+      <table class="w-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Item</th><th>HSN/SAC</th><th class="w-num">Quantity</th>
+            <th class="w-num">Rate</th><th class="w-num">GST</th><th class="w-num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each lines}}
+          <tr>
+            <td>{{index}}</td><td>{{description}}</td><td>{{code}}</td>
+            <td class="w-num">{{quantity}}</td><td class="w-num">{{rate}}</td>
+            <td class="w-num">{{gst}}</td><td class="w-num">{{amount}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="q-section q-keep">
+      <dl class="q-totals">
+        <div class="q-row"><dt>Taxable value</dt><dd>{{subtotal}}</dd></div>
+        <div class="q-row"><dt>GST</dt><dd>{{tax}}</dd></div>
+        <div class="q-row q-grand"><dt>Order total</dt><dd>{{total}}</dd></div>
+      </dl>
+      <p class="q-muted p-words">{{totalInWords}}</p>
+    </section>
+
+    {{#if notes}}
+    <section class="q-section">
+      <p class="q-overline">Notes</p>
+      <p>{{notes}}</p>
+    </section>
+    {{/if}}
+
+    <section class="q-section q-keep">
+      <p class="q-overline">Terms</p>
+      <ol class="p-terms">
+        {{#each terms}}<li>{{this}}</li>{{/each}}
+      </ol>
+    </section>
+
+    <section class="q-sign q-keep">
+      <div>
+        <p class="q-muted">For {{company.name}}</p>
+        <img class="q-stamp" src="{{stamp}}" alt="Signature and seal" />
+        <p class="q-name">{{#if company.signatory}}{{company.signatory}}, {{/if}}{{company.designation}}</p>
+      </div>
+      <div class="q-accept">
+        <p class="q-muted">Accepted for {{vendor.name}}</p>
+      </div>
+    </section>
+  </body>
+</html>

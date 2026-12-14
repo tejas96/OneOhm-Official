@@ -119,7 +119,11 @@ function Detail({ quotation }: { readonly quotation: QuotationDetail }) {
           </section>
           <section aria-label={t('system')} className="flex flex-col gap-5">
             <SectionHeading index="02" title={t('system')} />
-            <SystemFacts input={quotation.input} capacityWp={quotation.totals.capacityWp} />
+            <SystemFacts
+              input={quotation.input}
+              capacityWp={quotation.totals.capacityWp}
+              structureName={quotation.structureName}
+            />
           </section>
           <section aria-label={t('lines')} className="flex flex-col gap-5">
             <SectionHeading index="03" title={t('lines')} />

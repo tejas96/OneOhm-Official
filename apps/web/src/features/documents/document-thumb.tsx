@@ -96,6 +96,8 @@ export interface PendingUpload {
   readonly preview: string | null;
   readonly progress: number;
   readonly error: string | null;
+  /** False when the server refused the file: trying again cannot help (QA F16). */
+  readonly retryable: boolean;
 }
 
 /** A file on its way up: local preview with a progress bar, or the error and a retry. */
@@ -123,14 +125,16 @@ export function PendingThumb({
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-canvas/85 p-2 text-center">
           <span className="line-clamp-3 type-label text-overdue">{upload.error}</span>
           <span className="flex gap-1">
-            <button
-              type="button"
-              onClick={onRetry}
-              aria-label={t('retry')}
-              className="flex size-7 items-center justify-center rounded-full bg-raised text-ink shadow-e1"
-            >
-              <RotateCw aria-hidden className="size-3.5" />
-            </button>
+            {upload.retryable && (
+              <button
+                type="button"
+                onClick={onRetry}
+                aria-label={t('retry')}
+                className="flex size-7 items-center justify-center rounded-full bg-raised text-ink shadow-e1"
+              >
+                <RotateCw aria-hidden className="size-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onDiscard}

@@ -1,15 +1,13 @@
 'use client';
 
 import type { Property, PropertyInput } from '@oneohm/api-contracts';
-import { Checkbox, Field, Input, SegmentedControl, Select } from '@oneohm/design-system/web';
+import { Checkbox, Field, Input, SegmentedControl } from '@oneohm/design-system/web';
 import { SUBSIDY_CATEGORIES, type SubsidyCategory } from '@oneohm/domain';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
-import { api, expectStatus } from '@/lib/api/api-client';
+import { DiscomOfficeFields, NO_DISCOM, readOffice } from './discom-office-fields';
 import { GpsFields, readCoordinate, readLocationSource } from './gps-fields';
 
-const NO_DISCOM = 'none';
 type Phase = 'single' | 'three' | 'unknown';
 
 /**
@@ -42,20 +40,8 @@ export function PropertyFields({
   const [category, setCategory] = useState<SubsidyCategory>(
     initial?.subsidyCategory ?? defaultCategory,
   );
-  const [discom, setDiscom] = useState(initial?.discomId ?? NO_DISCOM);
   const [phase, setPhase] = useState<Phase>(initial?.phase ?? 'unknown');
   const [inSocietyName, setInSocietyName] = useState(initial?.meterInSocietyName ?? false);
-  const discoms = useQuery({
-    queryKey: ['discoms'],
-    queryFn: () => expectStatus(api.catalog.listDiscoms(), 200),
-    staleTime: 5 * 60_000,
-  });
-  const discomOptions = [
-    { value: NO_DISCOM, label: t('discomUnknown') },
-    ...(discoms.data ?? [])
-      .filter((row) => row.active || row.id === initial?.discomId)
-      .map((row) => ({ value: row.id, label: `${row.code} · ${row.name}` })),
-  ];
   const text = (name: keyof Property) => {
     const value = initial?.[name];
     return value === null || value === undefined ? undefined : String(value);
@@ -64,7 +50,6 @@ export function PropertyFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="subsidyCategory" value={category} />
-      <input type="hidden" name="discomId" value={discom} />
       <input type="hidden" name="phase" value={phase} />
       <input type="hidden" name="meterInSocietyName" value={String(inSocietyName)} />
       <Group label={t('category')} wide error={errors('subsidyCategory')}>
@@ -115,9 +100,7 @@ export function PropertyFields({
         </Field>
       )}
       <p className="mt-2 type-overline text-ink-faint uppercase sm:col-span-2">{t('connection')}</p>
-      <Field label={t('discom')} error={errors('discomId')}>
-        <Select value={discom} onValueChange={setDiscom} options={discomOptions} />
-      </Field>
+      <DiscomOfficeFields initial={initial} errors={errors} />
       <Field
         label={t('consumerNumber')}
         hint={t('consumerNumberHint')}
@@ -216,6 +199,7 @@ export function readPropertyForm(data: FormData): PropertyInput {
     subsidyCategory: category,
     households: category === 'society' ? whole('households') : null,
     discomId: text('discomId') === NO_DISCOM ? null : text('discomId'),
+    discomOfficeId: readOffice(data),
     consumerNumber: orNull('consumerNumber'),
     meterHolderName: orNull('meterHolderName'),
     sanctionedLoadW: Number.isFinite(loadKw) && loadKw > 0 ? Math.round(loadKw * 1000) : null,

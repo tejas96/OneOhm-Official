@@ -7,19 +7,23 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { productName } from '../builder/system-fields';
 import { useCatalog } from '../builder/use-builder';
+import { useStructureName } from '../structure-kinds';
 
 /** What was quoted, in plain words: the products and the site assumptions behind the price. */
 export function SystemFacts({
   input,
   capacityWp,
+  structureName,
 }: {
   readonly input: QuotationInput;
   readonly capacityWp: number;
+  /** The kind's name in the rates the quotation kept, when it has its own. */
+  readonly structureName?: string | null | undefined;
 }) {
   const t = useTranslations('quotations.facts');
   const categoryT = useTranslations('quotations.category');
   const typeT = useTranslations('quotations.systemType');
-  const structureT = useTranslations('quotations.structure');
+  const structureOf = useStructureName();
   const costingT = useTranslations('costing.facts');
   const catalog = useCatalog();
   const all = catalog.data
@@ -55,7 +59,7 @@ export function SystemFacts({
       />
       <Fact label={t('inverter')} value={inverterSummary(inverterPicks(input), (id) => name(id))} />
       {input.batteryProductId && <Fact label={t('battery')} value={name(input.batteryProductId)} />}
-      <Fact label={t('structure')} value={structureT(input.structureType)} />
+      <Fact label={t('structure')} value={structureName ?? structureOf(input.structureType)} />
       <Fact
         label={t('site')}
         value={t('siteValue', { floors: input.floors, km: input.distanceKm })}

@@ -110,7 +110,7 @@ export function QuotationActions({ quotation }: { readonly quotation: QuotationD
             />
           )}
           <Button
-            variant="secondary"
+            variant={quotation.status === 'draft' && !pending ? 'primary' : 'secondary'}
             leadingIcon={<Send />}
             pending={busy('send')}
             disabled={step.isPending || pending}
@@ -118,15 +118,18 @@ export function QuotationActions({ quotation }: { readonly quotation: QuotationD
           >
             {quotation.status === 'sent' ? t('sendAgain') : t('send')}
           </Button>
-          <Button
-            variant={pending ? 'secondary' : 'primary'}
-            leadingIcon={<Check />}
-            pending={busy('accept')}
-            disabled={step.isPending || pending}
-            onClick={() => step.mutate('accept')}
-          >
-            {t('accept')}
-          </Button>
+          {/* The customer accepts what they were sent: a draft is sent first (QA F30). */}
+          {quotation.status === 'sent' && (
+            <Button
+              variant={pending ? 'secondary' : 'primary'}
+              leadingIcon={<Check />}
+              pending={busy('accept')}
+              disabled={step.isPending || pending}
+              onClick={() => step.mutate('accept')}
+            >
+              {t('accept')}
+            </Button>
+          )}
         </>
       )}
       {quotation.status === 'accepted' && !quotation.projectId && canStartProject && (

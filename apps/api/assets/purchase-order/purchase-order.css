@@ -1,0 +1,14 @@
+/* Purchase order additions on top of the work order's table styles. */
+.p-words {
+  margin-top: 6px;
+  text-align: right;
+}
+
+.p-terms {
+  margin: 6px 0 0 18px;
+  padding: 0;
+}
+
+.p-terms li {
+  margin-bottom: 3px;
+}

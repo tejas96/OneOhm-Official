@@ -117,6 +117,8 @@ export const payables = pgTable(
     paidMethod: paymentMethodEnum('paid_method'),
     paidReference: text('paid_reference'),
     paidByUserId: uuid('paid_by_user_id').references(() => users.id),
+    /** Who entered the bill (by hand, or by recording the goods receipt); null when the system made it. */
+    createdByUserId: uuid('created_by_user_id').references(() => users.id),
     /** Vendor advances set against this bill; only the rest is paid out. */
     advanceAdjustedPaise: money('advance_adjusted_paise').notNull().default(0),
     /** The total on the vendor's own invoice, checked against the order (PRD 3.10). */

@@ -50,6 +50,22 @@ export class LoansService {
 
   async save(actor: Actor, projectId: string, input: LoanInput): Promise<ProjectLoan> {
     const current = await this.one(projectId);
+    // QA F29 / F45: a sanctioned or paying loan carries its sanction, and once the bank has
+    // paid, the loan cannot go back to before that.
+    const sanctionedStep = ['sanctioned', 'disbursing', 'disbursed'].includes(input.status);
+    if (sanctionedStep && (!input.sanctionedPaise || !input.sanctionedOn)) {
+      throw invalid('Enter the sanctioned amount and date for a sanctioned loan.', {
+        ...(input.sanctionedPaise
+          ? {}
+          : { sanctionedPaise: 'Enter the amount the bank sanctioned.' }),
+        ...(input.sanctionedOn ? {} : { sanctionedOn: 'Enter the date of the sanction.' }),
+      });
+    }
+    if (current.receivedPaise > 0 && !['disbursing', 'disbursed'].includes(input.status)) {
+      throw invalid('The bank has already paid on this loan.', {
+        status: `${formatInr(current.receivedPaise)} is received: choose Disbursing or Fully disbursed.`,
+      });
+    }
     const trancheTotal = input.tranches.reduce((sum, tranche) => sum + tranche.amountPaise, 0);
     if (input.tranches.length > 0 && trancheTotal !== current.bankSharePaise) {
       throw invalid('The tranches must add up to the bank share.', {

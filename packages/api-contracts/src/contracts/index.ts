@@ -12,20 +12,24 @@ import { commissionsContract } from './commissions.contract';
 import { contractorsContract } from './contractors.contract';
 import { crmContract } from './crm.contract';
 import { customerContract } from './customer.contract';
+import { customerAadhaarContract } from './customer-aadhaar.contract';
 import { customerContactContract } from './customer-contact.contract';
 import { customerFamilyContract } from './customer-family.contract';
+import { customerGroupsContract } from './customer-groups.contract';
 import {
   customerAppLanguageContract,
   customerLanguageContract,
 } from './customer-language.contract';
 import { customerPayContract } from './customer-pay.contract';
 import { discomContract } from './discom.contract';
+import { discomOfficesContract } from './discom-offices.contract';
 import { changeRequestTypesContract, reportFormatsContract } from './discom-setup.contract';
 import { documentBundleContract } from './document-bundle.contract';
 import { documentChecklistContract } from './document-checklist.contract';
 import { customerActionContracts } from './document-requests.contract';
 import { documentRequirementsContract } from './document-requirements.contract';
 import { documentsContract } from './documents.contract';
+import { dutyPointsContract } from './duty-points.contract';
 import { engagementContract } from './engagement.contract';
 import { financeContract } from './finance.contract';
 import { gatewayCheckContract } from './gateway-check.contract';
@@ -34,8 +38,10 @@ import { leadCampaignsContract } from './lead-campaigns.contract';
 import { leadIntakeContract } from './lead-intake.contract';
 import { leadStepsContract } from './lead-steps.contract';
 import { listsContract } from './lists.contract';
+import { liveMapContract } from './live-map.contract';
 import { mapsContract } from './maps.contract';
 import { marketingContract } from './marketing.contract';
+import { monthSheetContract } from './month-sheet.contract';
 import { notificationsContract } from './notifications.contract';
 import { paymentLinksContract } from './payment-links.contract';
 import { paymentPlansContract } from './payment-plans.contract';
@@ -59,6 +65,7 @@ import { customerStageRatingsContract, stageRatingsContract } from './stage-rati
 import { stateSupportContract } from './state-support.contract';
 import { teamLoadContract } from './team-load.contract';
 import { templatesContract } from './templates.contract';
+import { trackContract } from './track.contract';
 import { whatsappContract } from './whatsapp.contract';
 import { workforceContract } from './workforce.contract';
 
@@ -87,6 +94,7 @@ export type ApiRouterDefinition = typeof customerActionContracts & {
   readonly discom: typeof discomContract;
   readonly changeRequestTypes: typeof changeRequestTypesContract;
   readonly reportFormats: typeof reportFormatsContract;
+  readonly discomOffices: typeof discomOfficesContract;
   readonly workforce: typeof workforceContract;
   readonly rewards: typeof rewardsContract;
   readonly notifications: typeof notificationsContract;
@@ -116,6 +124,8 @@ export type ApiRouterDefinition = typeof customerActionContracts & {
   readonly customerAppLanguage: typeof customerAppLanguageContract;
   readonly customerLanguage: typeof customerLanguageContract;
   readonly customerContact: typeof customerContactContract;
+  readonly customerGroups: typeof customerGroupsContract;
+  readonly customerAadhaar: typeof customerAadhaarContract;
   readonly bankPayouts: typeof bankPayoutsContract;
   readonly banking: typeof bankingContract;
   readonly gatewayCheck: typeof gatewayCheckContract;
@@ -124,6 +134,9 @@ export type ApiRouterDefinition = typeof customerActionContracts & {
   readonly serviceVisits: typeof serviceVisitsContract;
   readonly leadIntake: typeof leadIntakeContract;
   readonly engagement: typeof engagementContract;
+  readonly dutyPoints: typeof dutyPointsContract;
+  readonly liveMap: typeof liveMapContract;
+  readonly monthSheet: typeof monthSheetContract;
   readonly projectTeam: typeof projectTeamContract;
   readonly productDatasheet: typeof productDatasheetContract;
   readonly lists: typeof listsContract;
@@ -133,6 +146,7 @@ export type ApiRouterDefinition = typeof customerActionContracts & {
   readonly businessSettings: typeof businessSettingsContract;
   readonly projectChanges: typeof projectChangesContract;
   readonly stateSupport: typeof stateSupportContract;
+  readonly track: typeof trackContract;
 };
 
 export const apiRouterDefinition: ApiRouterDefinition = {
@@ -157,6 +171,7 @@ export const apiRouterDefinition: ApiRouterDefinition = {
   discom: discomContract,
   changeRequestTypes: changeRequestTypesContract,
   reportFormats: reportFormatsContract,
+  discomOffices: discomOfficesContract,
   workforce: workforceContract,
   rewards: rewardsContract,
   notifications: notificationsContract,
@@ -186,6 +201,8 @@ export const apiRouterDefinition: ApiRouterDefinition = {
   customerAppLanguage: customerAppLanguageContract,
   customerLanguage: customerLanguageContract,
   customerContact: customerContactContract,
+  customerGroups: customerGroupsContract,
+  customerAadhaar: customerAadhaarContract,
   bankPayouts: bankPayoutsContract,
   banking: bankingContract,
   gatewayCheck: gatewayCheckContract,
@@ -194,6 +211,9 @@ export const apiRouterDefinition: ApiRouterDefinition = {
   serviceVisits: serviceVisitsContract,
   leadIntake: leadIntakeContract,
   engagement: engagementContract,
+  dutyPoints: dutyPointsContract,
+  liveMap: liveMapContract,
+  monthSheet: monthSheetContract,
   projectTeam: projectTeamContract,
   productDatasheet: productDatasheetContract,
   lists: listsContract,
@@ -203,6 +223,7 @@ export const apiRouterDefinition: ApiRouterDefinition = {
   businessSettings: businessSettingsContract,
   projectChanges: projectChangesContract,
   stateSupport: stateSupportContract,
+  track: trackContract,
 };
 
 export * from './shared-exports';

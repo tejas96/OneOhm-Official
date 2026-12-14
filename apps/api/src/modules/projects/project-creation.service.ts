@@ -11,7 +11,7 @@ import {
   quotations,
 } from '@oneohm/database';
 import { generateTasks, type ProjectType } from '@oneohm/domain';
-import { formatKwp } from '@oneohm/shared';
+import { formatInr, formatKwp } from '@oneohm/shared';
 import { eq } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
@@ -20,6 +20,7 @@ import { conflict, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { assertVariantOffered } from '../business-settings/project-variant-check';
 import { syncWorkOrders } from '../contractors/work-order-sync';
+import { CustomerAadhaarService } from '../crm/customer-aadhaar.service';
 import { raiseProjectNameChange } from '../discom/change-request-raise';
 import { inverterProducts, invertersOf } from '../quotations/quotation-inverters';
 import { projectStarted } from '../quotations/quotation-project';
@@ -73,7 +74,10 @@ export interface CreatedProject {
  */
 @Injectable()
 export class ProjectCreationService {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly aadhaar: CustomerAadhaarService,
+  ) {}
 
   private async acceptedQuotation(quotationId: string) {
     const [quotation] = await this.db
@@ -119,6 +123,11 @@ export class ProjectCreationService {
 
   async create(actor: Actor, input: NewProject): Promise<CreatedProject> {
     const quotation = await this.acceptedQuotation(input.quotationId);
+    // The bank cannot lend more than the project costs; the schedule would cap it quietly.
+    if (input.loan && input.loanPaise > quotation.totalPaise)
+      throw invalid('The loan is more than the project price.', {
+        loanPaise: `Enter ${formatInr(quotation.totalPaise)} or less, the project price.`,
+      });
     const [discom] = await this.db.select().from(discoms).where(eq(discoms.id, input.discomId));
     if (!discom) throw invalid('Choose the DISCOM.', { discomId: 'Unknown DISCOM.' });
     const managerUserId = checkProjectInput(input);
@@ -152,8 +161,11 @@ export class ProjectCreationService {
     await checkManagerCandidate(this.db, managerUserId);
     return this.db.transaction(async (tx) => {
       const code = await nextCode(tx, input.startDate.slice(0, 4));
+      // QA F48: "Farm" alone hides whose farm it is in lists and on phones.
       const name =
-        property.label && property.label !== 'Home' ? property.label : `${customer.name}`;
+        property.label && property.label !== 'Home'
+          ? `${customer.name} · ${property.label}`
+          : customer.name;
       const [project] = await tx
         .insert(projects)
         .values({
@@ -224,7 +236,10 @@ export class ProjectCreationService {
       );
       if (partner) await setUpProjectLoan(tx, project.id, partner, actor.userId);
 
-      const facts = initialFacts(customer, property, quotation, panel, inverters, input.startDate);
+      const facts = {
+        ...initialFacts(customer, property, quotation, panel, inverters, input.startDate),
+        ...this.aadhaar.reportFact(customer.aadhaarEnc),
+      };
       await tx
         .insert(projectFacts)
         .values(

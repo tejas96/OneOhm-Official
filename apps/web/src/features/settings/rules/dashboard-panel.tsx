@@ -57,6 +57,8 @@ function DashboardForm() {
             {group.fields.map((field) => (
               <Field
                 key={field}
+                // Rows share label, box and hint lines, so boxes stay level when one label wraps.
+                className="sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:gap-y-1.5"
                 label={t(`fields.${field}`)}
                 hint={t(`fields.${field}Hint`, { count: draft[field] })}
                 error={form.fieldErrors[field]}

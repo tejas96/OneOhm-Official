@@ -41,6 +41,11 @@ export const visitsOfSchema = z.object({
   presence: z.boolean(),
   /** The customer may be messaged (the task's template allows it). */
   customerMessages: z.boolean(),
+  /**
+   * The "Visit booked" WhatsApp message is switched off (Settings → WhatsApp messages) and
+   * no chat is open, so booking a day does not reach the customer on WhatsApp.
+   */
+  bookedMessageOff: z.boolean().optional(),
   visits: z.array(visitSchema),
   /** The task's own start day, so the card can show when the visit and the task differ. */
   taskStartDate: calendarDateSchema.nullable(),

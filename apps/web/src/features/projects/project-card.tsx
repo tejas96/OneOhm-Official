@@ -1,11 +1,12 @@
 'use client';
 
 import type { ProjectSummary } from '@oneohm/api-contracts';
-import { Avatar, cn, listItemEnter, StageTracker, StatusPill } from '@oneohm/design-system/web';
+import { cn, listItemEnter, StageTracker, StatusPill } from '@oneohm/design-system/web';
 import { formatKwp } from '@oneohm/shared';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { projectSwatch } from './control-room/room-stages';
 import { ForecastNote } from './forecast-note';
 import { attentionReason, stagesFromSummary } from './project-presentation';
@@ -95,7 +96,7 @@ export function ProjectCard({
           <span className="flex min-w-0 items-center gap-2 text-ink-muted">
             {project.manager ? (
               <>
-                <Avatar name={project.manager.fullName} swatch={1} size="sm" />
+                <PersonAvatar person={project.manager} />
                 <span className="truncate">{project.manager.fullName}</span>
               </>
             ) : (

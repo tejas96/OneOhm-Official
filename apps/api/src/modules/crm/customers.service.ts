@@ -16,12 +16,16 @@ import type { Patch } from '../../common/patch';
 import { projectSummaries } from '../../common/read-models/project-summary';
 import { quotationSummaries } from '../../common/read-models/quotation-summary';
 import { DATABASE, type Database } from '../../config/core.module';
+import { aadhaarMasked } from './customer-aadhaar';
+import { CustomerAadhaarService } from './customer-aadhaar.service';
 import { otherAccounts } from './customer-accounts.read';
 import { type CustomerPatch, editCustomer } from './customer-edit';
+import { groupsOfCustomers } from './customer-group-read';
 import { logLead } from './lead-history';
 import { LeadsService } from './leads.service';
 import { addSite, editSite, insertLeadSite } from './site-edit';
 import { confirmSiteLocation, restoreSiteLocation } from './site-location';
+import { presentSite, presentSites } from './site-present';
 import { savingSite } from './site-rules';
 
 const CHAT_LANGUAGES: Record<string, string> = { en: 'en-IN', mr: 'mr-IN', hi: 'hi-IN' };
@@ -36,31 +40,13 @@ async function chatLanguage(db: DatabaseExecutor, phone: string): Promise<string
   return CHAT_LANGUAGES[chat?.language ?? ''];
 }
 
-const presentProperty = (row: typeof properties.$inferSelect): Property => {
-  const {
-    createdAt: _c,
-    updatedAt: _u,
-    version: _v,
-    locationAccuracyM: _a,
-    locatedByUserId: _b,
-    locatedAt,
-    previousLatitude,
-    previousLongitude,
-    ...rest
-  } = row;
-  return {
-    ...rest,
-    locatedAt: locatedAt ? locatedAt.toISOString() : null,
-    hasPreviousLocation: previousLatitude !== null && previousLongitude !== null,
-  };
-};
-
 /** One customer identity across leads, quotations and projects (PRD 3.2). */
 @Injectable()
 export class CustomersService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly leads: LeadsService,
+    private readonly aadhaar: CustomerAadhaarService,
   ) {}
 
   async list(search?: string): Promise<Customer[]> {
@@ -85,15 +71,21 @@ export class CustomersService {
       .orderBy(asc(properties.createdAt));
     return {
       ...customer,
-      properties: propertyRows.map(presentProperty),
+      properties: await presentSites(this.db, propertyRows),
       quotations: await quotationSummaries(this.db, eq(quotations.customerId, id)),
       projects: await projectSummaries(this.db, eq(projects.customerId, id)),
       accounts: await otherAccounts(this.db, row.phoneE164),
+      aadhaarMasked: aadhaarMasked(row.aadhaarLast4),
     };
   }
 
-  async update(actor: Actor, id: string, patch: CustomerPatch): Promise<Customer> {
+  async update(
+    actor: Actor,
+    id: string,
+    { aadhaar, ...patch }: CustomerPatch & { aadhaar?: string | undefined },
+  ): Promise<Customer> {
     await editCustomer(this.db, actor, id, patch);
+    if (aadhaar !== undefined) await this.aadhaar.save(this.db, actor, id, aadhaar);
     const rows = await this.db.select().from(customers).where(eq(customers.id, id)).limit(1);
     const [customer] = await this.present(rows);
     if (!customer) throw notFound('That customer');
@@ -108,7 +100,11 @@ export class CustomersService {
     actor: Actor,
     leadId: string,
     kind: 'individual' | 'organization',
-    site: { property?: PropertyInput | undefined; propertyId?: string | undefined },
+    site: {
+      property?: PropertyInput | undefined;
+      propertyId?: string | undefined;
+      aadhaar?: string | undefined;
+    },
   ) {
     const lead = await this.leads.get(actor, leadId);
     const result = await savingSite('property.consumerNumber', () =>
@@ -135,6 +131,7 @@ export class CustomersService {
             .returning({ id: customers.id });
         }
         if (!customer) throw new Error('Customer insert returned nothing.');
+        await this.aadhaar.saveIfTyped(tx, actor, customer.id, site.aadhaar);
         const propertyId = await this.siteFor(tx, actor, customer.id, site, lead);
         await recordAudit(tx, actor.userId, 'lead.converted', 'lead', leadId, {
           customerId: customer.id,
@@ -191,7 +188,7 @@ export class CustomersService {
       .limit(1);
     const [customer] = await this.present(owners);
     if (!customer) throw notFound('That customer');
-    return { ...presentProperty(row), customer };
+    return { ...(await presentSite(this.db, row)), customer };
   }
 
   /** Another site for a customer who already has one (PRD 3.2: a customer can have several). */
@@ -202,24 +199,25 @@ export class CustomersService {
       .where(eq(customers.id, customerId))
       .limit(1);
     if (!customer) throw notFound('That customer');
-    return presentProperty(await this.property(await addSite(this.db, actor, customerId, input)));
+    const id = await addSite(this.db, actor, customerId, input);
+    return presentSite(this.db, await this.property(id));
   }
 
   async updateProperty(actor: Actor, id: string, patch: Patch<PropertyInput>): Promise<Property> {
     await editSite(this.db, actor, await this.property(id), patch);
-    return presentProperty(await this.property(id));
+    return presentSite(this.db, await this.property(id));
   }
 
   /** The office keeps a flagged site pin (design 6.2). */
   async confirmLocation(actor: Actor, id: string): Promise<Property> {
     await confirmSiteLocation(this.db, actor, id);
-    return presentProperty(await this.property(id));
+    return presentSite(this.db, await this.property(id));
   }
 
   /** The office puts back the site's earlier point. */
   async restoreLocation(actor: Actor, id: string): Promise<Property> {
     await restoreSiteLocation(this.db, actor, id);
-    return presentProperty(await this.property(id));
+    return presentSite(this.db, await this.property(id));
   }
 
   private async present(rows: Array<typeof customers.$inferSelect>): Promise<Customer[]> {
@@ -235,6 +233,7 @@ export class CustomersService {
       .from(projects)
       .where(inArray(projects.customerId, ids))
       .groupBy(projects.customerId);
+    const groups = await groupsOfCustomers(this.db, ids);
     return rows.map((row) => ({
       id: row.id,
       kind: row.kind,
@@ -245,6 +244,7 @@ export class CustomersService {
       createdAt: row.createdAt.toISOString(),
       propertyCount: propertyCounts.find((count) => count.id === row.id)?.count ?? 0,
       projectCount: projectCounts.find((count) => count.id === row.id)?.count ?? 0,
+      group: groups.get(row.id) ?? null,
     }));
   }
 }

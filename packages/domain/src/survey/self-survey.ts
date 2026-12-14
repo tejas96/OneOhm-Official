@@ -96,7 +96,8 @@ export function surveyFacts(answers: SurveyAnswers): Record<string, string> {
   if (answers.roof) facts.self_survey_roof = ROOF_TEXT[answers.roof] ?? answers.roof;
   // Only a roof the price engine knows is a structure; a tiled or other roof is for the engineer to set at Approve.
   if (answers.roof === 'rcc' || answers.roof === 'tin')
-    facts.structure_type = ROOF_TEXT[answers.roof] as string;
+    // One of the structure choices (QA F14), so the survey task accepts it as it is.
+    facts.structure_type = answers.roof === 'rcc' ? 'Elevated on RCC roof' : 'Tin shed';
   if (answers.shade) facts.self_survey_shade = SHADE_TEXT[answers.shade] ?? answers.shade;
   if (answers.size) facts.self_survey_roof_size = SIZE_TEXT[answers.size] ?? answers.size;
   return facts;

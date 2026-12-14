@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { PersonAvatar } from '@/components/person-avatar';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { ApiError } from '@/lib/api/api-error';
 import { useApiForm } from '@/lib/forms/use-api-form';
@@ -26,7 +27,11 @@ function managerChoices(
 ) {
   const choices = people
     .filter((person) => person.canManage)
-    .map((person) => ({ value: person.id, label: person.fullName }));
+    .map((person) => ({
+      value: person.id,
+      label: person.fullName,
+      icon: <PersonAvatar person={person} className="size-5 text-[0.5625rem]" />,
+    }));
   if (!current || choices.some((choice) => choice.value === current.id)) return choices;
   const listed = people.some((person) => person.id === current.id);
   return [

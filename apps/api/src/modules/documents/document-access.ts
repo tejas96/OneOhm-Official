@@ -1,3 +1,4 @@
+import { PROFILE_PHOTO_CATEGORY } from '@oneohm/domain';
 import { type Actor, can } from '../../common/auth/actor';
 
 /** The links that decide who may see or change a document. */
@@ -11,6 +12,9 @@ export interface DocumentLinks {
 
 export const isCompanyAsset = (category: string) => category.startsWith('company_');
 
+/** Profile photos show wherever the person does, so anyone signed in may see them. */
+export const isProfilePhoto = (category: string) => category === PROFILE_PHOTO_CATEGORY;
+
 /** Staff with `documents.view` see every file; partners and resellers only their own work. */
 export const canViewAllDocuments = (actor: Actor) =>
   actor.kind === 'staff' && can(actor, 'documents.view');
@@ -18,10 +22,12 @@ export const canViewAllDocuments = (actor: Actor) =>
 /**
  * Staff with `documents.view` see everything; everyone else sees the files of the tasks
  * assigned to them and what they uploaded themselves (partner and reseller isolation).
- * Company assets are printed on every quotation, so anyone signed in may see them.
+ * Company assets are printed on every quotation, so anyone signed in may see them; so are
+ * profile photos.
  */
 export function canViewDocument(actor: Actor, links: DocumentLinks): boolean {
-  if (isCompanyAsset(links.category) || canViewAllDocuments(actor)) return true;
+  if (isCompanyAsset(links.category) || isProfilePhoto(links.category)) return true;
+  if (canViewAllDocuments(actor)) return true;
   return links.uploadedByUserId === actor.userId || links.taskAssigneeId === actor.userId;
 }
 

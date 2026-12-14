@@ -11,7 +11,12 @@ import {
   Switch,
   type TableColumn,
 } from '@oneohm/design-system/web';
-import { LINE_CATEGORIES, type LineCategory } from '@oneohm/domain';
+import {
+  type ElectricPhase,
+  LINE_CATEGORIES,
+  type LineCategory,
+  panelWattageText,
+} from '@oneohm/domain';
 import { formatInr, formatWp } from '@oneohm/shared';
 import { Package, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -19,22 +24,32 @@ import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { StarterNotice } from '../starter-notice';
 import { useAllProducts } from '../use-settings';
+import { HsnCodesCard } from './hsn-codes-card';
 import { ProductDialog } from './product-dialog';
 
 /** The seed marks its placeholder products with this brand. */
 const STARTER_BRAND = 'Starter catalog';
 const ALL = 'all';
 
-function rating(product: Product): string {
-  if (product.wattageWp) return formatWp(product.wattageWp);
+/** "600–620 Wp" for a panel with a range; "5 kW · 1-ph" for an inverter with its phase. */
+function rating(product: Product, phase: (value: ElectricPhase) => string): string {
+  if (product.wattageWp)
+    return product.minWattageWp && product.maxWattageWp
+      ? panelWattageText(product)
+      : formatWp(product.wattageWp);
   if (!product.ratedW) return '—';
-  return product.ratedW >= 1000
-    ? `${(product.ratedW / 1000).toLocaleString('en-IN')} kW`
-    : `${product.ratedW.toLocaleString('en-IN')} W`;
+  const output =
+    product.ratedW >= 1000
+      ? `${(product.ratedW / 1000).toLocaleString('en-IN')} kW`
+      : `${product.ratedW.toLocaleString('en-IN')} W`;
+  return product.category === 'inverter' && product.phase
+    ? `${output} · ${phase(product.phase)}`
+    : output;
 }
 
 function margin(product: Product): string {
-  if (product.pricePaise === 0) return '—';
+  // No cost yet (e.g. imported from the old app): a margin would read a false 100 %.
+  if (product.pricePaise === 0 || product.costPaise === 0) return '—';
   const share = (product.pricePaise - product.costPaise) / product.pricePaise;
   return `${(share * 100).toFixed(1)}%`;
 }
@@ -76,8 +91,11 @@ export function ProductsPanel() {
             {product.name}
           </button>
           <span className="truncate font-mono text-[0.75rem] text-ink-faint">
-            {product.brand} · {product.sku}
+            {[product.brand, product.sku, product.modelNumber].filter(Boolean).join(' · ')}
           </span>
+          {product.description && (
+            <span className="truncate type-body-sm text-ink-muted">{product.description}</span>
+          )}
         </span>
       ),
     },
@@ -95,7 +113,12 @@ export function ProductsPanel() {
         </span>
       ),
     },
-    { key: 'rating', header: t('columns.rating'), cell: rating, align: 'end' },
+    {
+      key: 'rating',
+      header: t('columns.rating'),
+      cell: (product) => rating(product, (value) => t(`phaseShort.${value}`)),
+      align: 'end',
+    },
     {
       key: 'price',
       header: t('columns.price'),
@@ -108,14 +131,23 @@ export function ProductsPanel() {
       align: 'end',
       hideOnPhone: true,
       cell: (product) => (
-        <span className="text-ink-muted tabular-nums">{formatInr(product.costPaise)}</span>
+        <span className="text-ink-muted tabular-nums">
+          {product.costPaise === 0 ? t('costNotSet') : formatInr(product.costPaise)}
+        </span>
       ),
     },
     {
       key: 'margin',
       header: t('columns.margin'),
       align: 'end',
-      cell: (product) => <span className="font-mono text-ink-muted">{margin(product)}</span>,
+      // A product sold below its cost loses money on every quotation: show it in red.
+      cell: (product) => (
+        <span
+          className={`font-mono ${product.costPaise > product.pricePaise && product.pricePaise > 0 ? 'text-overdue' : 'text-ink-muted'}`}
+        >
+          {margin(product)}
+        </span>
+      ),
     },
     {
       key: 'status',
@@ -172,6 +204,7 @@ export function ProductsPanel() {
           rowKey={(product) => product.id}
         />
       )}
+      <HsnCodesCard />
       <ProductDialog
         open={adding || editing !== null}
         product={editing}

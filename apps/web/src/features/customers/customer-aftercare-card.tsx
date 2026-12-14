@@ -3,8 +3,8 @@
 import type { AmcContract, CustomerAftercare, InstalledAsset } from '@oneohm/api-contracts';
 import { Card, CardHeader, type PillTone, StatusPill } from '@oneohm/design-system/web';
 import { ArrowUpRight } from 'lucide-react';
-import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
+import { ProjectLink, useCanOpenProject } from './project-link';
 
 const COVER_TONE: Readonly<Record<InstalledAsset['warrantyState'], PillTone>> = {
   active: 'onTrack',
@@ -48,15 +48,17 @@ export function CustomerAftercareCard({
 
 function ProjectCover({ item }: { readonly item: CustomerAftercare }) {
   const t = useTranslations('customers.service');
+  const canOpen = useCanOpenProject();
   return (
     <section aria-label={item.project.code} className="flex flex-col gap-3 px-5 py-4">
-      <Link
+      <ProjectLink
         href={`/projects/${item.project.id}`}
         className="inline-flex items-center gap-1 self-start font-mono text-[0.8125rem] text-ink hover:text-accent"
+        plainClassName="self-start font-mono text-[0.8125rem] text-ink"
       >
         {item.project.code}
-        <ArrowUpRight aria-hidden className="size-3.5" />
-      </Link>
+        {canOpen && <ArrowUpRight aria-hidden className="size-3.5" />}
+      </ProjectLink>
       {item.assets.length === 0 ? (
         <p className="type-body-sm text-ink-faint">{t('notRecorded')}</p>
       ) : (

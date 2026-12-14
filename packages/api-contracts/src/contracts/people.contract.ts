@@ -10,16 +10,25 @@ import {
 import { departureSchema } from '../schemas/departure.schema';
 import {
   capabilitySchema,
+  personBaseSchema,
   personSchema,
   roleKindSchema,
   roleSchema,
 } from '../schemas/identity.schema';
+import { personProfileInputSchema } from '../schemas/person-profile.schema';
+import { personProfileRoutes } from './person-profile.routes';
 
 const c = initContract();
 const idParams = z.object({ id: idSchema });
 
 export const peopleContract = c.router({
-  listPeople: { method: 'GET', path: '/people', responses: { 200: z.array(personSchema) } },
+  listPeople: {
+    method: 'GET',
+    path: '/people',
+    /** With a project: each person carries `nearSite` (lives in the site's pincode or city). */
+    query: z.object({ nearProjectId: idSchema.optional() }),
+    responses: { 200: z.array(personSchema) },
+  },
   createPerson: {
     method: 'POST',
     path: '/people',
@@ -30,6 +39,7 @@ export const peopleContract = c.router({
       employeeCode: z.string().trim().max(40).nullable().optional(),
       designation: z.string().trim().max(120).nullable().optional(),
       roleIds: z.array(idSchema).min(1, 'Choose at least one role.'),
+      profile: personProfileInputSchema.optional(),
     }),
     responses: { 201: personSchema },
   },
@@ -53,10 +63,34 @@ export const peopleContract = c.router({
       openTaskLimit: z.number().int().min(1).max(500).nullable().optional(),
       /** Location on or off for this person; null follows their roles and the company. */
       tracking: z.enum(['on', 'off']).nullable().optional(),
+      /** Home or base place, where travel is paid from; null clears it. */
+      base: personBaseSchema.nullable().optional(),
+      /** Monthly pay in paise (up to ₹50,00,000) for the month sheet; null clears it. */
+      monthlyPayPaise: z.number().int().min(0).max(500_000_000).nullable().optional(),
       /** Who the person reports to; null for no one. */
       reportsToUserId: idSchema.nullable().optional(),
+      /** Personal details and the reseller firm; only the keys given change. */
+      profile: personProfileInputSchema.optional(),
     }),
     responses: { 200: personSchema },
+  },
+  /** A base place worked out from where the person's duty started in the last 7 days (median). */
+  getBaseSuggestion: {
+    method: 'GET',
+    path: '/people/:id/base-suggestion',
+    pathParams: idParams,
+    responses: {
+      200: z.object({
+        suggestion: z
+          .object({
+            latitude: z.number(),
+            longitude: z.number(),
+            /** How many of the last 7 days had a start position. */
+            days: z.number().int(),
+          })
+          .nullable(),
+      }),
+    },
   },
   invitePerson: {
     method: 'POST',
@@ -127,4 +161,5 @@ export const peopleContract = c.router({
     path: '/capabilities',
     responses: { 200: z.array(capabilitySchema) },
   },
+  ...personProfileRoutes,
 });

@@ -34,7 +34,8 @@ export function PipelineTile({
 }) {
   const t = useTranslations('commandCenter.tiles');
   const stepT = useTranslations('commandCenter.tiles.steps');
-  const widest = Math.max(1, pipeline.leads);
+  // Steps are counted in the same period, so a later step can outnumber leads.
+  const widest = Math.max(1, ...STEPS.map((step) => pipeline[step]));
   return (
     <section className={cn(TILE, 'flex flex-col gap-5', className)}>
       <div className="flex items-center gap-1.5">

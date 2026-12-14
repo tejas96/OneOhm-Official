@@ -1,8 +1,15 @@
 import { EPC_STAGES, PROJECT_TYPES, WAITING_PARTIES } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
-import { userRefSchema } from './crm.schema';
+import {
+  calendarDateSchema,
+  idSchema,
+  instantSchema,
+  paiseSchema,
+  photoUrlSchema,
+} from '../common/primitives';
+import { siteOfficeRefSchema, userRefSchema } from './crm.schema';
 import { attachmentSchema } from './document.schema';
+import { factFieldSchema } from './fact-field.schema';
 import { openLinkSchema } from './payment-link.schema';
 import { projectSetupSchema } from './project-team.schema';
 import { taskReturnSchema, taskReviewerSchema } from './task-flow.schema';
@@ -12,14 +19,7 @@ export const epcStageSchema = z.enum(EPC_STAGES);
 export const waitingPartySchema = z.enum(WAITING_PARTIES);
 export const projectTypeSchema = z.enum(PROJECT_TYPES);
 
-/** One fact a task records: key, readable label, input kind and an optional hint. */
-export const factFieldSchema = z.object({
-  key: z.string(),
-  label: z.string(),
-  input: z.enum(['text', 'number', 'date', 'long']),
-  hint: z.string().optional(),
-});
-export type FactFieldInfo = z.infer<typeof factFieldSchema>;
+export { type FactFieldInfo, factFieldSchema } from './fact-field.schema';
 export const taskStatusSchema = z.enum([
   'pending',
   'ready',
@@ -60,7 +60,7 @@ export const projectSummarySchema = z.object({
   overdueTasks: z.number().int(),
   tasksDone: z.number().int(),
   tasksTotal: z.number().int(),
-  manager: z.object({ id: idSchema, fullName: z.string() }).nullable(),
+  manager: z.object({ id: idSchema, fullName: z.string(), photoUrl: photoUrlSchema }).nullable(),
   /** Why the work cannot move, in one sentence, when the project is blocked. */
   blockedBy: z.string().nullable(),
   /**
@@ -149,6 +149,8 @@ export const milestoneSchema = z.object({
   amountPaise: paiseSchema,
   paidPaise: paiseSchema,
   status: z.enum(['upcoming', 'due', 'partly_paid', 'paid']),
+  /** Its event has happened (it fell due). A part paid before that is money held in advance. */
+  fallenDue: z.boolean().optional(),
   trigger: z.string(),
   link: openLinkSchema,
 });
@@ -204,6 +206,7 @@ export const projectDetailSchema = projectSummarySchema.extend({
   subsidy: z.boolean(),
   /** Work complete and every milestone paid (PRD 3.11); null until both are true. */
   financiallyClosedAt: instantSchema.nullable(),
+  discomOffice: siteOfficeRefSchema.nullable().optional(),
   quotation: z.object({
     id: idSchema,
     number: z.string(),

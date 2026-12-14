@@ -43,7 +43,8 @@ export function SignInForm() {
         200,
       );
       const next = params.get('next');
-      router.replace(next?.startsWith('/') ? next : '/');
+      // Only a path on this site: "//host" would leave OneOhm.
+      router.replace(next?.startsWith('/') && !next.startsWith('//') ? next : '/');
       router.refresh();
     } catch (caught) {
       setError(describeError(caught));

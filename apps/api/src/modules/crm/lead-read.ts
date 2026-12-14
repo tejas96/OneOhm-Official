@@ -25,6 +25,7 @@ import {
 } from 'drizzle-orm';
 import { type Actor, can } from '../../common/auth/actor';
 import { forbidden, notFound } from '../../common/http/errors';
+import { userRefOf } from '../../common/photo-url';
 import { quotationScope } from '../quotations/quotation-access';
 import { presentLeads } from './lead-present';
 
@@ -90,7 +91,11 @@ export async function readLeadDetail(
   const [lead] = await presentLeads(db, [row], can(actor, 'customers.view'));
   if (!lead) throw notFound('That lead');
   const activityRows = await db
-    .select({ activity: leadActivities, userName: users.fullName })
+    .select({
+      activity: leadActivities,
+      userName: users.fullName,
+      userAvatar: users.avatarDocumentId,
+    })
     .from(leadActivities)
     .leftJoin(users, eq(users.id, leadActivities.userId))
     .where(activityScope(actor, id))
@@ -99,11 +104,11 @@ export async function readLeadDetail(
     ...lead,
     attribution: await attributionOf(db, row),
     latestEstimate: await latestEstimateOf(db, id),
-    activities: activityRows.map(({ activity, userName }) => ({
+    activities: activityRows.map(({ activity, userName, userAvatar }) => ({
       id: activity.id,
       kind: activity.kind,
       note: activity.note,
-      user: activity.userId && userName ? { id: activity.userId, fullName: userName } : null,
+      user: activity.userId && userName ? userRefOf(activity.userId, userName, userAvatar) : null,
       internal: activity.internal,
       createdAt: activity.createdAt.toISOString(),
     })),

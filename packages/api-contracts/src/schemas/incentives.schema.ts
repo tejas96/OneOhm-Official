@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
 import { leadStageSchema, userRefSchema } from './crm.schema';
 import { moneyOutMethodSchema } from './finance.schema';
+import { resellerFirmSchema } from './person-profile.schema';
 import { epcStageSchema, projectTypeSchema } from './project.schema';
 
 export const qualifyingEventSchema = z.enum(QUALIFYING_EVENTS);
@@ -178,6 +179,7 @@ export const incentiveTotalsSchema = z.object({
 /** One reseller's numbers for the performance table (PRD 3.3). */
 export const resellerPerformanceSchema = z.object({
   reseller: userRefSchema.extend({ phone: z.string().nullable(), active: z.boolean() }),
+  firm: resellerFirmSchema.nullable(), // company, code, contact person, GSTIN
   leads: z.number().int(),
   openLeads: z.number().int(),
   won: z.number().int(),

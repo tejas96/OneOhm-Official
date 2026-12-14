@@ -29,7 +29,7 @@ import { discountLimitPaise } from './discount-limit';
 import { resolveExtras } from './quotation-extras';
 import { requiredInverterPicks } from './quotation-inverters';
 import { costingView, type QuotedLine, quoteTotals } from './quotation-totals';
-import { assertCostsKnown, assertDetailPriceable, assertQuotable } from './quote-checks';
+import { assertCostsKnown, assertPriceable, assertQuotable } from './quote-checks';
 import { type SiteFacts, siteFactsWithoutProperty } from './site-facts';
 import { stateRuleToday } from './state-support-line';
 import { type SurveyRepricing, surveyRepricing } from './survey-repricing';
@@ -49,6 +49,8 @@ export interface PricedQuotation {
 export interface PriceOptions {
   /** Re-price with an accepted quotation's own rates, product prices and subsidy rule. */
   readonly against?: AcceptedPricing | undefined;
+  /** A quote about to be saved as new: an archived structure kind is refused. */
+  readonly newQuote?: boolean | undefined;
 }
 
 const asPriced = (row: ProductRow): PricedProduct => ({
@@ -90,7 +92,7 @@ export class QuotationPricingService {
       ? await this.product(input.batteryProductId, 'battery', 'batteryProductId', !against)
       : undefined;
     const rates = against?.rates ?? (await this.catalog.pricedRateCard());
-    assertDetailPriceable(rates, input);
+    assertPriceable(rates, input, options.newQuote === true);
     const rule = against ? against.rule : await this.ruleToday(input);
     const stateRule = against ? against.stateRule : await stateRuleToday(this.db, site);
     const extras = resolveExtras(input.extras ?? [], {
@@ -129,7 +131,10 @@ export class QuotationPricingService {
     const chosen = totalsFor(panel, input.discountPaise);
     if (!against) assertCostsKnown(rates, chosen.lines);
     const undiscounted = totalsFor(panel, 0);
-    const alternative = against ? null : await this.alternativePanel(panel);
+    // DCR against non-DCR is a subsidy question: with no subsidy (a business) it only
+    // confuses (QA F49).
+    const subsidised = rule !== null || stateRule !== null;
+    const alternative = against || !subsidised ? null : await this.alternativePanel(panel);
     const priced = alternative ? totalsFor(alternative, input.discountPaise) : null;
     // A panel with no cost has no fair price to compare under cost plus margin.
     const other = priced && zeroCostLines(rates, priced.lines).length === 0 ? priced : null;

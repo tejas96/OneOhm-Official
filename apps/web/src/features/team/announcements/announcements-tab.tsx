@@ -14,6 +14,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Megaphone, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
@@ -56,7 +57,10 @@ export function AnnouncementsTab() {
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="type-body font-medium text-ink">{item.title}</span>
           <span className="type-body-sm text-ink-muted">{item.body}</span>
-          <span className="type-label text-ink-faint">
+          <span className="inline-flex items-center gap-1.5 type-label text-ink-faint">
+            {item.createdBy && (
+              <PersonAvatar person={item.createdBy} className="size-5 text-[0.5625rem]" />
+            )}
             {[item.createdBy?.fullName, format.ago(item.createdAt)].filter(Boolean).join(' · ')}
           </span>
         </span>

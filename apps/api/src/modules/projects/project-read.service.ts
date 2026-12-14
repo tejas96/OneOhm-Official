@@ -14,8 +14,10 @@ import {
 } from '@oneohm/database';
 import { asc, desc, eq } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
+import { userRefOf } from '../../common/photo-url';
 import { projectSummaries } from '../../common/read-models/project-summary';
 import { presentTasks } from '../../common/read-models/project-tasks';
+import { officeOf, officeRef } from '../../common/read-models/site-office';
 import { DATABASE, type Database } from '../../config/core.module';
 import { openLinksFor } from '../online-payments/open-links';
 import { ReportStatusService } from '../reports/report-status.service';
@@ -43,6 +45,7 @@ export class ProjectReadService {
         property: properties,
         quotation: quotations,
         managerName: users.fullName,
+        managerPhoto: users.avatarDocumentId,
       })
       .from(projects)
       .innerJoin(customers, eq(customers.id, projects.customerId))
@@ -52,7 +55,7 @@ export class ProjectReadService {
       .where(eq(projects.id, id))
       .limit(1);
     if (!summary || !row) throw notFound('That project');
-    const { project, customer, property, quotation, managerName } = row;
+    const { project, customer, property, quotation, managerName, managerPhoto } = row;
     const milestones = await this.db
       .select()
       .from(paymentMilestones)
@@ -78,10 +81,16 @@ export class ProjectReadService {
     return {
       ...summary,
       customer: { id: customer.id, name: customer.name, phone: customer.phoneE164 },
-      address: `${property.addressLine}, ${property.city}, ${property.district}`,
+      // "Pune, Pune" when the city and district match: say it once.
+      address: [property.addressLine, property.city, property.district]
+        .map((part) => part?.trim() ?? '')
+        .filter(
+          (part, index, all) => part !== '' && part.toLowerCase() !== all[index - 1]?.toLowerCase(),
+        )
+        .join(', '),
       manager:
         project.managerUserId && managerName
-          ? { id: project.managerUserId, fullName: managerName }
+          ? userRefOf(project.managerUserId, managerName, managerPhoto)
           : null,
       version: project.version,
       startDate: project.startDate,
@@ -91,6 +100,7 @@ export class ProjectReadService {
       groundMount: project.groundMount,
       subsidy: project.subsidy,
       financiallyClosedAt: project.financiallyClosedAt?.toISOString() ?? null,
+      discomOffice: await siteOfficeOf(this.db, property.discomOfficeId),
       budget: {
         status: project.budgetStatus as ProjectDetail['budget']['status'],
         variancePaise: project.surveyVariancePaise,
@@ -117,6 +127,7 @@ export class ProjectReadService {
           amountPaise: milestone.amountPaise,
           paidPaise: paid,
           status: milestone.status,
+          fallenDue: milestone.dueAt !== null,
           trigger: milestone.trigger,
           link: links.get(milestone.id) ?? null,
         };
@@ -142,4 +153,10 @@ export class ProjectReadService {
       setup: await this.team.setup(project),
     };
   }
+}
+
+/** The project's site office, under the DISCOM name on the project page. */
+async function siteOfficeOf(db: Database, id: string | null) {
+  const office = await officeOf(db, id);
+  return office ? officeRef(office) : null;
 }

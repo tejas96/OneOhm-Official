@@ -5,6 +5,7 @@ import { cn, EmptyState, Sheet } from '@oneohm/design-system/web';
 import { isMissedLine } from '@oneohm/domain';
 import { ListChecks } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { useMonthlyPerson } from './use-monthly';
 
@@ -27,7 +28,18 @@ export function MonthlyPersonSheet({
       open={person !== null}
       onOpenChange={(open) => !open && onClose()}
       width="lg"
-      title={person?.fullName ?? ''}
+      title={
+        person ? (
+          <span className="flex items-center gap-3">
+            <span aria-hidden className="inline-flex">
+              <PersonAvatar person={person} size="md" />
+            </span>
+            {person.fullName}
+          </span>
+        ) : (
+          ''
+        )
+      }
       description={t('description', { month: monthLabel })}
     >
       <div className="flex flex-col gap-6 px-5 py-5 sm:px-6">

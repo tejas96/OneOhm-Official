@@ -1,5 +1,5 @@
 import { OtpSignIn, SunriseSky, Text, unwrap, useTheme } from '@oneohm/mobile-ui';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/api/api';
@@ -49,6 +49,8 @@ export function SignInScreen() {
             }}
             verifyCode={async (phone, code) => {
               const session = await unwrap(api.auth.verifyOtp({ body: { phone, code } }));
+              // The code box had the keyboard up; Today opened under it half scrolled (QA F8).
+              Keyboard.dismiss();
               await signIn(session.token, session.user);
             }}
           />

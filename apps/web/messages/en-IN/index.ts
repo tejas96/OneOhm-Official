@@ -5,6 +5,7 @@ import commandCenter from './command-center.json';
 import common from './common.json';
 import contractors from './contractors.json';
 import costing from './costing.json';
+import customerGroups from './customer-groups.json';
 import customerLanguage from './customer-language.json';
 import customers from './customers.json';
 import discom from './discom.json';
@@ -14,6 +15,7 @@ import finance from './finance.json';
 import inventory from './inventory.json';
 import leads from './leads.json';
 import lists from './lists.json';
+import liveMap from './live-map.json';
 import marketing from './marketing.json';
 import projectTeam from './project-team.json';
 import projects from './projects.json';
@@ -52,6 +54,7 @@ const messages = {
   ...contractors,
   ...costing,
   ...customers,
+  ...customerGroups,
   ...customerLanguage,
   ...documents,
   ...inventory,
@@ -60,6 +63,7 @@ const messages = {
   ...discomSetup,
   ...leads,
   ...lists,
+  ...liveMap,
   ...marketing,
   ...projects,
   ...projectTeam,

@@ -14,6 +14,7 @@ import { useGreeting } from '../command-center/use-greeting';
 import { AnnouncementsBanner } from './announcements-banner';
 import { ApprovalsInbox } from './approvals/approvals-inbox';
 import { useMyApprovals } from './approvals/use-my-approvals';
+import { CelebrationsCard } from './celebrations-card';
 import { groupTasks, TODAY_GROUPS } from './group-tasks';
 import { ACCENT, MyWork } from './my-work';
 
@@ -122,6 +123,7 @@ export function TodayView() {
         )}
       </header>
       <AnnouncementsBanner />
+      <CelebrationsCard />
       {showApprovals || showChats ? (
         <Tabs<View>
           label={t('views')}

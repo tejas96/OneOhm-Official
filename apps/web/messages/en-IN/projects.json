@@ -234,6 +234,7 @@
     },
     "complete": {
       "title": "Complete task",
+      "outsideRange": "Outside the quoted panel range ({range}). Check the label; you can still save.",
       "records": "Details this task records",
       "evidence": "Evidence this task asks for",
       "note": "Evidence notes",
@@ -314,6 +315,7 @@
       "nobody": "Nobody active holds this task's role. Show everyone to pick someone else.",
       "load": "{count, plural, =0 {No open tasks} one {# open task} other {# open tasks}}",
       "onLeave": "On leave",
+      "nearSite": "Lives near the site",
       "leaveWarning": "{name} is on leave on {day}.",
       "assignAnyway": "Assign anyway",
       "chooseOther": "Choose someone else",
@@ -535,7 +537,9 @@
       "facts": "Facts to record",
       "notRecorded": "Not recorded yet",
       "timeline": "History",
-      "timelineEmpty": "Nothing has happened yet.",
+      "timelineEmpty": "Nothing has happened on this task yet.",
+      "timelineWhole": "Show the whole project's history",
+      "timelineTaskOnly": "Show this task only",
       "timelineError": "Could not load the history.",
       "postUpdate": "Post update",
       "blocker": "{title} · {who}, {days, plural, =0 {on time} one {# day late} other {# days late}}",
@@ -549,7 +553,7 @@
       },
       "tickFailed": "Could not save that tick",
       "tickOthers": "Only the person doing this task, or a manager, can tick it.",
-      "approvedBy": "Approved by {names}{more, plural, =0 {} other { +#}}"
+      "approvedBy": "Approval by {names}{more, plural, =0 {} other { +#}}"
     },
     "kanban": {
       "drag": "Move {title}",

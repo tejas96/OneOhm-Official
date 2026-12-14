@@ -8,7 +8,8 @@
     "tabsLabel": "DISCOM work",
     "tabs": {
       "desk": "Waiting on DISCOM",
-      "requests": "Change requests"
+      "requests": "Change requests",
+      "offices": "Offices"
     },
     "totals": {
       "waiting": "Waiting now",
@@ -16,6 +17,12 @@
       "openChangeRequests": "Open requests"
     },
     "desk": {
+      "officeFilter": "Office",
+      "officeAll": "All offices",
+      "officeNone": "No office set",
+      "officeArchived": "{office} (archived)",
+      "incharge": "In-charge {name}",
+      "callIncharge": "Call the in-charge on {phone}",
       "emptyTitle": "Nothing is waiting on a DISCOM",
       "emptyBody": "When a task or change request is marked as waiting on the DISCOM, it shows here with its age.",
       "noDiscom": "No DISCOM set",
@@ -167,6 +174,8 @@
       "steps": "DISCOM steps",
       "stepsDone": "{done} of {total} done",
       "unassigned": "Unassigned",
+      "stepCancelled": "Not done: the request was cancelled.",
+      "inProgress": "In progress",
       "doneOn": "Done {date}",
       "dueOn": "Due {date}",
       "waitingOn": "Waiting on {party}",
@@ -194,7 +203,9 @@
         "submitLast": "Complete and update the site",
         "done": "Step completed",
         "applied": "Change applied to the site",
-        "note": "Note (optional)"
+        "note": "Note (optional)",
+        "documents": "Documents collected",
+        "documentsHint": "Name each one, for example Aadhaar, sale deed, NOC."
       },
       "cancel": {
         "title": "Cancel this change request",

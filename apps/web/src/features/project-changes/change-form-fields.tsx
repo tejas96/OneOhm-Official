@@ -10,8 +10,7 @@ import {
   SearchSelect,
   Select,
 } from '@oneohm/design-system/web';
-import { STRUCTURE_TYPES } from '@oneohm/domain';
-import { formatInr, formatWp } from '@oneohm/shared';
+import { formatInr, formatKwp, formatWp } from '@oneohm/shared';
 import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -20,6 +19,7 @@ import { ExtraLineSheet } from '@/features/quotations/builder/extra-line-sheet';
 import { type Catalog, inverterError } from '@/features/quotations/builder/system-fields';
 import { InverterRowsField } from '@/features/quotations/inverter-rows';
 import { dcCapacityWp } from '@/features/quotations/inverter-rows-state';
+import { useStructureOptions } from '@/features/quotations/structure-kinds';
 import type { ChangeDraft } from './change-draft';
 
 const NO_BATTERY = 'none';
@@ -116,11 +116,20 @@ export function ChangeFormFields({
 }) {
   const t = useTranslations('scopeChanges.form');
   const words = useSearchWords();
-  const structureT = useTranslations('quotations.structure');
+  const structures = useStructureOptions(draft.structureType);
+  // QA F40: the size asked is rounded up to whole panels; say what the system really is.
+  const panelsWp = dcCapacityWp(
+    draft.targetKw,
+    catalog.panels.find((panel) => panel.id === draft.panelProductId),
+  );
+  const sizeHint =
+    panelsWp > 0 && panelsWp !== Math.round(Number(draft.targetKw) * 1000)
+      ? t('sizeRounded', { size: formatKwp(panelsWp) })
+      : undefined;
   return (
     <div className="flex flex-col gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label={t('size')} error={errors.targetWp}>
+        <Field label={t('size')} hint={sizeHint} error={errors.targetWp}>
           <Input
             inputMode="decimal"
             value={draft.targetKw}
@@ -133,7 +142,7 @@ export function ChangeFormFields({
           <Select
             value={draft.structureType}
             onValueChange={(value) => patch({ structureType: value })}
-            options={STRUCTURE_TYPES.map((value) => ({ value, label: structureT(value) }))}
+            options={structures}
           />
         </Field>
       </div>
@@ -158,6 +167,7 @@ export function ChangeFormFields({
           catalog.panels.find((panel) => panel.id === draft.panelProductId),
         )}
         error={inverterError(errors)}
+        needsBattery={draft.batteryProductId !== null}
       />
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t('battery')} error={errors.batteryProductId}>

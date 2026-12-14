@@ -4,6 +4,7 @@ import { idSchema } from '../common/primitives';
 import {
   feedbackEntrySchema,
   serviceAssigneeSchema,
+  serviceTicketInputSchema,
   serviceTicketPatchSchema,
   serviceTicketQuerySchema,
   serviceTicketSchema,
@@ -20,6 +21,14 @@ export const serviceDeskContract = c.router({
     query: serviceTicketQuerySchema,
     responses: { 200: z.array(serviceTicketSchema) },
     summary: 'Newest first; `sla` keeps requests due soon or past a promised time.',
+  },
+  logTicket: {
+    method: 'POST',
+    path: '/service-requests',
+    body: serviceTicketInputSchema,
+    responses: { 201: serviceTicketSchema },
+    summary:
+      'Logs a request for a customer who phoned or walked in; the customer gets a WhatsApp note.',
   },
   listAssignees: {
     method: 'GET',

@@ -2,7 +2,6 @@
 
 import type { SiteVisit } from '@oneohm/api-contracts';
 import {
-  Avatar,
   Badge,
   Card,
   CardHeader,
@@ -10,11 +9,13 @@ import {
   type TableColumn,
 } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
+import { PersonAvatar } from '@/components/person-avatar';
 import { ListSkeleton, LoadError } from '@/components/query-state';
-import { swatchFor } from '@/lib/format/contact';
 import { useSiteFormat } from './site-format';
 import { useProjectSiteVisits } from './use-site-visits';
 import { VisitDistance } from './visit-distance';
+import { VisitNotes } from './visit-notes';
+import { VisitProof } from './visit-proof';
 
 /** Check-ins at the project's site: who, for which task, in and out, and how far (PRD 4.2). */
 export function SiteVisitsCard({ projectId }: { readonly projectId: string }) {
@@ -31,7 +32,7 @@ export function SiteVisitsCard({ projectId }: { readonly projectId: string }) {
       primary: true,
       cell: (visit) => (
         <span className="flex min-w-0 items-center gap-2.5">
-          <Avatar name={visit.user.fullName} swatch={swatchFor(visit.user.id)} size="sm" />
+          <PersonAvatar person={visit.user} />
           <span className="truncate type-body font-medium text-ink">{visit.user.fullName}</span>
         </span>
       ),
@@ -76,9 +77,28 @@ export function SiteVisitsCard({ projectId }: { readonly projectId: string }) {
         ),
     },
     {
+      key: 'proof',
+      header: t('visits.columns.proof'),
+      cell: (visit) =>
+        visit.proof ? (
+          <VisitProof
+            proof={visit.proof}
+            reasons={visit.proofReasons}
+            customerSaid={visit.customerSaid ?? null}
+          />
+        ) : (
+          <span className="type-body-sm text-ink-faint">{t('proof.pending')}</span>
+        ),
+    },
+    {
       key: 'where',
       header: t('visits.columns.where'),
-      cell: (visit) => <VisitDistance visit={visit} />,
+      cell: (visit) => (
+        <span className="flex flex-col items-end gap-1 md:items-start">
+          <VisitDistance visit={visit} />
+          <VisitNotes visit={visit} />
+        </span>
+      ),
     },
   ];
 

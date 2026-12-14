@@ -66,6 +66,12 @@ export class QuotationPdfService {
         efficiencyBp: product.efficiencyBp,
         technology: product.technology,
         warrantyYears: product.warrantyYears,
+        modelNumber: product.modelNumber,
+        minWattageWp: product.minWattageWp,
+        maxWattageWp: product.maxWattageWp,
+        performanceWarrantyYears: product.performanceWarrantyYears,
+        mpptCount: product.mpptCount,
+        voltage: product.voltage,
       };
     };
     const panel = label(detail.input.panelProductId);

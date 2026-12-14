@@ -2,13 +2,14 @@ import { AppearanceCard, Button, Card, Screen, Text, useTheme } from '@oneohm/mo
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { API_BASE_URL } from '@/api/api';
-import { initials } from '@/components/initials';
 import { PROFILE } from '@/copy/common';
 import { LocationSharingCard } from '@/features/attendance/location-sharing-card';
 import { ChatsLink } from '@/features/chats/chats-link';
+import { formatPhone } from '@/lib/phone';
 import { useCurrentUser, useSession } from '@/session/session-provider';
 import { ContactCard } from './contact-card';
 import { PayoutDetailsCard } from './payout-details-card';
+import { ProfilePhoto } from './profile-photo';
 
 /** Who is signed in, their roles, and sign out. */
 export function ProfileScreen() {
@@ -17,20 +18,17 @@ export function ProfileScreen() {
   const { signOut } = useSession();
   const [leaving, setLeaving] = useState(false);
   const rows: { label: string; value: string | null }[] = [
-    { label: PROFILE.phone, value: user.phone },
+    { label: PROFILE.phone, value: user.phone ? formatPhone(user.phone) : null },
     { label: PROFILE.email, value: user.email },
-    { label: PROFILE.server, value: API_BASE_URL.replace(/^https?:\/\//, '') },
+    // The server address helps a developer; staff on a release build never need it (QA F10).
+    { label: PROFILE.server, value: __DEV__ ? API_BASE_URL.replace(/^https?:\/\//, '') : null },
   ];
   const shown = rows.filter((row): row is { label: string; value: string } => Boolean(row.value));
 
   return (
     <Screen>
       <View style={styles.header}>
-        <View style={[styles.avatar, { backgroundColor: theme.colors.accentSoft }]}>
-          <Text variant="displayMd" color={theme.colors.onAccentSoft}>
-            {initials(user.fullName)}
-          </Text>
-        </View>
+        <ProfilePhoto user={user} />
         <Text variant="displayLg" align="center">
           {user.fullName}
         </Text>
@@ -92,13 +90,6 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: 8, paddingTop: 24 },
-  avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   card: { gap: 12 },
   roles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   role: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },

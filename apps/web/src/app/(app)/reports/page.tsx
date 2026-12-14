@@ -1,4 +1,12 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+
+/** The tab is named while the redirect runs (QA F54). */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('businessReports');
+  return { title: t('title') };
+}
 
 /** Reports open on Sales, keeping any filters in the address. */
 export default async function ReportsPage({

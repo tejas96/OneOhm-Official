@@ -10,6 +10,8 @@ export const CAPABILITIES = [
   'marketing.manage',
   'customers.view',
   'customers.manage',
+  /** A customer's Aadhaar in full: reveal (audited). Everyone with customers.view sees it masked. */
+  'customers.identity',
   'surveys.perform',
   'quotations.view',
   'quotations.create',
@@ -41,6 +43,8 @@ export const CAPABILITIES = [
   'reports.generate',
   'people.view',
   'people.manage',
+  /** Aadhaar, PAN and bank of staff: see masked, reveal (audited) and change. */
+  'people.identity',
   'leave.request',
   'leave.approve',
   'attendance.mark',

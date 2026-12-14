@@ -16,9 +16,11 @@ import { conflict, invalid, notFound } from '../../common/http/errors';
 import { definedOnly, type Patch } from '../../common/patch';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
+import { assertProductShape, offCategoryNulls } from './product-shape';
 import { productViews } from './product-view';
 import { quotesBrokenBy } from './rate-card-use';
 import { rateLinesUsing, rateProductProblem } from './rate-products';
+import { assertStructureKindsKept } from './structure-kinds';
 
 const OWN_RATE_CARD_NAME = 'OneOhm rate card';
 
@@ -51,7 +53,8 @@ export class CatalogAdminService {
   async createProduct(actor: Actor, input: ProductInput): Promise<Product> {
     await this.assertSkuFree(input.sku);
     assertProductShape(input);
-    const [row] = await this.db.insert(products).values(input).returning();
+    const values = { ...input, ...offCategoryNulls(input) };
+    const [row] = await this.db.insert(products).values(values).returning();
     if (!row) throw new Error('Product insert returned nothing.');
     await recordAudit(this.db, actor.userId, 'product.created', 'product', row.id, { ...input });
     return this.view(row);
@@ -61,7 +64,8 @@ export class CatalogAdminService {
     const [existing] = await this.db.select().from(products).where(eq(products.id, id)).limit(1);
     if (!existing) throw notFound('That product');
     if (patch.sku && patch.sku !== existing.sku) await this.assertSkuFree(patch.sku, id);
-    const changes = definedOnly(patch);
+    const edited = definedOnly(patch);
+    const changes = { ...edited, ...offCategoryNulls({ ...existing, ...edited }) };
     assertProductShape({ ...existing, ...changes });
     if (existing.active && changes.active === false) await this.assertNotOnRateCard(id);
     const [row] = await this.db
@@ -140,6 +144,7 @@ export class CatalogAdminService {
       .limit(1);
     if (!row) throw notFound('The rate card');
     await this.assertRateProducts(rates);
+    assertStructureKindsKept((await this.rateCard()).rates, rates);
     await this.assertOpenQuotesKept(rates);
     // A linked product's GST is read from the catalog when pricing, never stored here.
     const saved = {
@@ -214,19 +219,5 @@ export class CatalogAdminService {
       )
       .limit(1);
     if (taken) throw conflict('Another product already uses this SKU.', 'duplicate_sku');
-  }
-}
-
-/** Panels need a wattage to size systems; inverters and batteries need a rating. */
-function assertProductShape(product: {
-  category: string;
-  wattageWp: number | null;
-  ratedW: number | null;
-}): void {
-  if (product.category === 'panel' && !product.wattageWp) {
-    throw invalid('Panels need their wattage.', { wattageWp: 'Add the panel wattage (Wp).' });
-  }
-  if ((product.category === 'inverter' || product.category === 'battery') && !product.ratedW) {
-    throw invalid('Inverters and batteries need their rating.', { ratedW: 'Add the rating (W).' });
   }
 }

@@ -28,7 +28,20 @@ export function personFields(patch: PersonPatch) {
 }
 
 /** The audit entry says a new password was required, nothing more. */
-export function auditablePatch(patch: PersonPatch): Record<string, unknown> {
-  const { requireNewPassword, ...rest } = patch;
-  return { ...rest, ...(requireNewPassword ? { passwordReset: true } : {}) };
+export function auditablePatch(
+  patch: PersonPatch & {
+    readonly monthlyPayPaise?: number | null | undefined;
+    readonly profile?: unknown;
+  },
+  payChanged = false,
+  profileChanged: readonly string[] = [],
+): Record<string, unknown> {
+  // Pay and personal details are private: the log says what changed, never to what.
+  const { requireNewPassword, monthlyPayPaise: _private, profile: _personal, ...rest } = patch;
+  return {
+    ...rest,
+    ...(requireNewPassword ? { passwordReset: true } : {}),
+    ...(payChanged ? { monthlyPayChanged: true } : {}),
+    ...(profileChanged.length > 0 ? { profileChanged } : {}),
+  };
 }

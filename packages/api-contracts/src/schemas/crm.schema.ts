@@ -6,7 +6,9 @@ import {
   SUBSIDY_CATEGORIES,
 } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, instantSchema } from '../common/primitives';
+import { calendarDateSchema, idSchema, instantSchema, photoUrlSchema } from '../common/primitives';
+import { customerGroupRefSchema } from './customer-group.schema';
+import { leadTemperatureSchema, loanBankSchema } from './lead-interest.schema';
 
 /** A time of day on the business clock, "HH:MM". */
 export const timeOfDaySchema = z
@@ -18,7 +20,12 @@ export const leadSourceSchema = z.enum(LEAD_SOURCES);
 export const subsidyCategorySchema = z.enum(SUBSIDY_CATEGORIES);
 export const leadLostReasonSchema = z.enum(LEAD_LOST_REASONS);
 
-export const userRefSchema = z.object({ id: idSchema, fullName: z.string() });
+/** A person wherever one is shown; `photoUrl` replaces the initials when set. */
+export const userRefSchema = z.object({
+  id: idSchema,
+  fullName: z.string(),
+  photoUrl: photoUrlSchema,
+});
 
 export const leadSchema = z.object({
   id: idSchema,
@@ -32,6 +39,10 @@ export const leadSchema = z.object({
   step: z.object({ key: z.string(), name: z.string() }).nullable(),
   subsidyCategory: subsidyCategorySchema,
   estimatedWp: z.number().int().nullable(),
+  temperature: leadTemperatureSchema.nullable(),
+  /** The customer asked about a loan; `loanBank` is the bank they named, if any. */
+  wantsLoan: z.boolean(),
+  loanBank: loanBankSchema.nullable(),
   /** The customer's WhatsApp location pin, and the floors they told us (both optional). */
   latitude: z.number().nullable().optional(),
   longitude: z.number().nullable().optional(),
@@ -57,6 +68,8 @@ export const leadSchema = z.object({
   referredBy: z.object({ id: idSchema, name: z.string() }).nullable(),
   /** A customer already on file with this phone number (PRD 3.3: matching). */
   matchedCustomer: z.object({ id: idSchema, name: z.string() }).nullable(),
+  /** The linked customer's group, if they are in one. */
+  group: customerGroupRefSchema.nullable().optional(),
   createdAt: instantSchema,
 });
 export type Lead = z.infer<typeof leadSchema>;
@@ -127,6 +140,19 @@ export const leadDetailSchema = leadSchema.extend({
 });
 export type LeadDetail = z.infer<typeof leadDetailSchema>;
 
+/**
+ * A site's DISCOM office (Settings → DISCOMs → Offices), without its in-charge people:
+ * those go only to staff with DISCOM desk access. `active` false shows as "archived".
+ */
+export const siteOfficeRefSchema = z.object({
+  id: idSchema,
+  circle: z.string(),
+  division: z.string(),
+  subdivision: z.string().nullable(),
+  active: z.boolean(),
+});
+export type SiteOfficeRef = z.infer<typeof siteOfficeRefSchema>;
+
 export const propertySchema = z.object({
   id: idSchema,
   customerId: idSchema,
@@ -139,6 +165,9 @@ export const propertySchema = z.object({
   subsidyCategory: subsidyCategorySchema,
   households: z.number().int().nullable(),
   discomId: idSchema.nullable(),
+  /** The DISCOM office the site falls under; always one of its DISCOM's offices. */
+  discomOfficeId: idSchema.nullable().optional(),
+  discomOffice: siteOfficeRefSchema.nullable().optional(),
   consumerNumber: z.string().nullable(),
   meterHolderName: z.string().nullable(),
   sanctionedLoadW: z.number().int().nullable(),
@@ -173,6 +202,8 @@ export const customerSchema = z.object({
   createdAt: instantSchema,
   propertyCount: z.number().int(),
   projectCount: z.number().int(),
+  /** One group per customer (a housing society or Gharkul scheme), if any. */
+  group: customerGroupRefSchema.nullable().optional(),
 });
 export type Customer = z.infer<typeof customerSchema>;
 

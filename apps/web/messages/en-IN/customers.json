@@ -59,6 +59,10 @@
       "connection": "Electricity connection",
       "discom": "DISCOM",
       "discomUnknown": "Not known yet",
+      "office": "DISCOM office",
+      "officeHint": "The division the site falls under. Optional.",
+      "officeNone": "Not set",
+      "officeArchived": "{office} (archived)",
       "consumerNumber": "Consumer number",
       "consumerNumberHint": "From the bill. Each site has its own.",
       "meterHolder": "Meter holder",
@@ -354,6 +358,12 @@
     },
     "editCustomer": "Edit",
     "gstinLine": "GSTIN {gstin}",
+    "aadhaar": {
+      "label": "Aadhaar",
+      "show": "Show",
+      "hide": "Hide",
+      "shownNote": "Shown to you. This view is kept in the audit log."
+    },
     "accounts": {
       "hint": "This phone number also belongs to another OneOhm account. The records stay separate.",
       "staff": "Also staff · {name}",
@@ -373,6 +383,10 @@
       "kind": "Customer is",
       "gstin": "GSTIN",
       "gstinHint": "Optional. For businesses and societies; printed on tax invoices.",
+      "aadhaar": "Aadhaar",
+      "aadhaarHint": "Optional. 12 digits. Fills the Aadhaar on DISCOM forms.",
+      "aadhaarSaved": "Saved: {masked}. Type a new number to change it.",
+      "aadhaarRemove": "Remove the saved Aadhaar",
       "cancel": "Cancel",
       "submit": "Save customer",
       "saved": "Customer updated"

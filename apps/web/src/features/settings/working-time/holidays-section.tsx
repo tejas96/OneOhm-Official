@@ -3,7 +3,7 @@
 import type { Holiday } from '@oneohm/api-contracts';
 import { Button, cn, Field, IconButton, Input } from '@oneohm/design-system/web';
 import { todayIn } from '@oneohm/shared';
-import { X } from 'lucide-react';
+import { CircleAlert, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { withHoliday, withoutHoliday } from './working-time-draft';
@@ -54,11 +54,12 @@ export function HolidaysSection({
         <Field label={t('date')}>
           <Input type="date" value={day} onChange={(event) => setDay(event.target.value)} />
         </Field>
-        <Field label={t('name')} error={problem ?? undefined}>
+        <Field label={t('name')}>
           <Input
             value={name}
             maxLength={80}
             placeholder={t('namePlaceholder')}
+            aria-invalid={problem ? true : undefined}
             onChange={(event) => setName(event.target.value)}
           />
         </Field>
@@ -66,6 +67,13 @@ export function HolidaysSection({
           {t('add')}
         </Button>
       </div>
+      {/* Under the row, not inside the name box, so the date, name and button stay in line. */}
+      {problem && (
+        <p role="alert" className="-mt-2 flex items-start gap-1.5 type-body-sm text-overdue">
+          <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          {problem}
+        </p>
+      )}
       {holidays.length === 0 ? (
         <p className="type-body-sm text-ink-faint">{t('none')}</p>
       ) : (

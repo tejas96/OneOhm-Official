@@ -24,6 +24,8 @@ export interface ScreenProps {
 
 /** Room left between the focused field (or the footer) and the keyboard. */
 const KEYBOARD_GAP = 24;
+/** How far down the brand glow fades out. */
+const GLOW_HEIGHT = 320;
 
 /**
  * Every screen: canvas colour, safe areas, the brand glow, pull to refresh. Keyboard-aware
@@ -93,15 +95,49 @@ export function Screen({
               refreshing={refreshing}
               onRefresh={onRefresh}
               tintColor={theme.colors.accent}
+              // Android: the spinner comes down below the status bar, not behind it.
+              progressViewOffset={topInset ? insets.top : 0}
             />
           ) : undefined
         }
       >
         {children}
       </KeyboardAwareScrollView>
+      {topInset ? <StatusBarShade height={insets.top} glow={glow} /> : null}
       {footerView ? (
         // Opened: the keyboard already covers the safe area, so drop that padding.
         <KeyboardStickyView offset={{ opened: insets.bottom }}>{footerView}</KeyboardStickyView>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The strip behind the phone's clock and icons. Content scrolls under it instead of
+ * under the status bar; it shows the same top of the glow (or the canvas) as at rest.
+ */
+function StatusBarShade({ height, glow }: { readonly height: number; readonly glow: boolean }) {
+  const theme = useTheme();
+  if (height <= 0) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.shade, { height, backgroundColor: theme.colors.canvas }]}
+    >
+      {glow ? (
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="oh-status-shade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={theme.glow[0]} stopOpacity={1} />
+              <Stop
+                offset="1"
+                stopColor={theme.glow[0]}
+                stopOpacity={Math.max(1 - height / GLOW_HEIGHT, 0)}
+              />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#oh-status-shade)" />
+        </Svg>
       ) : null}
     </View>
   );
@@ -127,7 +163,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 20, gap: 20 },
   fill: { flex: 1 },
-  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 320 },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: GLOW_HEIGHT },
+  shade: { position: 'absolute', top: 0, left: 0, right: 0 },
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,

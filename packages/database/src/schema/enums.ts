@@ -1,6 +1,7 @@
 import {
   CONTACT_CHANNELS,
   EPC_STAGES,
+  GENDERS,
   LEAD_SOURCES,
   LEAD_STAGES,
   LINE_CATEGORIES,
@@ -13,6 +14,7 @@ import {
 import { pgEnum } from 'drizzle-orm/pg-core';
 
 export const roleKindEnum = pgEnum('role_kind', ROLE_KINDS);
+export const personGenderEnum = pgEnum('person_gender', GENDERS);
 export const userStatusEnum = pgEnum('user_status', ['active', 'inactive']);
 export const sessionClientEnum = pgEnum('session_client', ['web', 'mobile']);
 export const customerKindEnum = pgEnum('customer_kind', ['individual', 'organization']);
@@ -37,13 +39,6 @@ export const quotationStatusEnum = pgEnum('quotation_status', [
   'superseded',
 ]);
 export const systemTypeEnum = pgEnum('system_type', ['on_grid', 'hybrid', 'off_grid']);
-export const structureTypeEnum = pgEnum('structure_type', [
-  'rcc_elevated',
-  'tin_shed',
-  'ground_mount',
-  'aluminium_rail',
-  'custom',
-]);
 export const quantityBasisEnum = pgEnum('quantity_basis', ['catalog', 'default', 'survey']);
 export const projectTypeEnum = pgEnum('project_type', PROJECT_TYPES);
 export const projectStatusEnum = pgEnum('project_status', [
@@ -79,7 +74,13 @@ export const paymentMethodEnum = pgEnum('payment_method', [
   'bank_disbursement',
 ]);
 export const payablePartyEnum = pgEnum('payable_party', ['vendor', 'contractor', 'employee']);
-export const payableStatusEnum = pgEnum('payable_status', ['pending', 'approved', 'paid']);
+export const payableStatusEnum = pgEnum('payable_status', [
+  'pending',
+  'approved',
+  'paid',
+  /** Withdrawn before any money moved (a voided travel claim); its ledger entry is reversed. */
+  'cancelled',
+]);
 export const documentSourceEnum = pgEnum('document_source', ['upload', 'system', 'report']);
 export const outboxChannelEnum = pgEnum('outbox_channel', [
   'whatsapp',

@@ -1,10 +1,12 @@
 'use client';
 
-import { Avatar, cn, Popover } from '@oneohm/design-system/web';
+import { cn, Popover } from '@oneohm/design-system/web';
 import { ChevronsUpDown, LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { PersonAvatar } from '@/components/person-avatar';
 import { api } from '@/lib/api/api-client';
+import { formatPhone } from '@/lib/format/contact';
 import { useCurrentUser } from '@/providers/current-user';
 
 /** Who is signed in, with sign out. */
@@ -37,7 +39,7 @@ export function AccountMenu({ compact = false }: { readonly compact?: boolean })
             compact && 'justify-center',
           )}
         >
-          <Avatar name={user.fullName} swatch={1} size="sm" />
+          <PersonAvatar person={user} />
           {!compact && (
             <>
               <span className="flex min-w-0 flex-1 flex-col">
@@ -51,7 +53,9 @@ export function AccountMenu({ compact = false }: { readonly compact?: boolean })
       }
     >
       <div className="-m-2 flex w-56 flex-col gap-1">
-        <p className="truncate px-2 py-1.5 type-label text-ink-faint">{user.email ?? user.phone}</p>
+        <p className="truncate px-2 py-1.5 type-label text-ink-faint">
+          {user.email ?? (user.phone ? formatPhone(user.phone) : null)}
+        </p>
         <button
           type="button"
           disabled={busy}

@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Company, Discom, Product } from '@oneohm/api-contracts';
-import { companyProfile, discoms, products, rateCards } from '@oneohm/database';
+import { companyProfile, discoms, products, properties, rateCards } from '@oneohm/database';
 import { type LineCategory, type RateCard, toCostingCard, withCatalogPrices } from '@oneohm/domain';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { notFound } from '../../common/http/errors';
@@ -34,7 +34,15 @@ export class CatalogService {
 
   async discoms(): Promise<Discom[]> {
     const rows = await this.db.select().from(discoms).orderBy(asc(discoms.name));
-    return rows.map(({ createdAt: _created, updatedAt: _updated, ...row }) => row);
+    const counts = await this.db
+      .select({ discomId: properties.discomId, n: count() })
+      .from(properties)
+      .groupBy(properties.discomId);
+    const sites = new Map(counts.map((row) => [row.discomId, row.n]));
+    return rows.map(({ createdAt: _created, updatedAt: _updated, ...row }) => ({
+      ...row,
+      siteCount: sites.get(row.id) ?? 0,
+    }));
   }
 
   async rateCard(): Promise<RateCard> {

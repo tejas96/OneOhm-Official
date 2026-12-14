@@ -15,6 +15,7 @@ import { ServiceCategoriesPanel } from './after-sales/service-categories-panel';
 import { WarrantyPanel } from './after-sales/warranty-panel';
 import { AutomationPanel } from './automation/automation-panel';
 import { CompanyPanel } from './company/company-panel';
+import { CustomerGroupsPanel } from './customer-groups/customer-groups-panel';
 import { DiscomsPanel } from './discoms/discoms-panel';
 import { LeadStepsPanel } from './lead-steps/lead-steps-panel';
 import { OnboardingPanel } from './onboarding/onboarding-panel';
@@ -48,6 +49,7 @@ const TABS = [
   { value: 'whatsappOnboarding', requires: 'settings.manage', Panel: OnboardingPanel },
   { value: 'leadSteps', requires: 'settings.manage', Panel: LeadStepsPanel },
   { value: 'leadAssignment', requires: 'settings.manage', Panel: LeadAssignmentSection },
+  { value: 'customerGroups', requires: 'settings.manage', Panel: CustomerGroupsPanel },
   { value: 'workforce', requires: 'settings.manage', Panel: WorkforcePanel },
   { value: 'workingTime', requires: 'settings.manage', Panel: WorkingTimePanel },
   { value: 'visits', requires: 'settings.manage', Panel: VisitsPanel },
