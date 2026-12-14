@@ -1,4 +1,4 @@
-import { LINE_CATEGORIES, SUBSIDY_CATEGORIES } from '@oneohm/domain';
+import { LINE_CATEGORIES, PRODUCT_CATEGORIES, SUBSIDY_CATEGORIES } from '@oneohm/domain';
 import { z } from 'zod';
 import { gstRateSchema } from '../common/gst-rate';
 import { hsnSacSchema } from '../common/hsn-sac';
@@ -32,7 +32,10 @@ export const productInputSchema = z.object({
   sku: z.string().trim().min(1, 'Add a SKU.').max(40).toUpperCase(),
   name: nameSchema,
   brand: z.string().trim().min(1, 'Add the brand.').max(80),
-  category: z.enum(LINE_CATEGORIES),
+  /** Goods only: installation, transport and liaisoning are priced in the rate card. */
+  category: z.enum(PRODUCT_CATEGORIES, {
+    errorMap: () => ({ message: 'Set this price in Rate card, not here.' }),
+  }),
   unit: unitSchema,
   wattageWp: z.number().int().positive().max(2000).nullable(),
   ratedW: z.number().int().positive().max(5_000_000).nullable(),

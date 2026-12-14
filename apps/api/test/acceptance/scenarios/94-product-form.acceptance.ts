@@ -115,6 +115,12 @@ describe('The product form', () => {
     ]);
   });
 
+  it('refuses a service: the rate card prices it', async () => {
+    const refused = await post(goodsBody('transport', 'nos'));
+    expect(refused.status).toBe(400);
+    expect(refused.body.fieldErrors).toHaveProperty('category');
+  });
+
   it('refuses a warranty of 0 years', async () => {
     const refused = await post(inverterBody({ warrantyYears: 0 }));
     expect(refused.status).toBe(400);
