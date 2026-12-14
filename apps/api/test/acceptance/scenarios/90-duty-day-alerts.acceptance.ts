@@ -6,9 +6,11 @@ import { acceptanceDb, closeDb, rows } from '../support/db';
 import {
   alertsOf,
   indiaMinutes,
+  lateToday,
   noticesFor,
   plannedVisit,
   sweep,
+  sweepMissedVisits,
   wholeWorkingDay,
 } from '../support/duty-alerts';
 import { Session } from '../support/http';
@@ -75,8 +77,8 @@ describe('Duty Day: alerts', () => {
       [[person('late').id, person('away').id], indiaDate()],
     );
     await wholeWorkingDay(admin, async () => {
-      await sweep();
-      await sweep();
+      await sweep(lateToday());
+      await sweep(lateToday());
     });
     const late = await kindOf('late', 'not_checked_in');
     expect(late).toHaveLength(1);
@@ -156,6 +158,9 @@ describe('Duty Day: alerts', () => {
     await claim(11, 'approved', 8);
     await sweep();
     await sweep();
+    // On its own: the whole job at midday would also find the people on duty above quiet since.
+    await sweepMissedVisits();
+    await sweepMissedVisits();
     expect(await kindOf('long', 'visit_open_long')).toHaveLength(1);
     const [missed] = await kindOf('missed', 'visit_missed');
     expect(missed).toMatchObject({ severity: 'red', subject_type: 'task', subject_id: taskId });
