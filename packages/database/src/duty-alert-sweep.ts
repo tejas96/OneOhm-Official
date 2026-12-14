@@ -8,7 +8,7 @@ import {
   VISIT_OPEN_LONG_MINUTES,
 } from '@oneohm/domain';
 import { formatInr, todayIn } from '@oneohm/shared';
-import { and, eq, gte, isNotNull, isNull, lt, ne, or } from 'drizzle-orm';
+import { and, eq, exists, gte, isNotNull, isNull, lt, ne, or } from 'drizzle-orm';
 import { awayUserIds } from './away-today';
 import { businessTimeZone, readBusinessCalendar } from './business-calendar';
 import type { Database } from './client';
@@ -47,7 +47,8 @@ export const oldestClaimDay = (today: string, retentionDays: number): string =>
 /**
  * Active staff who mark attendance through a role that is not the all-powers one (the owner's
  * desk does not check in), not yet checked in today, on a working day, not away, 30 minutes
- * after the day start: `not_checked_in` for their manager.
+ * after the day start: `not_checked_in` for their manager. Someone who has never checked in
+ * (added or imported, not using attendance yet) raises nothing until their first check-in.
  */
 async function notCheckedIn(db: Database, now: Date, timeZone: string): Promise<number> {
   const today = todayIn(timeZone, now);
@@ -72,6 +73,12 @@ async function notCheckedIn(db: Database, now: Date, timeZone: string): Promise<
         eq(roles.kind, 'staff'),
         eq(roles.system, false),
         eq(roleCapabilities.capability, 'attendance.mark'),
+        exists(
+          db
+            .select({ id: attendanceDays.id })
+            .from(attendanceDays)
+            .where(eq(attendanceDays.userId, users.id)),
+        ),
       ),
     );
   if (people.length === 0) return 0;
