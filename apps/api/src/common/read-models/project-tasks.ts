@@ -20,6 +20,7 @@ import { and, asc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { userRefOf } from '../photo-url';
 import { approverNamer } from './approver-names';
 import { changeRequestsBlocking, openChangeRequestBlocks } from './change-request-blocks';
+import { quotedPanelRanges, withPanelRange } from './panel-ranges';
 import { assignmentStates } from './task-assignment-state';
 import { loadTaskLinks } from './task-blocking';
 import { reviewStateOf, reviewStates } from './task-review-state';
@@ -86,6 +87,7 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
         .where(inArray(projectFacts.projectId, projectIds))
     : [];
   const changeBlocks = await openChangeRequestBlocks(db, projectIds);
+  const panelRanges = await quotedPanelRanges(db, projectIds);
   const assignment = await assignmentStates(
     db,
     rows.map((row) => row.task),
@@ -151,7 +153,9 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
         ...reviewStateOf(reviews, task.id),
         evidence: task.evidence,
         captures: task.captures,
-        captureFields: fields.map(factField),
+        captureFields: fields.map((key) =>
+          withPanelRange(factField(key), panelRanges.get(task.projectId)),
+        ),
         measurements: measurementsFor(task),
         knownFacts: Object.fromEntries(known.map((fact) => [fact.key, fact.value])),
         checklist: checklistFor(task).map((item) => ({ ...item, done: recorded.has(item.key) })),

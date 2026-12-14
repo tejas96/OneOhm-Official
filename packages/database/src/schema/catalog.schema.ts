@@ -1,6 +1,12 @@
 import { boolean, integer, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { calendarDate, createdAt, money, primaryId, updatedAt } from './columns';
-import { epcStageEnum, productCategoryEnum, subsidyCategoryEnum, waitingPartyEnum } from './enums';
+import {
+  epcStageEnum,
+  phaseEnum,
+  productCategoryEnum,
+  subsidyCategoryEnum,
+  waitingPartyEnum,
+} from './enums';
 
 /** Central product catalog; every panel is tagged DCR or non-DCR (PRD 3.5, 3.10). */
 export const products = pgTable(
@@ -26,6 +32,19 @@ export const products = pgTable(
     /** For example Mono PERC bifacial, TOPCon, string inverter, LiFePO4. */
     technology: text('technology'),
     warrantyYears: integer('warranty_years'),
+    /** The maker's model number, printed on the quotation line. */
+    modelNumber: text('model_number'),
+    /** A short note for sales in the pickers; not printed. */
+    description: text('description'),
+    /** Panels: the batch wattage range (e.g. 600–620 Wp); the price uses `wattage_wp`. */
+    minWattageWp: integer('min_wattage_wp'),
+    maxWattageWp: integer('max_wattage_wp'),
+    /** Panels: the maker's power output warranty; the warranty record uses it when set. */
+    performanceWarrantyYears: integer('performance_warranty_years'),
+    /** Inverters: single or three phase; a quotation warns when the site's phase differs. */
+    phase: phaseEnum('phase'),
+    mpptCount: integer('mppt_count'),
+    voltage: text('voltage'),
     /** The maker's datasheet, a document filed under `product_datasheet`. */
     datasheetDocumentId: uuid('datasheet_document_id'),
     active: boolean('active').notNull().default(true),

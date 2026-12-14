@@ -55,7 +55,7 @@ export class QuotationsService {
     // A survey revision is priced as the accepted quotation was: only measurements move it.
     const priced = revisionOf
       ? await this.pricing.priceAgainst(input, revisionOf.id)
-      : await this.pricing.price(input);
+      : await this.pricing.price(input, { newQuote: true });
     const company = await this.catalog.company();
     const today = todayIn();
     // A project whose survey revision was turned down takes this quote as its next one.

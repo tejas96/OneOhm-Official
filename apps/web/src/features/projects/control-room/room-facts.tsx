@@ -7,6 +7,7 @@ import { Phone } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { PersonAvatar } from '@/components/person-avatar';
+import { OfficeName } from '@/features/discom/office-name';
 import { formatPhone } from '@/lib/format/contact';
 
 function Cell({
@@ -76,7 +77,10 @@ export function RoomFacts({ project }: { readonly project: ProjectDetail }) {
         </time>
       </Cell>
       <Cell label={t('discom')}>
-        <span className="line-clamp-2 [overflow-wrap:anywhere]">{project.discom}</span>
+        <span className="flex min-w-0 flex-col">
+          <span className="line-clamp-2 [overflow-wrap:anywhere]">{project.discom}</span>
+          <OfficeName office={project.discomOffice} />
+        </span>
       </Cell>
     </dl>
   );

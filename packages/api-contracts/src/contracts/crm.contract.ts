@@ -44,6 +44,8 @@ export const propertyInputSchema = z.object({
   subsidyCategory: subsidyCategorySchema,
   households: z.number().int().positive().nullable().optional(),
   discomId: idSchema.nullable().optional(),
+  /** One of the DISCOM's active offices; cleared when the DISCOM changes without one. */
+  discomOfficeId: idSchema.nullable().optional(),
   /** Unique: no two sites share a consumer number. */
   consumerNumber: consumerNumberSchema.nullable().optional(),
   meterHolderName: z.string().trim().max(160).nullable().optional(),

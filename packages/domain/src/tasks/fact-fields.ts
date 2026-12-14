@@ -118,6 +118,10 @@ const SPECS: Readonly<Record<string, FieldSpec>> = {
   loan_sanctioned_amount: ['Loan amount sanctioned (₹)', 'number'],
   loan_sanctioned_on: ['Loan sanction date', 'date'],
   ev_meter_number: ['EV meter number'],
+  // Filled from the site's DISCOM office (Settings → DISCOMs → Offices); typed when none.
+  discom_office: ['DISCOM office', 'text', 'The division, for example Sangli Urban'],
+  discom_circle: ['DISCOM circle'],
+  discom_office_address: ['DISCOM office address', 'long'],
 };
 
 /** A readable name for any fact key, known or not. */

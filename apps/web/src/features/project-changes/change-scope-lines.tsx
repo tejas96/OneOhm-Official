@@ -3,13 +3,14 @@
 import type { ProjectChangeImpact } from '@oneohm/api-contracts';
 import { formatKwp } from '@oneohm/shared';
 import { useTranslations } from 'next-intl';
+import { useStructureName } from '@/features/quotations/structure-kinds';
 
 type Scope = ProjectChangeImpact['scope'];
 
 /** Only what moves, each as "was → becomes", in the team's words. */
 export function ChangeScopeLines({ scope }: { readonly scope: Scope }) {
   const t = useTranslations('scopeChanges.scope');
-  const structureT = useTranslations('quotations.structure');
+  const structureT = useStructureName();
   const { before, after } = scope;
   const panel = (side: Scope['before']) =>
     `${side.moduleCount} × ${side.panel.name} (${side.panel.dcr ? t('dcr') : t('nonDcr')})`;

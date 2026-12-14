@@ -39,13 +39,6 @@ export const quotationStatusEnum = pgEnum('quotation_status', [
   'superseded',
 ]);
 export const systemTypeEnum = pgEnum('system_type', ['on_grid', 'hybrid', 'off_grid']);
-export const structureTypeEnum = pgEnum('structure_type', [
-  'rcc_elevated',
-  'tin_shed',
-  'ground_mount',
-  'aluminium_rail',
-  'custom',
-]);
 export const quantityBasisEnum = pgEnum('quantity_basis', ['catalog', 'default', 'survey']);
 export const projectTypeEnum = pgEnum('project_type', PROJECT_TYPES);
 export const projectStatusEnum = pgEnum('project_status', [

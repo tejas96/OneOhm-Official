@@ -8,10 +8,11 @@ import {
   projectTasks,
   properties,
 } from '@oneohm/database';
-import { TASK_DATE_FACTS, taskDateFacts } from '@oneohm/domain';
+import { officeFacts, TASK_DATE_FACTS, taskDateFacts } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { desc, eq, ne } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
+import { officeOf } from '../../common/read-models/site-office';
 import { DATABASE, type Database } from '../../config/core.module';
 import { CatalogService } from '../catalog/catalog.service';
 import { CompanyAssetsService } from '../documents/company-assets.service';
@@ -50,7 +51,7 @@ export class ReportStatusService {
   ) {}
 
   async context(projectId: string): Promise<ReportProject> {
-    const [project] = await this.db
+    const [found] = await this.db
       .select({
         code: projects.code,
         type: projects.type,
@@ -60,12 +61,15 @@ export class ReportStatusService {
         discomId: discoms.id,
         discomCode: discoms.code,
         discomName: discoms.name,
+        officeId: properties.discomOfficeId,
       })
       .from(projects)
       .innerJoin(discoms, eq(discoms.id, projects.discomId))
+      .innerJoin(properties, eq(properties.id, projects.propertyId))
       .where(eq(projects.id, projectId))
       .limit(1);
-    if (!project) throw notFound('That project');
+    if (!found) throw notFound('That project');
+    const { officeId, ...project } = found;
     const rows = await this.db
       .select()
       .from(projectFacts)
@@ -91,6 +95,8 @@ export class ReportStatusService {
     return {
       ...project,
       facts: {
+        // The site's DISCOM office (Settings → DISCOMs → Offices); a typed fact wins.
+        ...officeFacts(await officeOf(this.db, officeId)),
         ...taskDateFacts(tasks),
         ...Object.fromEntries(rows.map((row) => [row.key, row.value])),
       },

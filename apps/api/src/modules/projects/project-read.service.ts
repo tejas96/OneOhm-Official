@@ -17,6 +17,7 @@ import { notFound } from '../../common/http/errors';
 import { userRefOf } from '../../common/photo-url';
 import { projectSummaries } from '../../common/read-models/project-summary';
 import { presentTasks } from '../../common/read-models/project-tasks';
+import { officeOf, officeRef } from '../../common/read-models/site-office';
 import { DATABASE, type Database } from '../../config/core.module';
 import { openLinksFor } from '../online-payments/open-links';
 import { ReportStatusService } from '../reports/report-status.service';
@@ -99,6 +100,7 @@ export class ProjectReadService {
       groundMount: project.groundMount,
       subsidy: project.subsidy,
       financiallyClosedAt: project.financiallyClosedAt?.toISOString() ?? null,
+      discomOffice: await siteOfficeOf(this.db, property.discomOfficeId),
       budget: {
         status: project.budgetStatus as ProjectDetail['budget']['status'],
         variancePaise: project.surveyVariancePaise,
@@ -151,4 +153,10 @@ export class ProjectReadService {
       setup: await this.team.setup(project),
     };
   }
+}
+
+/** The project's site office, under the DISCOM name on the project page. */
+async function siteOfficeOf(db: Database, id: string | null) {
+  const office = await officeOf(db, id);
+  return office ? officeRef(office) : null;
 }

@@ -1,13 +1,14 @@
 import type { ExtraLineInput, Product } from '@oneohm/api-contracts';
-import { STRUCTURE_TYPES, type StructureType } from '@oneohm/domain';
+import type { StructureType } from '@oneohm/domain';
 import { ChoiceChips, Field, Input, SearchPicker } from '@oneohm/mobile-ui';
 import { StyleSheet, View } from 'react-native';
 import { COMMON } from '@/copy/common';
 import { QUOTE } from '@/copy/quote';
 import { InverterRows, productOptions, SEARCH_WORDS } from './inverter-rows';
 import { type InverterRow, parseKw, SIZE_CHOICES_KW } from './quote-options';
+import { structureChoices, useStructureKinds } from './use-structure-kinds';
 
-/** Every kind of site the costing engine prices (PRD 3.9). */
+/** A structure kind on the rate card (PRD 3.9). */
 export type Structure = StructureType;
 
 export interface QuoteForm {
@@ -52,6 +53,7 @@ export function QuoteInputs({
   const wattage = panels.find((panel) => panel.id === panelId)?.wattageWp ?? 0;
   const targetWp = parseKw(form.sizeKw) ?? 0;
   const capacityWp = wattage > 0 ? Math.ceil(targetWp / wattage) * wattage : 0;
+  const structureKinds = useStructureKinds();
   return (
     <View style={styles.root}>
       <Field label={QUOTE.size}>
@@ -111,10 +113,7 @@ export function QuoteInputs({
       <Field label={QUOTE.structure} error={errors.structureType}>
         <ChoiceChips
           label={QUOTE.structure}
-          choices={STRUCTURE_TYPES.map((value) => ({
-            value,
-            label: QUOTE.structures[value],
-          }))}
+          choices={structureChoices(structureKinds.data, form.structure)}
           value={form.structure}
           onChange={(value) => set('structure', value)}
         />

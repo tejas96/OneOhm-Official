@@ -23,6 +23,7 @@ import { engine } from '../reports/report-handlebars';
 import type { PdfFile } from '../reports/report-pdf.service';
 import { dispatchList } from './material-read';
 import { purchaseOrderDetail } from './purchase-order-read';
+import { storeFrom } from './stock-locations';
 
 const longDate = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
@@ -141,7 +142,7 @@ export class StorePapersPdfService {
         customer: customers.name,
         phone: customers.phoneE164,
         property: properties,
-        storeAddress: stockLocations.address,
+        store: stockLocations,
       })
       .from(dispatches)
       .innerJoin(projects, eq(projects.id, dispatches.projectId))
@@ -157,7 +158,7 @@ export class StorePapersPdfService {
       number: dispatch.number,
       date: dayOf(dispatch.dispatchedOn),
       project: dispatch.projectCode,
-      from: { name: dispatch.locationName, address: site.storeAddress ?? company.fullAddress },
+      from: { name: dispatch.locationName, ...storeFrom(site.store, company.fullAddress) },
       site: {
         customer: site.customer,
         phone: formatPhone(site.phone),

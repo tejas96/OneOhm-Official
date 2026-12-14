@@ -7,6 +7,7 @@ import { labourEstimate } from './labour-estimate';
 import type { QuoteLineInput } from './quote-pricing';
 import type { PanelProduct, PricedProduct, SiteFacts } from './rate-card';
 import { structureEstimate } from './structure-bom';
+import { siteSetupOf } from './structure-kinds';
 
 export { zeroCostLines } from './bom-lines';
 
@@ -42,7 +43,7 @@ export function designSystem(input: SystemDesignInput): SystemDesign {
   const moduleCount = Math.max(1, Math.ceil(input.targetWp / panel.wattageWp));
   const capacityWp = moduleCount * panel.wattageWp;
   const kw = capacityWp / 1000;
-  const setup = rates.sites[site.structureType];
+  const setup = siteSetupOf(rates, site.structureType);
   const structure = structureEstimate({
     site: setup,
     panels: moduleCount,

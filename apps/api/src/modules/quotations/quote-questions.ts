@@ -42,7 +42,7 @@ export async function quoteAnswer(
     const policy = await warrantyPolicyOf(db).catch(() => DEFAULT_WARRANTY_POLICY);
     return W.warranty(
       panel?.warrantyYears ?? policy.panel.years,
-      policy.panel.performanceYears,
+      panel?.performanceWarrantyYears ?? policy.panel.performanceYears,
       inverter?.warrantyYears ?? policy.inverter.years,
       policy.workmanship.years,
     );

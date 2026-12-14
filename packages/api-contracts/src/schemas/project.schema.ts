@@ -7,8 +7,9 @@ import {
   paiseSchema,
   photoUrlSchema,
 } from '../common/primitives';
-import { userRefSchema } from './crm.schema';
+import { siteOfficeRefSchema, userRefSchema } from './crm.schema';
 import { attachmentSchema } from './document.schema';
+import { factFieldSchema } from './fact-field.schema';
 import { openLinkSchema } from './payment-link.schema';
 import { projectSetupSchema } from './project-team.schema';
 import { taskReturnSchema, taskReviewerSchema } from './task-flow.schema';
@@ -18,16 +19,7 @@ export const epcStageSchema = z.enum(EPC_STAGES);
 export const waitingPartySchema = z.enum(WAITING_PARTIES);
 export const projectTypeSchema = z.enum(PROJECT_TYPES);
 
-/** One fact a task records: key, readable label, input kind and an optional hint. */
-export const factFieldSchema = z.object({
-  key: z.string(),
-  label: z.string(),
-  input: z.enum(['text', 'number', 'date', 'long', 'choice']),
-  hint: z.string().optional(),
-  /** The values to pick from, for a `choice` (QA F14). */
-  options: z.array(z.string()).readonly().optional(),
-});
-export type FactFieldInfo = z.infer<typeof factFieldSchema>;
+export { type FactFieldInfo, factFieldSchema } from './fact-field.schema';
 export const taskStatusSchema = z.enum([
   'pending',
   'ready',
@@ -214,6 +206,7 @@ export const projectDetailSchema = projectSummarySchema.extend({
   subsidy: z.boolean(),
   /** Work complete and every milestone paid (PRD 3.11); null until both are true. */
   financiallyClosedAt: instantSchema.nullable(),
+  discomOffice: siteOfficeRefSchema.nullable().optional(),
   quotation: z.object({
     id: idSchema,
     number: z.string(),

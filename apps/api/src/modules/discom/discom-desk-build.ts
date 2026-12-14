@@ -25,6 +25,8 @@ export interface DiscomWait {
   readonly waitingNow: boolean;
   readonly referenceNumber: string | null;
   readonly office: string | null;
+  /** The site's DISCOM office with its division in-charge, when the site names one. */
+  readonly siteOffice?: DiscomDeskItem['siteOffice'];
   readonly nextFollowUpOn: string | null;
   readonly note: string | null;
 }
@@ -83,6 +85,7 @@ export function buildDiscomDesk(
     expectedDays: discomOf(wait.discomId)?.expectedDays ?? 30,
     referenceNumber: wait.referenceNumber,
     office: wait.office,
+    siteOffice: wait.siteOffice ?? null,
     nextFollowUpOn: wait.nextFollowUpOn,
     followUpDue: wait.nextFollowUpOn !== null && wait.nextFollowUpOn <= today,
     note: wait.note,

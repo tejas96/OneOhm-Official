@@ -11,6 +11,7 @@ import {
   rateCardSchema,
   rateCardSettingsSchema,
 } from '../schemas/settings.schema';
+import { structureKindSchema } from '../schemas/structure-kind.schema';
 import {
   subsidyImpactSchema,
   subsidyRuleInputSchema,
@@ -57,6 +58,12 @@ export const catalogContract = c.router({
     pathParams: idParams,
     body: discomInputSchema.partial(),
     responses: { 200: discomSchema },
+  },
+  listStructureKinds: {
+    method: 'GET',
+    path: '/structure-kinds',
+    responses: { 200: z.array(structureKindSchema) },
+    summary: 'The rate card structure kinds, archived ones included, without prices.',
   },
   getRateCard: {
     method: 'GET',

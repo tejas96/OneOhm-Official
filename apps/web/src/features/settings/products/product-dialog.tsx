@@ -2,7 +2,7 @@
 
 import type { Product, ProductInput } from '@oneohm/api-contracts';
 import { Button, Dialog, Field, Input, Select, Switch, useToast } from '@oneohm/design-system/web';
-import { asUnit, LINE_CATEGORIES } from '@oneohm/domain';
+import { asUnit, LINE_CATEGORIES, withCategoryFields } from '@oneohm/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
@@ -12,6 +12,7 @@ import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { NumberInput } from '../number-input';
 import { SETTINGS_KEYS } from '../use-settings';
+import { InverterFields, PanelRangeFields, ProductModelFields } from './product-category-fields';
 import { ProductSpecs } from './product-specs';
 
 const BLANK: ProductInput = {
@@ -68,8 +69,9 @@ export function ProductDialog({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Fields of another category are cleared, like wattage and rating.
     const body: ProductInput = {
-      ...draft,
+      ...withCategoryFields(draft),
       wattageWp: isPanel ? draft.wattageWp : null,
       ratedW: isRated ? draft.ratedW : null,
       dcr: isPanel ? draft.dcr : false,
@@ -112,6 +114,7 @@ export function ProductDialog({
         <Field label={dialogT('name')} error={errors.name} required>
           <Input value={draft.name} onChange={(event) => set('name', event.target.value)} />
         </Field>
+        <ProductModelFields draft={draft} set={set} errors={errors} />
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={dialogT('brand')} error={errors.brand} required>
             <Input value={draft.brand} onChange={(event) => set('brand', event.target.value)} />
@@ -164,6 +167,10 @@ export function ProductDialog({
             label={dialogT('dcr')}
             description={dialogT('dcrHint')}
           />
+        )}
+        {isPanel && <PanelRangeFields draft={draft} set={set} errors={errors} />}
+        {draft.category === 'inverter' && (
+          <InverterFields draft={draft} set={set} errors={errors} />
         )}
         <div className="grid gap-5 sm:grid-cols-3">
           <Field label={dialogT('price')} error={errors.pricePaise}>

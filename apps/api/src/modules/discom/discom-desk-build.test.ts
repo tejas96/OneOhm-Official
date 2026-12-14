@@ -85,4 +85,28 @@ describe('buildDiscomDesk', () => {
     ]);
     expect(desk.totals.waiting).toBe(1);
   });
+
+  it("shows the site's office with its in-charge on the row, or none", () => {
+    const office = {
+      id: 'o1',
+      circle: 'Sangli',
+      division: 'Sangli Urban',
+      subdivision: null,
+      active: true,
+      inchargeName: 'A. Kulkarni',
+      inchargePhone: '+919876543210',
+    };
+    const desk = buildDiscomDesk(
+      [
+        wait({ id: 'a', since: at('2026-10-20'), waitingNow: true, siteOffice: office }),
+        wait({ id: 'b', since: at('2026-10-21'), waitingNow: true }),
+      ],
+      [msedcl],
+      '2026-10-25',
+      0,
+    );
+    const rows = desk.groups[0]?.waiting ?? [];
+    expect(rows.find((row) => row.id === 'a')?.siteOffice).toEqual(office);
+    expect(rows.find((row) => row.id === 'b')?.siteOffice).toBeNull();
+  });
 });

@@ -2,6 +2,7 @@ import { CHANGE_REQUEST_KEY_PATTERN, EPC_STAGES } from '@oneohm/domain';
 import { z } from 'zod';
 import { calendarDateSchema, idSchema, instantSchema } from '../common/primitives';
 import { subsidyCategorySchema, userRefSchema } from './crm.schema';
+import { deskOfficeSchema } from './discom-office.schema';
 import { waitingPartySchema } from './project.schema';
 
 /** A change request type's key; each DISCOM has its own set (Settings → DISCOMs). */
@@ -28,6 +29,8 @@ export const discomDeskItemSchema = z.object({
   expectedDays: z.number().int(),
   referenceNumber: z.string().nullable(),
   office: z.string().nullable(),
+  /** The site's DISCOM office (Settings → DISCOMs → Offices), with its division in-charge. */
+  siteOffice: deskOfficeSchema.nullable().optional(),
   nextFollowUpOn: calendarDateSchema.nullable(),
   followUpDue: z.boolean(),
   note: z.string().nullable(),

@@ -14,6 +14,42 @@
       "bank": "The bank",
       "discom": "The DISCOM"
     },
+    "offices": {
+      "title": "Offices",
+      "intro": "This DISCOM's circles, divisions and sub-divisions, with who is in charge. Customer sites pick their office; liaisoning works office by office. In-charge names and mobiles are seen by staff only.",
+      "add": "Add office",
+      "loading": "Loading offices",
+      "emptyTitle": "No offices yet",
+      "emptyBody": "Add the divisions this DISCOM has, so sites can name theirs.",
+      "columns": {
+        "office": "Division",
+        "divisionIncharge": "Division in-charge",
+        "circleIncharge": "Circle in-charge",
+        "sites": "Sites",
+        "status": "Status"
+      },
+      "circleOf": "{circle} circle",
+      "active": "In use",
+      "archivedLabel": "Archived",
+      "archive": "Archive",
+      "restore": "Bring back",
+      "archived": "{name} archived. Sites that have it keep it.",
+      "restored": "{name} is back in use",
+      "nameArchived": "{name} (archived)",
+      "addTitle": "Add a {discom} office",
+      "editTitle": "Edit office",
+      "dialogHint": "Mobiles are 10-digit Indian numbers.",
+      "fields": {
+        "circle": "Circle",
+        "division": "Division",
+        "subdivision": "Sub-division",
+        "circleInchargeName": "Circle in-charge",
+        "circleInchargePhone": "Circle in-charge mobile",
+        "divisionInchargeName": "Division in-charge",
+        "divisionInchargePhone": "Division in-charge mobile",
+        "address": "Office address"
+      }
+    },
     "changes": {
       "title": "Change requests",
       "intro": "What each DISCOM's change requests ask for, the papers they need, their steps and the project work they hold back. A change applies to new requests; open ones keep their steps.",

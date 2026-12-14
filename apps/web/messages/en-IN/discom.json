@@ -8,7 +8,8 @@
     "tabsLabel": "DISCOM work",
     "tabs": {
       "desk": "Waiting on DISCOM",
-      "requests": "Change requests"
+      "requests": "Change requests",
+      "offices": "Offices"
     },
     "totals": {
       "waiting": "Waiting now",
@@ -16,6 +17,12 @@
       "openChangeRequests": "Open requests"
     },
     "desk": {
+      "officeFilter": "Office",
+      "officeAll": "All offices",
+      "officeNone": "No office set",
+      "officeArchived": "{office} (archived)",
+      "incharge": "In-charge {name}",
+      "callIncharge": "Call the in-charge on {phone}",
       "emptyTitle": "Nothing is waiting on a DISCOM",
       "emptyBody": "When a task or change request is marked as waiting on the DISCOM, it shows here with its age.",
       "noDiscom": "No DISCOM set",

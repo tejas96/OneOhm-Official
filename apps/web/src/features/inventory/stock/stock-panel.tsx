@@ -20,6 +20,7 @@ import { AdjustDialog } from './adjust-dialog';
 import { MovementsCard } from './movements-card';
 import { filterStock } from './stock-filters';
 import { StockToolbar, useStockFilters } from './stock-toolbar';
+import { StoresCard } from './stores-card';
 import { ThresholdDialog } from './threshold-dialog';
 
 /** Every catalog product's stock across locations, with shortage alerts and the ledger. */
@@ -36,7 +37,12 @@ export function StockPanel() {
   if (stock.isError) return <LoadError error={stock.error} onRetry={() => stock.refetch()} />;
   const rows = stock.data;
   if (rows.length === 0) {
-    return <EmptyState icon={<Package />} title={t('emptyTitle')} description={t('emptyBody')} />;
+    return (
+      <div className="flex flex-col gap-8">
+        <EmptyState icon={<Package />} title={t('emptyTitle')} description={t('emptyBody')} />
+        <StoresCard />
+      </div>
+    );
   }
   const low = rows.filter((row) => row.low);
   const value = rows.reduce((sum, row) => sum + row.valuePaise, 0);
@@ -174,6 +180,7 @@ export function StockPanel() {
         )}
       </div>
       <MovementsCard products={rows} />
+      <StoresCard />
       <AdjustDialog
         open={adjusting !== null}
         productId={adjusting?.productId ?? null}

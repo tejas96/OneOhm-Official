@@ -12,6 +12,7 @@ export * from './customer-billing.schema';
 export * from './customer-family.schema';
 export * from './customer-handovers.schema';
 export * from './customer-portal.schema';
+export * from './discom-offices.schema';
 export * from './discom-requests.schema';
 export * from './discom-setup.schema';
 export * from './document-requirements.schema';

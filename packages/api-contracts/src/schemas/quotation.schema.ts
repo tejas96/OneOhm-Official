@@ -3,7 +3,7 @@ import {
   LINE_CATEGORIES,
   MAX_INVERTER_MODELS,
   MAX_INVERTERS_PER_MODEL,
-  STRUCTURE_TYPES,
+  STRUCTURE_KEY_PATTERN,
 } from '@oneohm/domain';
 import { z } from 'zod';
 import {
@@ -17,7 +17,10 @@ import { costingDetailSchema, quotationCostingSchema } from './costing.schema';
 import { subsidyCategorySchema } from './crm.schema';
 
 export const systemTypeSchema = z.enum(['on_grid', 'hybrid', 'off_grid']);
-export const structureTypeSchema = z.enum(STRUCTURE_TYPES);
+/** A structure kind's key; the API checks it is on the rate card and not archived. */
+export const structureTypeSchema = z
+  .string()
+  .regex(STRUCTURE_KEY_PATTERN, 'Pick a structure kind.');
 export const quotationStatusSchema = z.enum([
   'draft',
   'sent',
@@ -197,6 +200,8 @@ export type QuotationSummary = z.infer<typeof quotationSummarySchema>;
 
 export const quotationDetailSchema = quotationSummarySchema.extend({
   input: quotationInputSchema,
+  /** The structure kind's own name from the rates it was priced with; null keeps the built-in words. */
+  structureName: z.string().nullable().optional(),
   totals: quotationTotalsSchema,
   lines: z.array(quotationLineSchema),
   customerPhone: z.string(),

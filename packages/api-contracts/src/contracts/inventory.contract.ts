@@ -123,6 +123,14 @@ const stock = c.router({
     body: stockLocationInputSchema,
     responses: { 201: stockLocationSchema },
   },
+  updateLocation: {
+    method: 'PUT',
+    path: '/inventory/locations/:id',
+    pathParams: z.object({ id: idSchema }),
+    body: stockLocationInputSchema.omit({ code: true }).extend({ active: z.boolean() }),
+    responses: { 200: stockLocationSchema },
+    summary: 'Name, address and the store contact; the code stays as it was made.',
+  },
   adjust: {
     method: 'POST',
     path: '/inventory/stock/adjustments',

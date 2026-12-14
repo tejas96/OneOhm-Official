@@ -2,6 +2,9 @@
 
 import type { FactFieldInfo } from '@oneohm/api-contracts';
 import { Field, Input, Select, Textarea } from '@oneohm/design-system/web';
+import { wattageOutsideRange } from '@oneohm/domain';
+import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 /**
  * The inputs for the facts a task records. Labels, input kinds and hints come with the
@@ -18,6 +21,15 @@ export function FactFields({
   readonly errors: Readonly<Record<string, string>>;
   readonly onChange: (key: string, value: string) => void;
 }) {
+  const t = useTranslations('projects.complete');
+  /** A value outside the field's range (the quoted panel's wattage) warns; it never blocks. */
+  const hintOf = (field: FactFieldInfo): ReactNode => {
+    const { range } = field;
+    const value = values[field.key] ?? '';
+    if (range && wattageOutsideRange(value, { minWattageWp: range.min, maxWattageWp: range.max }))
+      return <span className="text-at-risk">{t('outsideRange', { range: range.text })}</span>;
+    return field.hint ?? null;
+  };
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {fields.map((field) => (
@@ -27,7 +39,7 @@ export function FactFields({
           required
           error={errors[field.key]}
           {...(field.input === 'long' ? { className: 'sm:col-span-2' } : {})}
-          {...(field.hint ? { hint: field.hint } : {})}
+          hint={hintOf(field)}
         >
           <FactInput
             field={field}

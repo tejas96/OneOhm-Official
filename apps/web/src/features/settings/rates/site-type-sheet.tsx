@@ -2,7 +2,7 @@
 
 import type { RateCardValues } from '@oneohm/api-contracts';
 import { Button, Field, Input, Sheet } from '@oneohm/design-system/web';
-import type { StructureType } from '@oneohm/domain';
+import { isBuiltInStructureType, type StructureType } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
@@ -10,9 +10,10 @@ import { NumberInput } from '../number-input';
 import { CrewEditor, EquipmentEditor } from './crew-editors';
 import { DecimalInput } from './decimal-input';
 import { PartsEditor, RoutesEditor } from './site-editors';
+import { useKindName } from './structure-kind-add';
 import { useCardSaver } from './use-card-saver';
 
-type Site = RateCardValues['sites'][StructureType];
+type Site = RateCardValues['sites'][StructureType] & {};
 
 function Part({
   title,
@@ -46,6 +47,7 @@ export function SiteTypeSheet({
 }) {
   const t = useTranslations('costing.sites.sheet');
   const typeT = useTranslations('costing.sites.types');
+  const nameOf = useKindName();
   const commonT = useTranslations('costing.common');
   const formId = useId();
   const { save, form } = useCardSaver();
@@ -55,7 +57,7 @@ export function SiteTypeSheet({
   // A new draft only when another site type opens, not when the card refetches meanwhile.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the open site type decides
   useEffect(() => {
-    setDraft(type ? card.sites[type] : null);
+    setDraft(type ? (card.sites[type] ?? null) : null);
     reset();
   }, [type, reset]);
 
@@ -64,7 +66,18 @@ export function SiteTypeSheet({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!type || !draft) return;
-    if (await save({ ...card, sites: { ...card.sites, [type]: draft } })) onClose();
+    // A built-in kind left unnamed keeps its own words.
+    const name = draft.name?.trim() || (isBuiltInStructureType(type) ? undefined : '');
+    const { name: _name, ...rest } = draft;
+    const site = name === undefined ? rest : { ...rest, name };
+    if (await save({ ...card, sites: { ...card.sites, [type]: site } })) onClose();
+  };
+  const saved = type ? card.sites[type] : undefined;
+  // Archiving saves only the flag; quotations that have the kind keep it.
+  const toggleArchived = async () => {
+    if (!type || !saved) return;
+    const site = { ...saved, archived: !saved.archived };
+    if (await save({ ...card, sites: { ...card.sites, [type]: site } })) onClose();
   };
   const rates = card.rateLines;
   const fieldErrors = Object.values(form.fieldErrors);
@@ -73,12 +86,15 @@ export function SiteTypeSheet({
     <Sheet
       open={type !== null}
       onOpenChange={(next) => !next && onClose()}
-      title={type ? typeT(type) : ''}
-      description={t('description')}
+      title={type ? nameOf(type, saved) : ''}
+      description={saved?.archived ? t('archivedNote') : t('description')}
       width="lg"
       footer={
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
           <FormError message={form.error} />
+          <Button variant="quiet" type="button" onClick={toggleArchived} disabled={form.pending}>
+            {saved?.archived ? t('unarchive') : t('archive')}
+          </Button>
           <Button
             variant="primary"
             type="submit"
@@ -106,6 +122,18 @@ export function SiteTypeSheet({
             </ul>
           )}
           <Part title={t('structure')} hint={t('structureHint')}>
+            <Field
+              label={t('name')}
+              hint={t('nameHint')}
+              required={!isBuiltInStructureType(type ?? '')}
+            >
+              <Input
+                value={draft.name ?? ''}
+                maxLength={60}
+                placeholder={type && isBuiltInStructureType(type) ? typeT(type) : undefined}
+                onChange={(event) => set('name', event.target.value)}
+              />
+            </Field>
             <Field label={t('label')} hint={t('labelHint')}>
               <Input value={draft.label} onChange={(event) => set('label', event.target.value)} />
             </Field>

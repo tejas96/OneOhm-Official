@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { ChangeRequestNotice } from '@/features/discom/change-request-notice';
+import { OfficeName } from '@/features/discom/office-name';
 import { RaiseChangeRequestDialog } from '@/features/discom/raise-change-request-dialog';
 import { LowIncomeBadge } from '@/features/state-support/low-income-badge';
 import { api, expectStatus } from '@/lib/api/api-client';
@@ -130,7 +131,10 @@ function PropertyCard({
         )}
       </div>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-hairline pt-4 sm:grid-cols-3">
-        <Fact label={t('discom')}>{discom ?? '—'}</Fact>
+        <Fact label={t('discom')}>
+          {discom ?? '—'}
+          <OfficeName office={property.discomOffice} />
+        </Fact>
         <Fact label={t('consumerNumber')} mono>
           {property.consumerNumber ?? '—'}
         </Fact>

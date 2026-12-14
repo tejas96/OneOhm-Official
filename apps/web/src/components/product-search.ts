@@ -11,8 +11,8 @@ export const catalogName = (product: Product) =>
     : product.name;
 
 /**
- * Search options for catalog products: the name shown, SKU and brand found by search too,
- * and an optional second line (rating, DCR).
+ * Search options for catalog products: the name shown, SKU, brand and model number found by
+ * search too, and an optional second line (rating, DCR).
  */
 export function productOptions(
   products: readonly Product[],
@@ -24,7 +24,7 @@ export function productOptions(
       value: product.id,
       label: catalogName(product),
       ...(description ? { description } : {}),
-      keywords: `${product.sku} ${product.brand}`,
+      keywords: [product.sku, product.brand, product.modelNumber].filter(Boolean).join(' '),
     };
   });
 }
@@ -39,3 +39,7 @@ export function useSearchWords() {
     moreText: t('more', { shown: '{shown}', total: '{total}' }),
   };
 }
+
+/** A picker's second line with the product's description after it, as a hint for sales. */
+export const withHint = (product: Product, line: string | undefined): string | undefined =>
+  [line, product.description?.trim()].filter(Boolean).join(' — ') || undefined;
