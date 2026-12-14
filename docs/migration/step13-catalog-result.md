@@ -45,3 +45,11 @@ The old app has one more product (112). 111 moved (104 panels and inverters, 7 s
 Prices: 104 of 104 the same as the old app. The import saves nothing when one check fails, and it runs once.
 `--undo` now puts the starter products, the rate card and the store back as they were.
 All 15 timed jobs were run on a copy: the catalog causes no alert or message.
+
+### Use test in the new app (2026-12-14)
+On a copy, through the API: 26 of 26 active panels and 70 of 70 active inverters price a quote at their own price; all 10
+structure kinds price a quote; a site with an imported DISCOM office went from quote to project; 3 of 3 vendors take a
+purchase order; every product, vendor, office, store, contractor and the rate card can be saved again. Fixed on the way:
+SKUs are imported in capitals as the app saves them, and `WAAREE-Topcon-NONDCR` (575–590 Wp) became
+`WAAREE-TOPCON-585-NONDCR`, because its code differed from another panel only by capitals.
+The old catalog has no battery product, so after the import the catalog has none.

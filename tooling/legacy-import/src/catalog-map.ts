@@ -73,6 +73,13 @@ function unitPrice(p: OldProduct, minW: number | null): number | null {
   return p.type_code === 'solar_panel' ? Number(p.price) * (minW ?? 0) : Number(p.price);
 }
 
+/**
+ * Two old panels differ only by capitals in their code. The new app saves every SKU in capitals,
+ * so the 575–590 Wp one gets its wattage in the code.
+ */
+const NEW_SKU: Record<string, string> = { 'WAAREE-Topcon-NONDCR': 'WAAREE-TOPCON-585-NONDCR' };
+const skuOf = (code: string) => NEW_SKU[code.trim()] ?? code.trim().toUpperCase();
+
 /** A panel or inverter as the new products row (keys in the column order of 02-catalog). */
 export function productRow(p: OldProduct) {
   const panel = p.type_code === 'solar_panel';
@@ -81,7 +88,7 @@ export function productRow(p: OldProduct) {
   const efficiency = num(p.spec.efficiency);
   const perUnit = unitPrice(p, panelSpec.wattageWp);
   return {
-    sku: p.code.trim(),
+    sku: skuOf(p.code),
     name: tidy(p.name) ?? p.code,
     brand: tidy(p.brand) ?? 'Unknown',
     category: panel ? 'panel' : 'inverter',

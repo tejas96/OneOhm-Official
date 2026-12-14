@@ -181,6 +181,9 @@ async function importOne(target: pg.Client, s: OldStaff, roleIds: Map<string, st
 
 async function insertProfile(target: pg.Client, id: string, s: OldStaff, reseller: boolean) {
   const gender = ['female', 'male', 'other'].includes(s.gender ?? '') ? s.gender : null;
+  // The new app refuses an alternate number that is the same as the main one.
+  const other = phoneE164(s.alternate_phone);
+  const alternate = other && other !== phoneE164(s.phone) ? other : null;
   const pin = /^[1-9]\d{5}$/.test(s.pincode ?? '') ? s.pincode : null;
   await target.query(
     `insert into person_profiles (user_id, date_of_birth, gender, address_line, city, state, pincode,
@@ -194,7 +197,7 @@ async function insertProfile(target: pg.Client, id: string, s: OldStaff, reselle
       tidy(s.city) ?? null,
       tidy(s.state) ?? null,
       pin,
-      phoneE164(s.alternate_phone) ?? null,
+      alternate,
       s.joining_date,
       s.years_of_experience,
       tidy(s.current_profession) ?? null,
