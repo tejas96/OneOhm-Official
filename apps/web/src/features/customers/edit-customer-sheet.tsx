@@ -1,16 +1,28 @@
 'use client';
 
 import type { Customer } from '@oneohm/api-contracts';
-import { Button, Field, Input, SegmentedControl, Sheet, useToast } from '@oneohm/design-system/web';
+import {
+  Button,
+  Checkbox,
+  Field,
+  Input,
+  SegmentedControl,
+  Sheet,
+  useToast,
+} from '@oneohm/design-system/web';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { GroupInput } from '@/features/customer-groups/customer-group-field';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
 type Kind = Customer['kind'];
 const KINDS: readonly Kind[] = ['individual', 'organization'];
+
+/** The customer as the page has it: the Aadhaar only masked. */
+type EditableCustomer = Customer & { readonly aadhaarMasked?: string | null };
 
 /** Correct who the customer is: name, phone, email, person or organisation, GSTIN (PRD 3.2). */
 export function EditCustomerSheet({
@@ -18,7 +30,7 @@ export function EditCustomerSheet({
   open,
   onOpenChange,
 }: {
-  readonly customer: Customer;
+  readonly customer: EditableCustomer;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 }) {
@@ -32,6 +44,8 @@ export function EditCustomerSheet({
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const text = (name: string) => String(data.get(name) ?? '').trim();
+    // A blank box keeps the saved number; only the tick removes it.
+    const aadhaar = data.get('aadhaarRemove') ? '' : text('aadhaar') || undefined;
     await form.run(
       () =>
         expectStatus(
@@ -43,6 +57,8 @@ export function EditCustomerSheet({
               email: text('email') || null,
               kind: text('kind') as Kind,
               gstin: text('gstin') || null,
+              groupId: text('groupId') || null,
+              ...(aadhaar === undefined ? {} : { aadhaar }),
             },
           }),
           200,
@@ -94,7 +110,7 @@ function CustomerFields({
   customer,
   errors,
 }: {
-  readonly customer: Customer;
+  readonly customer: EditableCustomer;
   readonly errors: Readonly<Record<string, string>>;
 }) {
   const t = useTranslations('customers.edit');
@@ -138,6 +154,45 @@ function CustomerFields({
           defaultValue={customer.gstin ?? ''}
         />
       </Field>
+      <GroupInput initial={customer.group ?? null} error={errors.groupId} />
+      <AadhaarField saved={customer.aadhaarMasked ?? null} error={errors.aadhaar} />
     </>
+  );
+}
+
+/** Never filled in: the page has only the last four. Blank keeps what is saved. */
+function AadhaarField({
+  saved,
+  error,
+}: {
+  readonly saved: string | null;
+  readonly error: string | undefined;
+}) {
+  const t = useTranslations('customers.edit');
+  const [remove, setRemove] = useState(false);
+  return (
+    <div className="flex flex-col gap-2">
+      <Field
+        label={t('aadhaar')}
+        hint={saved ? t('aadhaarSaved', { masked: saved }) : t('aadhaarHint')}
+        error={error}
+      >
+        <Input
+          name="aadhaar"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={14}
+          className="font-mono"
+          placeholder={saved ?? undefined}
+          disabled={remove}
+        />
+      </Field>
+      {saved && (
+        <>
+          <input type="hidden" name="aadhaarRemove" value={remove ? '1' : ''} />
+          <Checkbox checked={remove} onCheckedChange={setRemove} label={t('aadhaarRemove')} />
+        </>
+      )}
+    </div>
   );
 }

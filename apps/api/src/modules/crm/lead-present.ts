@@ -4,6 +4,8 @@ import { effectiveStep, isLeadLostReason, isRevisitDue, type LeadStage } from '@
 import { todayIn } from '@oneohm/shared';
 import { inArray } from 'drizzle-orm';
 import { userRefOf } from '../../common/photo-url';
+import { groupsOfCustomers } from './customer-group-read';
+import { loanBanksOf } from './lead-interest';
 import { loadLeadSteps } from './lead-steps-read';
 
 const CLOSED: LeadStage[] = ['won', 'lost'];
@@ -39,6 +41,11 @@ export async function presentLeads(
     : [];
   const matches = withMatches ? await matchedCustomers(db, rows) : [];
   const steps = await loadLeadSteps(db);
+  const groups = await groupsOfCustomers(
+    db,
+    rows.map((row) => row.customerId),
+  );
+  const banks = await loanBanksOf(db, rows);
   const today = todayIn();
   return rows.map((row) => ({
     id: row.id,
@@ -51,6 +58,9 @@ export async function presentLeads(
     step: stepOf(effectiveStep(steps, row.stage, row.stepKey)),
     subsidyCategory: row.subsidyCategory,
     estimatedWp: row.estimatedWp,
+    temperature: row.temperature,
+    wantsLoan: row.wantsLoan,
+    loanBank: banks.get(row.id) ?? null,
     latitude: row.latitude,
     longitude: row.longitude,
     floors: row.floors,
@@ -69,6 +79,7 @@ export async function presentLeads(
     notes: row.notes,
     referredBy: referrers.find((customer) => customer.id === row.referredByCustomerId) ?? null,
     matchedCustomer: pickMatch(matches, row),
+    group: (row.customerId && groups.get(row.customerId)) || null,
     createdAt: row.createdAt.toISOString(),
   }));
 }

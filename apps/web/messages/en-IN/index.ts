@@ -5,6 +5,7 @@ import commandCenter from './command-center.json';
 import common from './common.json';
 import contractors from './contractors.json';
 import costing from './costing.json';
+import customerGroups from './customer-groups.json';
 import customerLanguage from './customer-language.json';
 import customers from './customers.json';
 import discom from './discom.json';
@@ -53,6 +54,7 @@ const messages = {
   ...contractors,
   ...costing,
   ...customers,
+  ...customerGroups,
   ...customerLanguage,
   ...documents,
   ...inventory,

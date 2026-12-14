@@ -1,5 +1,6 @@
 'use client';
 
+import type { QuotationDetail } from '@oneohm/api-contracts';
 import { Field, Input, Select } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
 import { usePatternSummary } from '@/features/finance/loans/pattern-summary';
@@ -15,6 +16,13 @@ export interface LenderChoice {
 }
 
 export const NO_LENDER: LenderChoice = { partnerId: undefined, name: '' };
+
+/** The lender the lead asked for: a listed bank by id, a typed one as "Other lender". */
+export function leadLoanChoice(loan: QuotationDetail['leadLoan']): LenderChoice {
+  if (loan?.partnerId) return { partnerId: loan.partnerId, name: '' };
+  if (loan?.name) return { partnerId: OTHER_LENDER, name: loan.name };
+  return NO_LENDER;
+}
 
 /** The lender part of the create call: the listed lender's id, or the typed name. */
 export function lenderFields(loan: boolean, choice: LenderChoice) {

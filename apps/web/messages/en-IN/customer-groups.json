@@ -1,0 +1,61 @@
+{
+  "customerGroups": {
+    "picker": {
+      "placeholder": "No group",
+      "search": "Find a group or type a new name",
+      "none": "No group",
+      "create": "Create group “{name}”",
+      "empty": "No groups yet. Type a name to add one.",
+      "noMatch": "No group matches.",
+      "archived": "{name} (archived)",
+      "createFailed": "Could not add the group"
+    },
+    "field": {
+      "label": "Group — applies to this customer",
+      "hint": "One group per customer, such as a housing society. All their sites show it.",
+      "saveFailed": "The site was saved, but the group was not"
+    },
+    "input": {
+      "label": "Group",
+      "hint": "One group per customer, such as a housing society. All their sites show it."
+    },
+    "filter": {
+      "label": "Group",
+      "all": "All groups",
+      "emptyBody": "No customers in this group yet."
+    },
+    "tag": "Group: {name}",
+    "settings": {
+      "loading": "Loading customer groups",
+      "intro": "Groups bring customers together, such as a housing society or a Gharkul scheme. Each customer is in one group at most. Archived groups stay on their customers but are not offered for new ones.",
+      "add": "Add group",
+      "empty": "No groups yet",
+      "emptyBody": "Add one here, or type a new name in the Group box of a site or customer.",
+      "customers": "{count, plural, =0 {No customers} one {# customer} other {# customers}}",
+      "archivedBadge": "Archived",
+      "rename": "Rename {name}",
+      "merge": "Merge {name} into another group",
+      "archive": "Archive",
+      "unarchive": "Bring back",
+      "failed": "Could not save the group",
+      "saved": "Saved",
+      "nameDialog": {
+        "addTitle": "Add a customer group",
+        "renameTitle": "Rename group",
+        "name": "Name",
+        "note": "Note",
+        "noteHint": "Optional. For example, the scheme or the society's address.",
+        "cancel": "Cancel",
+        "save": "Save"
+      },
+      "mergeDialog": {
+        "title": "Merge {name}",
+        "body": "Its {count, plural, =0 {customers} one {# customer} other {# customers}} move to the group you pick. {name} is then archived.",
+        "into": "Move them into",
+        "pick": "Pick a group",
+        "cancel": "Cancel",
+        "confirm": "Merge"
+      }
+    }
+  }
+}

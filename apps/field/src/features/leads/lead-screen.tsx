@@ -30,6 +30,8 @@ import { useCan, useCurrentUser } from '@/session/session-provider';
 import { whenLabel } from './follow-up-dates';
 import { FollowUpSheet } from './follow-up-sheet';
 import { LeadConnection } from './lead-connection';
+import { LeadInterestCard } from './lead-interest-card';
+import { InterestPills } from './lead-interest-tags';
 import { LeadPapers } from './lead-papers';
 import { LeadQuotes } from './lead-quotes';
 import { LeadSiteSheet } from './lead-site-sheet';
@@ -92,6 +94,7 @@ function LeadDetailView({ lead }: { readonly lead: LeadDetail }) {
       <View style={styles.row}>
         <StatusPill tone={lead.overdue ? 'overdue' : 'neutral'} label={LEADS.stage[lead.stage]} />
         {lead.revisitDue ? <StatusPill tone="atRisk" label={LEAD.revisitDue} /> : null}
+        <InterestPills lead={lead} size="md" />
         <Text
           variant="label"
           color={lead.overdue ? theme.status.overdue.fg : theme.colors.textSecondary}
@@ -173,6 +176,7 @@ function LeadDetailView({ lead }: { readonly lead: LeadDetail }) {
           </View>
         ))}
       </Card>
+      <LeadInterestCard key={lead.id} lead={lead} />
       <LeadConnection lead={lead} />
       <LeadPapers lead={lead} />
       <LeadQuotes quotations={lead.quotations} />

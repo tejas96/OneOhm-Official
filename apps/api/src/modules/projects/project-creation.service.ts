@@ -20,6 +20,7 @@ import { conflict, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { assertVariantOffered } from '../business-settings/project-variant-check';
 import { syncWorkOrders } from '../contractors/work-order-sync';
+import { CustomerAadhaarService } from '../crm/customer-aadhaar.service';
 import { raiseProjectNameChange } from '../discom/change-request-raise';
 import { inverterProducts, invertersOf } from '../quotations/quotation-inverters';
 import { projectStarted } from '../quotations/quotation-project';
@@ -73,7 +74,10 @@ export interface CreatedProject {
  */
 @Injectable()
 export class ProjectCreationService {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly aadhaar: CustomerAadhaarService,
+  ) {}
 
   private async acceptedQuotation(quotationId: string) {
     const [quotation] = await this.db
@@ -232,7 +236,10 @@ export class ProjectCreationService {
       );
       if (partner) await setUpProjectLoan(tx, project.id, partner, actor.userId);
 
-      const facts = initialFacts(customer, property, quotation, panel, inverters, input.startDate);
+      const facts = {
+        ...initialFacts(customer, property, quotation, panel, inverters, input.startDate),
+        ...this.aadhaar.reportFact(customer.aadhaarEnc),
+      };
       await tx
         .insert(projectFacts)
         .values(

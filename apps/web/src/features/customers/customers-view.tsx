@@ -20,6 +20,8 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { LoadMore } from '@/components/load-more';
 import { BlockedPage, ListSkeleton, LoadError } from '@/components/query-state';
+import { GroupFilter } from '@/features/customer-groups/group-filter';
+import { GroupTag } from '@/features/customer-groups/group-tag';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { formatPhone, swatchFor } from '@/lib/format/contact';
 import { usePagedList } from '@/lib/query/use-paged-list';
@@ -39,15 +41,23 @@ function CustomersContent() {
   const t = useTranslations('customers');
   const format = useFormatter();
   const [search, setSearch] = useState('');
+  const [groupId, setGroupId] = useState<string | undefined>();
   const term = useDebouncedValue(search.trim());
   // The API finds and pages them (PRD 9.3); more load as the person scrolls.
-  const list = usePagedList<Customer, CustomerPage>(['customers', 'page', term], (cursor) =>
-    expectStatus(
-      api.lists.customers({
-        query: { limit: 30, ...(term ? { q: term } : {}), ...(cursor ? { cursor } : {}) },
-      }),
-      200,
-    ),
+  const list = usePagedList<Customer, CustomerPage>(
+    ['customers', 'page', term, groupId],
+    (cursor) =>
+      expectStatus(
+        api.lists.customers({
+          query: {
+            limit: 30,
+            ...(term ? { q: term } : {}),
+            ...(groupId ? { groupId } : {}),
+            ...(cursor ? { cursor } : {}),
+          },
+        }),
+        200,
+      ),
   );
   const { query, items: rows } = list;
 
@@ -76,7 +86,12 @@ function CustomersContent() {
     {
       key: 'kind',
       header: t('columns.kind'),
-      cell: (customer) => <Badge variant="soft">{t(`kind.${customer.kind}`)}</Badge>,
+      cell: (customer) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="soft">{t(`kind.${customer.kind}`)}</Badge>
+          <GroupTag group={customer.group} />
+        </span>
+      ),
     },
     {
       key: 'properties',
@@ -116,15 +131,18 @@ function CustomersContent() {
         title={t('title')}
         description={t('description')}
         actions={
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t('searchPlaceholder')}
-            aria-label={t('searchLabel')}
-            leading={<Search />}
-            className="sm:w-80"
-          />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <GroupFilter value={groupId} onChange={setGroupId} className="sm:w-48" />
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchLabel')}
+              leading={<Search />}
+              className="sm:w-80"
+            />
+          </div>
         }
       />
       <ShareInPerson />
@@ -133,11 +151,7 @@ function CustomersContent() {
       ) : query.isError && rows.length === 0 ? (
         <LoadError error={query.error} onRetry={() => query.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState
-          icon={<Users />}
-          title={term ? t('empty.searchTitle') : t('empty.title')}
-          description={term ? t('empty.searchBody', { term }) : t('empty.body')}
-        />
+        <NoCustomers term={term} grouped={groupId !== undefined} />
       ) : (
         <div className="flex flex-col gap-6">
           <ResponsiveTable
@@ -156,6 +170,24 @@ function CustomersContent() {
         </div>
       )}
     </motion.div>
+  );
+}
+
+/** Nothing to list: none yet, or none for the search or group chosen. */
+function NoCustomers({ term, grouped }: { readonly term: string; readonly grouped: boolean }) {
+  const t = useTranslations('customers');
+  const groupT = useTranslations('customerGroups');
+  const body = term
+    ? t('empty.searchBody', { term })
+    : grouped
+      ? groupT('filter.emptyBody')
+      : t('empty.body');
+  return (
+    <EmptyState
+      icon={<Users />}
+      title={term || grouped ? t('empty.searchTitle') : t('empty.title')}
+      description={body}
+    />
   );
 }
 

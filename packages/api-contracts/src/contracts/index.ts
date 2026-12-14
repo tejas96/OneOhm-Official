@@ -12,8 +12,10 @@ import { commissionsContract } from './commissions.contract';
 import { contractorsContract } from './contractors.contract';
 import { crmContract } from './crm.contract';
 import { customerContract } from './customer.contract';
+import { customerAadhaarContract } from './customer-aadhaar.contract';
 import { customerContactContract } from './customer-contact.contract';
 import { customerFamilyContract } from './customer-family.contract';
+import { customerGroupsContract } from './customer-groups.contract';
 import {
   customerAppLanguageContract,
   customerLanguageContract,
@@ -122,6 +124,8 @@ export type ApiRouterDefinition = typeof customerActionContracts & {
   readonly customerAppLanguage: typeof customerAppLanguageContract;
   readonly customerLanguage: typeof customerLanguageContract;
   readonly customerContact: typeof customerContactContract;
+  readonly customerGroups: typeof customerGroupsContract;
+  readonly customerAadhaar: typeof customerAadhaarContract;
   readonly bankPayouts: typeof bankPayoutsContract;
   readonly banking: typeof bankingContract;
   readonly gatewayCheck: typeof gatewayCheckContract;
@@ -197,6 +201,8 @@ export const apiRouterDefinition: ApiRouterDefinition = {
   customerAppLanguage: customerAppLanguageContract,
   customerLanguage: customerLanguageContract,
   customerContact: customerContactContract,
+  customerGroups: customerGroupsContract,
+  customerAadhaar: customerAadhaarContract,
   bankPayouts: bankPayoutsContract,
   banking: bankingContract,
   gatewayCheck: gatewayCheckContract,

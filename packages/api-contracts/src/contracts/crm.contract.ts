@@ -22,9 +22,12 @@ import {
   subsidyCategorySchema,
   timeOfDaySchema,
 } from '../schemas/crm.schema';
+import { customerAadhaarInputSchema } from '../schemas/customer-aadhaar.schema';
 import { customerActivitySchema } from '../schemas/customer-activity.schema';
+import { leadInterestInputSchema } from '../schemas/lead-interest.schema';
 import { projectSummarySchema } from '../schemas/project.schema';
 import { quotationSummarySchema } from '../schemas/quotation.schema';
+import { leadListQuerySchema } from './lead-list-query';
 
 const c = initContract();
 const idParams = z.object({ id: idSchema });
@@ -65,41 +68,31 @@ export const crmContract = c.router({
   listLeads: {
     method: 'GET',
     path: '/leads',
-    query: z.object({
-      stage: leadStageSchema.optional(),
-      search: z.string().trim().max(80).optional(),
-      open: z
-        .union([z.boolean(), z.enum(['true', 'false'])])
-        .transform((value) => value === true || value === 'true')
-        .optional(),
-      /** Only open leads that have no owner (managers fix these). */
-      unowned: z
-        .union([z.boolean(), z.enum(['true', 'false'])])
-        .transform((value) => value === true || value === 'true')
-        .optional(),
-    }),
+    query: leadListQuerySchema,
     responses: { 200: z.array(leadSchema) },
     summary: '`open` also brings lost leads whose revisit day has come (`revisitDue`).',
   },
   createLead: {
     method: 'POST',
     path: '/leads',
-    body: z.object({
-      name: nameSchema,
-      phone: phoneSchema,
-      email: emailSchema.nullable().optional(),
-      city: z.string().trim().min(2).max(80),
-      source: leadSourceSchema.default('manual'),
-      subsidyCategory: subsidyCategorySchema.default('individual'),
-      estimatedWp: z.number().int().positive().nullable().optional(),
-      ownerUserId: idSchema.nullable().optional(),
-      nextActionOn: calendarDateSchema,
-      nextActionTime: timeOfDaySchema.nullable().optional(),
-      nextActionNote: z.string().trim().max(300).nullable().optional(),
-      notes: noteSchema.nullable().optional(),
-      /** A customer's referral code: the lead remembers who referred it (PRD 5.6). */
-      referralCode: z.string().trim().max(16).nullable().optional(),
-    }),
+    body: z
+      .object({
+        name: nameSchema,
+        phone: phoneSchema,
+        email: emailSchema.nullable().optional(),
+        city: z.string().trim().min(2).max(80),
+        source: leadSourceSchema.default('manual'),
+        subsidyCategory: subsidyCategorySchema.default('individual'),
+        estimatedWp: z.number().int().positive().nullable().optional(),
+        ownerUserId: idSchema.nullable().optional(),
+        nextActionOn: calendarDateSchema,
+        nextActionTime: timeOfDaySchema.nullable().optional(),
+        nextActionNote: z.string().trim().max(300).nullable().optional(),
+        notes: noteSchema.nullable().optional(),
+        /** A customer's referral code: the lead remembers who referred it (PRD 5.6). */
+        referralCode: z.string().trim().max(16).nullable().optional(),
+      })
+      .merge(leadInterestInputSchema),
     responses: { 201: leadSchema },
     summary: 'Duplicate detection: an open lead with the same phone answers 409 with its id.',
   },
@@ -113,21 +106,23 @@ export const crmContract = c.router({
     method: 'PATCH',
     path: '/leads/:id',
     pathParams: idParams,
-    body: z.object({
-      stage: leadStageSchema.optional(),
-      /** Moves the lead to this pipeline step (and its stage). */
-      stepKey: z.string().trim().min(1).max(60).optional(),
-      ownerUserId: idSchema.nullable().optional(),
-      nextActionOn: calendarDateSchema.nullable().optional(),
-      /** Left out with a new date: the time is cleared. */
-      nextActionTime: timeOfDaySchema.nullable().optional(),
-      nextActionNote: z.string().trim().max(300).nullable().optional(),
-      lostReasonKey: leadLostReasonSchema.nullable().optional(),
-      lostReason: z.string().trim().max(300).nullable().optional(),
-      /** With a lost lead: the day to try again. */
-      revisitOn: calendarDateSchema.nullable().optional(),
-      estimatedWp: z.number().int().positive().nullable().optional(),
-    }),
+    body: z
+      .object({
+        stage: leadStageSchema.optional(),
+        /** Moves the lead to this pipeline step (and its stage). */
+        stepKey: z.string().trim().min(1).max(60).optional(),
+        ownerUserId: idSchema.nullable().optional(),
+        nextActionOn: calendarDateSchema.nullable().optional(),
+        /** Left out with a new date: the time is cleared. */
+        nextActionTime: timeOfDaySchema.nullable().optional(),
+        nextActionNote: z.string().trim().max(300).nullable().optional(),
+        lostReasonKey: leadLostReasonSchema.nullable().optional(),
+        lostReason: z.string().trim().max(300).nullable().optional(),
+        /** With a lost lead: the day to try again. */
+        revisitOn: calendarDateSchema.nullable().optional(),
+        estimatedWp: z.number().int().positive().nullable().optional(),
+      })
+      .merge(leadInterestInputSchema),
     responses: { 200: leadDetailSchema },
     summary: 'An open lead always keeps an owner; moving a lost lead to a stage reopens it.',
   },
@@ -154,6 +149,8 @@ export const crmContract = c.router({
         property: propertyInputSchema.optional(),
         /** … a site the matched customer already has. */
         propertyId: idSchema.optional(),
+        /** Optional; saved encrypted on the customer. A blank leaves any saved number. */
+        aadhaar: customerAadhaarInputSchema.optional(),
       })
       .refine((body) => Boolean(body.property) !== Boolean(body.propertyId), {
         message: 'Add the site, or pick one the customer already has.',
@@ -178,6 +175,8 @@ export const crmContract = c.router({
         quotations: z.array(quotationSummarySchema),
         projects: z.array(projectSummarySchema),
         accounts: z.array(customerAccountSchema),
+        /** `XXXX XXXX 1234`; the full number only through the audited reveal. */
+        aadhaarMasked: z.string().nullable(),
       }),
     },
   },
@@ -192,6 +191,10 @@ export const crmContract = c.router({
       email: emailSchema.nullable().optional(),
       kind: z.enum(['individual', 'organization']).optional(),
       gstin: gstinSchema.nullable().optional(),
+      /** 12 digits with a correct check digit; an empty string clears it. */
+      aadhaar: customerAadhaarInputSchema.optional(),
+      /** An active group; null takes the customer out of their group. */
+      groupId: idSchema.nullable().optional(),
     }),
     responses: { 200: customerSchema },
   },

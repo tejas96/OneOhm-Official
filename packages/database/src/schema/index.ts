@@ -10,6 +10,7 @@ export * from './crm.schema';
 export * from './customer-actions.schema';
 export * from './customer-billing.schema';
 export * from './customer-family.schema';
+export * from './customer-groups.schema';
 export * from './customer-handovers.schema';
 export * from './customer-portal.schema';
 export * from './discom-offices.schema';

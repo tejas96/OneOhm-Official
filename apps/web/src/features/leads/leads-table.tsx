@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
 import { formatPhone } from '@/lib/format/contact';
+import { LeadInterestTags } from './lead-interest-tags';
 import { clockLabel, isOpenLead, STAGE_TONE } from './lead-labels';
 
 /** The lead list: a table on desktop, cards on phones. The name opens the lead. */
@@ -34,6 +35,7 @@ export function LeadsTable({
           <span className="truncate font-mono text-[0.75rem] text-ink-faint">
             {formatPhone(lead.phone)} · {lead.city}
           </span>
+          <LeadInterestTags lead={lead} />
         </div>
       ),
     },

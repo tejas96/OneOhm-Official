@@ -14,7 +14,7 @@ import { ApiError, describeError } from '@/lib/api/api-error';
 import { parseNumber } from '@/lib/forms/checks';
 import { useDiscoms, useProperty } from '../builder/property-summary';
 import { CreateTeamSection } from './create-team-section';
-import { type LenderChoice, LoanFields, lenderFields, NO_LENDER } from './loan-fields';
+import { LoanFields, leadLoanChoice, lenderFields } from './loan-fields';
 import { DEFAULT_PLAN, PaymentPlanField } from './payment-plan-field';
 import { ProjectFactsSummary } from './project-facts-summary';
 
@@ -45,8 +45,9 @@ export function CreateProjectDialog({
   const [discomId, setDiscomId] = useState<string | undefined>(undefined);
   const [startDate, setStartDate] = useState(() => todayIn());
   const [targetFinish, setTargetFinish] = useState('');
-  const [loan, setLoan] = useState(false);
-  const [lender, setLender] = useState<LenderChoice>(NO_LENDER);
+  // A lead that asked for a loan starts with it ticked and its bank picked.
+  const [loan, setLoan] = useState(Boolean(quotation.leadLoan));
+  const [lender, setLender] = useState(() => leadLoanChoice(quotation.leadLoan));
   const [loanRupees, setLoanRupees] = useState('');
   const [battery, setBattery] = useState(Boolean(quotation.input.batteryProductId));
   const [groundMount, setGroundMount] = useState(quotation.input.structureType === 'ground_mount');

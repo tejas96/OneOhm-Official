@@ -6,6 +6,7 @@ import { ArrowRight, FilePlus2, UserRoundCheck, UserRoundPlus } from 'lucide-rea
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { GroupTag } from '@/features/customer-groups/group-tag';
 import { useCan } from '@/providers/current-user';
 import { ConvertLeadDialog } from './convert-lead-dialog';
 
@@ -26,6 +27,11 @@ export function LeadCustomerCard({ lead }: { readonly lead: LeadDetail }) {
           <h2 className="type-title-md text-on-panel">{t('convertedTitle')}</h2>
           <p className="type-body-sm text-on-panel-muted">{t('convertedBody')}</p>
         </div>
+        {lead.group && (
+          <div className="flex">
+            <GroupTag group={lead.group} />
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           {canQuote && lead.propertyId && (
             <Button asChild variant="panel" size="sm" leadingIcon={<FilePlus2 />}>

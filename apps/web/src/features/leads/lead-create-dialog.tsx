@@ -26,6 +26,7 @@ import { ApiError, describeError } from '@/lib/api/api-error';
 import { useCan } from '@/providers/current-user';
 import { LeadCreateAlert } from './lead-create-alert';
 import { leadProblems } from './lead-create-checks';
+import { interestBody, LeadInterestFields, NO_INTEREST } from './lead-interest-fields';
 import { kwToWp, leadKeys } from './lead-labels';
 import { PhoneMatchNotice } from './phone-match-notice';
 import { ReferralCodeField } from './referral-code-field';
@@ -56,6 +57,7 @@ export function LeadCreateDialog({
   const [phone, setPhone] = useState(initial?.phone.replace(/^\+91/, '') ?? '');
   const [category, setCategory] = useState<SubsidyCategory>('individual');
   const [owner, setOwner] = useState<string>(ME);
+  const [interest, setInterest] = useState(NO_INTEREST);
   const [error, setError] = useState<ApiError | null>(null);
   const [checks, setChecks] = useState<Record<string, string>>({});
   const owners = useLeadOwnerOptions(open && canAssign);
@@ -66,6 +68,7 @@ export function LeadCreateDialog({
       await queryClient.invalidateQueries({ queryKey: leadKeys.all });
       toast({ tone: 'success', title: t('created', { name: lead.name }) });
       setPhone('');
+      setInterest(NO_INTEREST);
       onOpenChange(false);
       router.push(`/leads/${lead.id}`);
     },
@@ -111,6 +114,7 @@ export function LeadCreateDialog({
       nextActionNote: text('nextActionNote') || null,
       notes: text('notes') || null,
       referralCode: text('referralCode') || null,
+      ...interestBody(interest),
     });
   };
 
@@ -214,6 +218,7 @@ export function LeadCreateDialog({
         <Field label={t('nextActionNote')} error={fieldError('nextActionNote')}>
           <Input name="nextActionNote" placeholder={t('nextActionPlaceholder')} />
         </Field>
+        <LeadInterestFields value={interest} onChange={setInterest} errors={fieldError} />
         <Field label={t('notes')} className="sm:col-span-2" error={fieldError('notes')}>
           <Textarea name="notes" rows={3} />
         </Field>

@@ -45,6 +45,7 @@ export class CrmController {
           body: await this.customers.convertLead(actor, params.id, body.kind, {
             property: body.property,
             propertyId: body.propertyId,
+            aadhaar: body.aadhaar,
           }),
         };
       },

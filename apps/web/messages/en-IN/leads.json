@@ -214,7 +214,9 @@
       "siteChoice": "Which site?",
       "siteExisting": "A site on file",
       "siteNew": "A new site",
-      "site": "Site"
+      "site": "Site",
+      "aadhaar": "Aadhaar",
+      "aadhaarHint": "Optional. 12 digits. Fills the Aadhaar on DISCOM forms."
     },
     "closed": "Closed",
     "matchedCustomer": "This number is already customer {name}",
@@ -249,6 +251,28 @@
     },
     "ownerLoad": "{count, plural, =0 {No open leads} one {# open lead} other {# open leads}}",
     "ownerOnLeave": "On leave · {count, plural, =0 {no open leads} one {# open lead} other {# open leads}}",
-    "askNeedsSite": "Add the site to this lead to ask the customer for papers."
+    "askNeedsSite": "Add the site to this lead to ask the customer for papers.",
+    "interest": {
+      "title": "Interest",
+      "temperature": "Temperature",
+      "temperatureClear": "Clear",
+      "temperatures": {
+        "hot": "Hot",
+        "warm": "Warm",
+        "cold": "Cold"
+      },
+      "wantsLoan": "Wants a loan",
+      "wantsLoanHint": "The loan team sees these leads early. Create project starts with the loan ticked.",
+      "bank": "Bank",
+      "bankChoose": "Choose…",
+      "bankOther": "Other bank",
+      "bankName": "Bank name",
+      "bankNameSave": "Save bank",
+      "loanTag": "Loan",
+      "filterTemperature": "Temperature",
+      "filterAnyTemperature": "Any temperature",
+      "filterLoan": "Wants a loan",
+      "saveFailed": "That did not save"
+    }
   }
 }

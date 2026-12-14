@@ -92,6 +92,7 @@ export const DEFAULT_ROLES: readonly RoleDefinition[] = [
       'documents.upload',
       'documents.manage',
       'reports.generate',
+      'customers.identity',
     ],
   },
   {
@@ -146,6 +147,7 @@ export const DEFAULT_ROLES: readonly RoleDefinition[] = [
       'finance.record_payments',
       'quotations.view',
       'people.identity',
+      'customers.identity',
     ],
   },
   {

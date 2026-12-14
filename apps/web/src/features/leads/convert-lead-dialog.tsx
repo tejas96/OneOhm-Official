@@ -1,12 +1,23 @@
 'use client';
 
 import type { LeadDetail, PropertyInput } from '@oneohm/api-contracts';
-import { Button, Dialog, SegmentedControl, useToast } from '@oneohm/design-system/web';
+import {
+  Button,
+  Dialog,
+  Field,
+  Input,
+  SegmentedControl,
+  useToast,
+} from '@oneohm/design-system/web';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useRef, useState } from 'react';
+import {
+  CustomerGroupField,
+  useNewCustomerGroup,
+} from '@/features/customer-groups/customer-group-field';
 import {
   FieldMessage,
   PropertyFields,
@@ -19,7 +30,10 @@ import { ExistingSitePicker, NEW_SITE, useMatchedSites } from './existing-site-p
 import { leadKeys } from './lead-labels';
 
 type Kind = 'individual' | 'organization';
-type ConvertBody = { kind: Kind; property: PropertyInput } | { kind: Kind; propertyId: string };
+type ConvertBody = { kind: Kind; aadhaar?: string } & (
+  | { property: PropertyInput }
+  | { propertyId: string }
+);
 
 /**
  * Turns the lead into a customer (matched by phone, never duplicated) with the site's
@@ -46,10 +60,12 @@ export function ConvertLeadDialog({
   useRevealError(formRef, error);
   const sites = useMatchedSites(lead, open);
   const [site, setSite] = useState<string>(NEW_SITE);
+  const group = useNewCustomerGroup(open);
   const convert = useMutation({
     mutationFn: (body: ConvertBody) =>
       expectStatus(api.crm.convertLead({ params: { id: lead.id }, body }), 201),
     onSuccess: async (result) => {
+      await group.saveFor(result.customerId);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: leadKeys.all }),
         queryClient.invalidateQueries({ queryKey: ['customers'] }),
@@ -75,10 +91,13 @@ export function ConvertLeadDialog({
     event.preventDefault();
     if (convert.isPending) return;
     setError(null);
+    const data = new FormData(event.currentTarget);
+    const aadhaar = String(data.get('aadhaar') ?? '').trim();
+    const extra = { kind, ...(aadhaar ? { aadhaar } : {}) };
     convert.mutate(
       site === NEW_SITE
-        ? { kind, property: readPropertyForm(new FormData(event.currentTarget)) }
-        : { kind, propertyId: site },
+        ? { ...extra, property: readPropertyForm(data) }
+        : { ...extra, propertyId: site },
     );
   };
 
@@ -135,6 +154,16 @@ export function ConvertLeadDialog({
           />
           <FieldMessage message={error?.fieldErrors.kind} />
         </div>
+        <Field label={t('aadhaar')} hint={t('aadhaarHint')} error={error?.fieldErrors.aadhaar}>
+          <Input
+            name="aadhaar"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={14}
+            className="font-mono sm:max-w-xs"
+          />
+        </Field>
+        <CustomerGroupField choice={group} />
         <ExistingSitePicker lead={lead} sites={sites} value={site} onValueChange={setSite} />
         <FieldMessage message={error?.fieldErrors.propertyId ?? error?.fieldErrors.property} />
         {site === NEW_SITE && (

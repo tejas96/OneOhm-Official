@@ -16,8 +16,11 @@ import type { Patch } from '../../common/patch';
 import { projectSummaries } from '../../common/read-models/project-summary';
 import { quotationSummaries } from '../../common/read-models/quotation-summary';
 import { DATABASE, type Database } from '../../config/core.module';
+import { aadhaarMasked } from './customer-aadhaar';
+import { CustomerAadhaarService } from './customer-aadhaar.service';
 import { otherAccounts } from './customer-accounts.read';
 import { type CustomerPatch, editCustomer } from './customer-edit';
+import { groupsOfCustomers } from './customer-group-read';
 import { logLead } from './lead-history';
 import { LeadsService } from './leads.service';
 import { addSite, editSite, insertLeadSite } from './site-edit';
@@ -43,6 +46,7 @@ export class CustomersService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly leads: LeadsService,
+    private readonly aadhaar: CustomerAadhaarService,
   ) {}
 
   async list(search?: string): Promise<Customer[]> {
@@ -71,11 +75,17 @@ export class CustomersService {
       quotations: await quotationSummaries(this.db, eq(quotations.customerId, id)),
       projects: await projectSummaries(this.db, eq(projects.customerId, id)),
       accounts: await otherAccounts(this.db, row.phoneE164),
+      aadhaarMasked: aadhaarMasked(row.aadhaarLast4),
     };
   }
 
-  async update(actor: Actor, id: string, patch: CustomerPatch): Promise<Customer> {
+  async update(
+    actor: Actor,
+    id: string,
+    { aadhaar, ...patch }: CustomerPatch & { aadhaar?: string | undefined },
+  ): Promise<Customer> {
     await editCustomer(this.db, actor, id, patch);
+    if (aadhaar !== undefined) await this.aadhaar.save(this.db, actor, id, aadhaar);
     const rows = await this.db.select().from(customers).where(eq(customers.id, id)).limit(1);
     const [customer] = await this.present(rows);
     if (!customer) throw notFound('That customer');
@@ -90,7 +100,11 @@ export class CustomersService {
     actor: Actor,
     leadId: string,
     kind: 'individual' | 'organization',
-    site: { property?: PropertyInput | undefined; propertyId?: string | undefined },
+    site: {
+      property?: PropertyInput | undefined;
+      propertyId?: string | undefined;
+      aadhaar?: string | undefined;
+    },
   ) {
     const lead = await this.leads.get(actor, leadId);
     const result = await savingSite('property.consumerNumber', () =>
@@ -117,6 +131,7 @@ export class CustomersService {
             .returning({ id: customers.id });
         }
         if (!customer) throw new Error('Customer insert returned nothing.');
+        await this.aadhaar.saveIfTyped(tx, actor, customer.id, site.aadhaar);
         const propertyId = await this.siteFor(tx, actor, customer.id, site, lead);
         await recordAudit(tx, actor.userId, 'lead.converted', 'lead', leadId, {
           customerId: customer.id,
@@ -218,6 +233,7 @@ export class CustomersService {
       .from(projects)
       .where(inArray(projects.customerId, ids))
       .groupBy(projects.customerId);
+    const groups = await groupsOfCustomers(this.db, ids);
     return rows.map((row) => ({
       id: row.id,
       kind: row.kind,
@@ -228,6 +244,7 @@ export class CustomersService {
       createdAt: row.createdAt.toISOString(),
       propertyCount: propertyCounts.find((count) => count.id === row.id)?.count ?? 0,
       projectCount: projectCounts.find((count) => count.id === row.id)?.count ?? 0,
+      group: groups.get(row.id) ?? null,
     }));
   }
 }

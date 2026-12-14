@@ -15,6 +15,7 @@ import {
 } from '../common/primitives';
 import { costingDetailSchema, quotationCostingSchema } from './costing.schema';
 import { subsidyCategorySchema } from './crm.schema';
+import { leadLoanSchema } from './lead-interest.schema';
 
 export const systemTypeSchema = z.enum(['on_grid', 'hybrid', 'off_grid']);
 /** A structure kind's key; the API checks it is on the rate card and not archived. */
@@ -209,5 +210,7 @@ export const quotationDetailSchema = quotationSummarySchema.extend({
   rejectionReason: z.string().nullable().optional(),
   /** How the price was reached, from its saved lines and the rates it snapshotted. */
   costing: quotationCostingSchema.optional(),
+  /** The lead asked for a loan: Create project starts with Loan ticked and this bank. */
+  leadLoan: leadLoanSchema.nullable().optional(),
 });
 export type QuotationDetail = z.infer<typeof quotationDetailSchema>;
