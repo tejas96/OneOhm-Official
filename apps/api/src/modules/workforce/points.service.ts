@@ -10,6 +10,7 @@ import { conflict, forbidden, invalid, notFound } from '../../common/http/errors
 import { STAFF_NOTICES } from '../../common/notices';
 import { DATABASE, type Database } from '../../config/core.module';
 import { inMonth } from './monthly-review.read';
+import { isStaff } from './points';
 import { loadPointsAuthority } from './points-authority';
 import { loadPolicy } from './policy';
 import { readPoints } from './workforce-read';
@@ -57,6 +58,10 @@ export class PointsService {
       });
     if (input.userId === actor.userId)
       throw conflict('Someone else recognises your own work.', 'own');
+    if (!(await isStaff(this.db, input.userId)))
+      throw invalid('Points are for staff. Partner crews and resellers are paid, not scored.', {
+        userId: 'Pick someone on the staff.',
+      });
     const [row] = await this.db
       .insert(pointsEntries)
       .values({

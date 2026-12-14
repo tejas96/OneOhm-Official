@@ -20,6 +20,7 @@ import {
   priceImpact,
   type TaskPlan,
 } from '@oneohm/domain';
+import { formatKwp } from '@oneohm/shared';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { invalid } from '../../common/http/errors';
 import { quotationNeeds } from '../inventory/quotation-needs';
@@ -129,11 +130,19 @@ export async function changeImpact(
       extras: 'Add new lines after the existing ones.',
     });
   const input = changedInput(accepted.input, change);
-  const kinds = changeKinds(choicesOf(accepted.input), choicesOf(input));
-  if (kinds.length === 0)
+  const asked = changeKinds(choicesOf(accepted.input), choicesOf(input));
+  if (asked.length === 0)
     throw invalid('Nothing changes yet.', { targetWp: 'Change the size, a product or a line.' });
   const priced = await price(input);
   const totals = priced.preview.totals;
+  // QA F40: a new size that whole panels round to the same system is no change at all.
+  const kinds = asked.filter(
+    (kind) => kind !== 'capacity' || totals.capacityWp !== accepted.totals.capacityWp,
+  );
+  if (kinds.length === 0)
+    throw invalid('Nothing changes: whole panels make the same system.', {
+      targetWp: `Whole panels make ${formatKwp(totals.capacityWp)} either way. Change the size more, a product or a line.`,
+    });
   const money = priceImpact(sideOf(accepted.totals), sideOf(totals));
   const last = await lastCustomerPayment(db, project.id);
   const fits =

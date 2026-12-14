@@ -142,7 +142,7 @@ export class QuotationsService {
       if (whatChanged !== undefined) await saveChangeNote(tx, id, whatChanged);
       // In an open chat the PDF and buttons are the message; the app inbox is told either way.
       const chatted = await queueQuotePdf(tx, this.env, quotation);
-      const message = quoteMessage(this.env, quotation);
+      const message = quoteMessage(this.env, quotation, whatChanged);
       const key = `quotation_sent:${id}`;
       if (chatted)
         await noticeCustomer(tx, quotation.customerPhone, 'quotation_sent', message, key);
@@ -166,7 +166,13 @@ export class QuotationsService {
     const quotation = await this.get(id);
     if (quotation.discountPendingApproval)
       throw conflict('The discount needs approval first.', 'discount_pending');
-    if (!['draft', 'sent'].includes(quotation.status))
+    if (quotation.status === 'draft')
+      // QA F30: the customer accepts what they were sent, so a draft is sent first.
+      throw conflict(
+        'Send the quotation to the customer first; then mark it accepted.',
+        'not_sent',
+      );
+    if (quotation.status !== 'sent')
       throw conflict('Only open quotations can be accepted.', 'not_open');
     await this.assertManagerFor(actor, id);
     await assertQuoteTypeOffered(this.db, quotation.input, id);

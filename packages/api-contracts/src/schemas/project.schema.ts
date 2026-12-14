@@ -16,8 +16,10 @@ export const projectTypeSchema = z.enum(PROJECT_TYPES);
 export const factFieldSchema = z.object({
   key: z.string(),
   label: z.string(),
-  input: z.enum(['text', 'number', 'date', 'long']),
+  input: z.enum(['text', 'number', 'date', 'long', 'choice']),
   hint: z.string().optional(),
+  /** The values to pick from, for a `choice` (QA F14). */
+  options: z.array(z.string()).readonly().optional(),
 });
 export type FactFieldInfo = z.infer<typeof factFieldSchema>;
 export const taskStatusSchema = z.enum([
@@ -149,6 +151,8 @@ export const milestoneSchema = z.object({
   amountPaise: paiseSchema,
   paidPaise: paiseSchema,
   status: z.enum(['upcoming', 'due', 'partly_paid', 'paid']),
+  /** Its event has happened (it fell due). A part paid before that is money held in advance. */
+  fallenDue: z.boolean().optional(),
   trigger: z.string(),
   link: openLinkSchema,
 });

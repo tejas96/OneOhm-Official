@@ -96,14 +96,20 @@ export const purchaseOrderLineInputSchema = z.object({
   taxRateBp: z.number().int().min(0).max(2800),
 });
 
-export const purchaseOrderInputSchema = z.object({
-  vendorId: idSchema,
-  projectId: idSchema.nullable(),
-  orderDate: calendarDateSchema,
-  expectedOn: calendarDateSchema.nullable(),
-  notes: optional(1000),
-  lines: z.array(purchaseOrderLineInputSchema).min(1, 'Add at least one line.').max(100),
-});
+export const purchaseOrderInputSchema = z
+  .object({
+    vendorId: idSchema,
+    projectId: idSchema.nullable(),
+    orderDate: calendarDateSchema,
+    expectedOn: calendarDateSchema.nullable(),
+    notes: optional(1000),
+    lines: z.array(purchaseOrderLineInputSchema).min(1, 'Add at least one line.').max(100),
+  })
+  // Delivery cannot come before the order (dates as YYYY-MM-DD compare as text).
+  .refine((order) => order.expectedOn === null || order.expectedOn >= order.orderDate, {
+    path: ['expectedOn'],
+    message: 'Pick a day on or after the order date.',
+  });
 export type PurchaseOrderInput = z.input<typeof purchaseOrderInputSchema>;
 export type PurchaseOrderData = z.output<typeof purchaseOrderInputSchema>;
 

@@ -129,7 +129,10 @@ export class QuotationPricingService {
     const chosen = totalsFor(panel, input.discountPaise);
     if (!against) assertCostsKnown(rates, chosen.lines);
     const undiscounted = totalsFor(panel, 0);
-    const alternative = against ? null : await this.alternativePanel(panel);
+    // DCR against non-DCR is a subsidy question: with no subsidy (a business) it only
+    // confuses (QA F49).
+    const subsidised = rule !== null || stateRule !== null;
+    const alternative = against || !subsidised ? null : await this.alternativePanel(panel);
     const priced = alternative ? totalsFor(alternative, input.discountPaise) : null;
     // A panel with no cost has no fair price to compare under cost plus margin.
     const other = priced && zeroCostLines(rates, priced.lines).length === 0 ? priced : null;

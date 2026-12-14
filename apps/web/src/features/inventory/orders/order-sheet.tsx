@@ -4,7 +4,7 @@ import type { PurchaseOrderDetail } from '@oneohm/api-contracts';
 import { Button, Sheet, useToast } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { useMutation } from '@tanstack/react-query';
-import { Ban, PackageCheck, Send, SquareCheckBig } from 'lucide-react';
+import { Ban, FileDown, PackageCheck, Send, SquareCheckBig } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -156,6 +156,15 @@ function OrderActions({
 
   return (
     <div className="flex w-full flex-wrap justify-end gap-2">
+      <Button asChild variant="quiet" leadingIcon={<FileDown />} className="mr-auto">
+        <a
+          href={`/api/v1/inventory/purchase-orders/${order.id}/pdf?disposition=inline`}
+          target="_blank"
+          rel="noopener"
+        >
+          {t('pdf')}
+        </a>
+      </Button>
       {canBuy && (order.status === 'draft' || order.status === 'sent') && (
         <Button
           variant="quiet"

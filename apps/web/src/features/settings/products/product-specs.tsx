@@ -1,7 +1,7 @@
 'use client';
 
 import type { Product, ProductInput } from '@oneohm/api-contracts';
-import { Field, Input, useToast } from '@oneohm/design-system/web';
+import { Field, Input, Select, useToast } from '@oneohm/design-system/web';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FileText, LoaderCircle, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -11,6 +11,9 @@ import { NumberInput } from '../number-input';
 import { SETTINGS_KEYS } from '../use-settings';
 
 type Set = <K extends keyof ProductInput>(key: K, value: ProductInput[K]) => void;
+
+/** Stored in `technology`; printed on quotations as the inverter's kind. */
+export const INVERTER_TYPES = ['On-grid', 'Hybrid', 'Off-grid'] as const;
 
 /**
  * Specifications printed briefly on quotations (PRD 3.5): efficiency, technology and
@@ -39,17 +42,41 @@ export function ProductSpecs({
             onValueChange={(value) => set('efficiencyBp', value)}
           />
         </Field>
-        <Field label={t('technology')} hint={t('technologyHint')} error={errors.technology}>
-          <Input
-            value={draft.technology ?? ''}
-            onChange={(event) => set('technology', event.target.value || null)}
-          />
-        </Field>
+        {draft.category === 'inverter' ? (
+          // QA F47: the quotation builder matches the inverter to the system type by this.
+          <Field label={t('inverterType')} hint={t('inverterTypeHint')} error={errors.technology}>
+            <Select
+              value={draft.technology ?? undefined}
+              onValueChange={(value) => set('technology', value)}
+              placeholder={t('inverterTypePick')}
+              options={INVERTER_TYPES.map((value) => ({
+                value,
+                label: t(`inverterTypes.${value}`),
+              }))}
+            />
+          </Field>
+        ) : (
+          <Field label={t('technology')} hint={t('technologyHint')} error={errors.technology}>
+            <Input
+              value={draft.technology ?? ''}
+              onChange={(event) => set('technology', event.target.value || null)}
+            />
+          </Field>
+        )}
         <Field label={t('warrantyYears')} error={errors.warrantyYears}>
           <NumberInput
             unit="whole"
             value={draft.warrantyYears ?? null}
             onValueChange={(value) => set('warrantyYears', value)}
+          />
+        </Field>
+        <Field label={t('hsnSac')} hint={t('hsnSacHint')} error={errors.hsnSac}>
+          <Input
+            value={draft.hsnSac ?? ''}
+            inputMode="numeric"
+            maxLength={8}
+            className="font-mono"
+            onChange={(event) => set('hsnSac', event.target.value.trim() || null)}
           />
         </Field>
       </div>

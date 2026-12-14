@@ -20,6 +20,10 @@ export class ServiceDeskController {
         assertCan(actor, 'service.manage', 'customers.view');
         return { status: 200, body: await this.desk.tickets(query) };
       },
+      logTicket: async ({ body }) => {
+        assertCan(actor, 'service.manage');
+        return { status: 201, body: await this.desk.log(actor.userId, body) };
+      },
       listAssignees: async () => {
         assertCan(actor, 'service.manage');
         return { status: 200, body: await this.desk.assignees() };

@@ -1,14 +1,17 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { TaskPanel } from '@/features/projects/task-panel/task-panel';
+import { ApiStarting } from '@/features/shell/api-starting';
 import { MobileTopBar } from '@/features/shell/mobile-top-bar';
 import { Sidebar } from '@/features/shell/sidebar';
-import { currentUser } from '@/lib/api/server-session';
+import { checkSession, signInPath } from '@/lib/api/server-session';
 import { CurrentUserProvider } from '@/providers/current-user';
 
 export default async function AppLayout({ children }: { readonly children: ReactNode }) {
-  const user = await currentUser();
-  if (!user) redirect('/sign-in');
+  const session = await checkSession();
+  if (session.kind === 'unreachable') return <ApiStarting />;
+  if (session.kind === 'signed_out') redirect(await signInPath());
+  const { user } = session;
   return (
     <CurrentUserProvider user={user}>
       <div className="oh-page-glow flex min-h-dvh">

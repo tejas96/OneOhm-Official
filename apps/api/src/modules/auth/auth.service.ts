@@ -12,6 +12,7 @@ import { loadCurrentUser } from './current-user.loader';
 import { createOtpSender, type OtpSender } from './otp-sender';
 import { hashSecret, type IssuedSession, issueSession } from './session-issuer';
 import { parseIdentifier } from './sign-in-identifier';
+import { fieldAppOnly, usesWeb } from './web-access';
 
 const OTP_TTL_SECONDS = 300;
 const OTP_MAX_ATTEMPTS = 5;
@@ -74,6 +75,11 @@ export class AuthService {
         'That email, ID or mobile number and password do not match.',
         'bad_credentials',
       );
+    }
+    const person = await loadCurrentUser(this.db, user.id);
+    if (person && !usesWeb(person)) {
+      await recordAttempt(this.db, { ...attempt, success: false });
+      throw fieldAppOnly();
     }
     await recordAttempt(this.db, { ...attempt, success: true });
     await recordAudit(this.db, user.id, 'auth.signed_in', 'user', user.id, {
@@ -154,7 +160,7 @@ export class AuthService {
   async authenticate(token: string, via: Actor['via']): Promise<Actor | null> {
     const now = new Date();
     const [session] = await this.db
-      .select({ id: sessions.id, userId: sessions.userId })
+      .select({ id: sessions.id, userId: sessions.userId, client: sessions.client })
       .from(sessions)
       .where(
         and(
@@ -167,6 +173,8 @@ export class AuthService {
     if (!session) return null;
     const user = await loadCurrentUser(this.db, session.userId);
     if (!user) return null;
+    // Crews and resellers work on the Field app: a web session or the web cookie is not theirs.
+    if (!usesWeb(user) && (session.client === 'web' || via === 'cookie')) return null;
     await this.db.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, session.id));
     return {
       userId: user.id,

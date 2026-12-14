@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { JobRunRecord, JobRunsView } from '@oneohm/api-contracts';
-import { expireStaleRetries, jobRuns, users } from '@oneohm/database';
+import { companyProfile, expireStaleRetries, jobRuns, users } from '@oneohm/database';
 import {
   compareRuns,
   isRetryableJob,
@@ -75,8 +75,15 @@ export class JobRunsService {
       .from(jobRuns)
       .where(gte(jobRuns.createdAt, new Date(Date.now() - 2 * 86_400_000)))
       .groupBy(jobRuns.name);
+    // The company row is made by the first seed: the install time.
+    const [company] = await this.db
+      .select({ at: companyProfile.createdAt })
+      .from(companyProfile)
+      .limit(1);
     return missingDailyJobs(
       new Map(latest.flatMap((row) => (row.at ? [[row.name, row.at] as const] : []))),
+      new Date(),
+      company?.at ?? null,
     );
   }
 

@@ -96,6 +96,7 @@ export class ReportStatusService {
       },
       captureTask,
       tasks,
+      site: { projectType: project.type, groundMount: project.groundMount },
     };
   }
 

@@ -2,6 +2,7 @@ import type { QuotationInput } from '@oneohm/api-contracts';
 import { Button, describeError, Text, useTheme } from '@oneohm/mobile-ui';
 import { Save, Send } from 'lucide-react-native';
 import { QUOTE } from '@/copy/quote';
+import { formatPhone } from '@/lib/phone';
 import type { SaveQuote } from './use-save-quote';
 
 /**
@@ -55,7 +56,7 @@ export function QuoteFooter({
     ? QUOTE.saved.waitingNote
     : quotation.status === 'sent'
       ? QUOTE.saved.sentNote
-      : QUOTE.saved.sendNote(quotation.customerPhone);
+      : QUOTE.saved.sendNote(formatPhone(quotation.customerPhone));
   return (
     <>
       {error}

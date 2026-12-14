@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { StarterNotice } from '../starter-notice';
 import { useAllProducts } from '../use-settings';
+import { HsnCodesCard } from './hsn-codes-card';
 import { ProductDialog } from './product-dialog';
 
 /** The seed marks its placeholder products with this brand. */
@@ -115,7 +116,14 @@ export function ProductsPanel() {
       key: 'margin',
       header: t('columns.margin'),
       align: 'end',
-      cell: (product) => <span className="font-mono text-ink-muted">{margin(product)}</span>,
+      // A product sold below its cost loses money on every quotation: show it in red.
+      cell: (product) => (
+        <span
+          className={`font-mono ${product.costPaise > product.pricePaise && product.pricePaise > 0 ? 'text-overdue' : 'text-ink-muted'}`}
+        >
+          {margin(product)}
+        </span>
+      ),
     },
     {
       key: 'status',
@@ -172,6 +180,7 @@ export function ProductsPanel() {
           rowKey={(product) => product.id}
         />
       )}
+      <HsnCodesCard />
       <ProductDialog
         open={adding || editing !== null}
         product={editing}

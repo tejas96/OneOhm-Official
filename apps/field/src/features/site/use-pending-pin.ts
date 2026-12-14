@@ -33,7 +33,7 @@ export function usePendingPin(taskId: string) {
   useEffect(() => {
     const retry = () =>
       void resendPendingPin(taskId, client).then((refused) => {
-        if (refused) toast(refused);
+        if (refused) toast(refused, { tone: 'error' });
       });
     const app = AppState.addEventListener('change', (state) => {
       if (state === 'active') retry();

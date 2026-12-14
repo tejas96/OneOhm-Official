@@ -63,7 +63,7 @@
       "narrowed": "the projects in this view"
     },
     "filters": {
-      "label": "Filter the command centre",
+      "label": "Filters",
       "period": {
         "this_month": "This month",
         "last_30_days": "Last 30 days",

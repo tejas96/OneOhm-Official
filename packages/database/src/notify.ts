@@ -30,7 +30,9 @@ export type NoticeSubject =
   /** Marketing → Connections (low ad money, reconnect); the id is the nil UUID. */
   | 'marketing_connections'
   /** A new Google review (id: the review row). */
-  | 'marketing_reviews';
+  | 'marketing_reviews'
+  /** A month sheet (id: the person whose month it is). */
+  | 'month_sheet';
 
 export interface Notice {
   readonly kind: string;
@@ -40,6 +42,8 @@ export interface Notice {
     readonly type: NoticeSubject;
     readonly id: string;
     readonly projectId?: string | null;
+    /** The month it is about (`YYYY-MM`), for month sheet notices. */
+    readonly month?: string | null;
   };
   /** The same key never makes a second alert, so a retried request stays quiet. */
   readonly dedupeKey: string;
@@ -67,6 +71,7 @@ export async function notify(
       subjectType: notice.subject?.type ?? null,
       subjectId: notice.subject?.id ?? null,
       projectId: notice.subject?.projectId ?? null,
+      subjectMonth: notice.subject?.month ?? null,
       dedupeKey: notice.dedupeKey,
     })
     .onConflictDoNothing()
@@ -128,6 +133,27 @@ export async function notifyCover(
   if (!cover) return notifyHolders(db, capability, notice);
   await notify(db, { userId: cover }, { ...notice, dedupeKey: `${notice.dedupeKey}:${cover}` });
   return 1;
+}
+
+/**
+ * Marks every unread alert of one kind about one thing as read, for everyone: what it
+ * asked for is done, so it should not wait in anyone's list (QA F23).
+ */
+export async function settleAlerts(
+  db: DatabaseExecutor,
+  kind: string,
+  subjectId: string,
+): Promise<void> {
+  await db
+    .update(notifications)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(notifications.kind, kind),
+        eq(notifications.subjectId, subjectId),
+        isNull(notifications.readAt),
+      ),
+    );
 }
 
 /** Marks a person's alerts as read: the listed ones, or all of them. */

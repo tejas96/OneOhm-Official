@@ -6,6 +6,7 @@ import { formatInr } from '@oneohm/shared';
 import { Phone } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { formatPhone } from '@/lib/format/contact';
 import { swatchFor } from '../tasks/task-card';
 
 function Cell({
@@ -36,16 +37,17 @@ export function RoomFacts({ project }: { readonly project: ProjectDetail }) {
     <span className="truncate tabular-nums">{formatInr(paise)}</span>
   );
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-hairline bg-hairline sm:grid-cols-4 xl:grid-cols-7">
-      <Cell label={t('customer')} className="col-span-2 xl:col-span-1">
+    // QA F32: seven cells in one row only on wide screens; names wrap, never cut.
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-hairline bg-hairline sm:grid-cols-4 2xl:grid-cols-7">
+      <Cell label={t('customer')} className="col-span-2 2xl:col-span-1">
         <span className="flex min-w-0 flex-col">
-          <span className="truncate">{project.customer.name}</span>
+          <span className="line-clamp-2 [overflow-wrap:anywhere]">{project.customer.name}</span>
           <a
             href={`tel:${project.customer.phone}`}
             className="inline-flex items-center gap-1 self-start font-mono text-[0.75rem] text-accent hover:underline"
           >
             <Phone aria-hidden className="size-3" />
-            {project.customer.phone}
+            {formatPhone(project.customer.phone)}
           </a>
         </span>
       </Cell>
@@ -58,7 +60,9 @@ export function RoomFacts({ project }: { readonly project: ProjectDetail }) {
               size="sm"
               className="size-5 text-[0.5625rem]"
             />
-            <span className="truncate">{project.manager.fullName}</span>
+            <span className="line-clamp-2 [overflow-wrap:anywhere]">
+              {project.manager.fullName}
+            </span>
           </>
         ) : (
           <span className="text-at-risk">{t('noManager')}</span>
@@ -77,7 +81,7 @@ export function RoomFacts({ project }: { readonly project: ProjectDetail }) {
         </time>
       </Cell>
       <Cell label={t('discom')}>
-        <span className="truncate">{project.discom}</span>
+        <span className="line-clamp-2 [overflow-wrap:anywhere]">{project.discom}</span>
       </Cell>
     </dl>
   );

@@ -4,7 +4,7 @@
     "eyebrow": "Business",
     "description": "Every rupee received, owed and paid, posted to the books as it happens. The subsidy is never revenue here.",
     "tabsLabel": "Finance sections",
-    "noAccess": "You don't have access to finance.",
+    "noAccess": "Finance is not part of your role. Ask an admin if you need it.",
     "tabs": {
       "overview": "Overview",
       "receivables": "Receivables",
@@ -28,10 +28,12 @@
       "loading": "Loading finance",
       "bank": "In the bank",
       "cashInHand": "{amount} cash in hand",
+      "withRazorpay": "{amount} more with Razorpay, on its way",
       "customersOwe": "Customers owe",
       "notDueYet": "{amount} more falls due as work completes",
       "banksOwe": "Banks owe",
       "banksNote": "Loan disbursements to claim",
+      "banksLater": "{amount} more to come from banks as loans disburse",
       "billsOpen": "Bills to pay",
       "billsNote": "{count, plural, =0 {None waiting for approval} one {# waiting for approval} other {# waiting for approval}} · {overdue} overdue",
       "advances": "{amount} received in advance is held until its milestones fall due.",
@@ -123,7 +125,8 @@
         "pending": "Waiting approval",
         "approved": "Approved",
         "paid": "Paid",
-        "all": "All"
+        "all": "All",
+        "cancelled": "Cancelled"
       },
       "add": "Add bill",
       "loading": "Loading bills",
@@ -162,9 +165,11 @@
         "invoiceAmountHint": "With GST, as printed on their invoice.",
         "tds": "TDS to hold",
         "tdsHint": "Optional, in %. Held back and paid to the government, not to the payee.",
+        "tdsTooHigh": "At most 20%.",
         "tdsHintGst": "Optional, in %. Worked out on the amount before GST, and paid to the government.",
         "tdsHeld": "TDS held",
         "advanceUsed": "Advance used",
+        "advanceOnApproval": "Advance set against it on approval",
         "toPay": "To pay",
         "save": "Save",
         "approve": "Approve bill",
@@ -180,7 +185,8 @@
         "toPay": "To pay",
         "sending": "On its way",
         "cameBack": "Came back",
-        "failed": "Failed"
+        "failed": "Failed",
+        "cancelled": "Cancelled"
       },
       "approve": "Approve",
       "pay": "Pay",
@@ -553,6 +559,7 @@
         "description": "One GST invoice for the full project price, made from the accepted quotation.",
         "loading": "Loading the invoice",
         "issued": "Issued",
+        "outdated": "The price changed after this invoice: the project is now {now}, the invoice says {was}. Cancel it and issue a new one.",
         "cancelled": "Cancelled",
         "notYet": "Not issued yet",
         "preview": "What the invoice will say",
@@ -643,6 +650,7 @@
         }
       },
       "refundDialog": {
+        "razorpayHint": "Refund it in the Razorpay dashboard first, then record it here with the Razorpay refund ID. The customer is told on WhatsApp.",
         "title": "Record a refund",
         "description": "Money paid back to the customer. It is booked as money out of the bank, cash or Razorpay.",
         "source": "Refund from",
@@ -892,6 +900,7 @@
         "noMatch": "No deposit slips match this search.",
         "caption": "Deposit slips",
         "items": "{count, plural, one {# payment} other {# payments}}",
+        "bounced": "{count, plural, one {# cheque} other {# cheques}} bounced ({amount})",
         "columns": {
           "number": "Slip",
           "reference": "Bank reference",
@@ -914,6 +923,7 @@
       "figures": {
         "received": "Received online",
         "paidOut": "Paid out to the bank, with fees",
+        "feesOnly": "Razorpay fees so far (no payout yet)",
         "held": "Still with Razorpay"
       },
       "state": {

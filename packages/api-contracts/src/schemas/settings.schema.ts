@@ -1,6 +1,7 @@
 import { LINE_CATEGORIES, SUBSIDY_CATEGORIES } from '@oneohm/domain';
 import { z } from 'zod';
 import { gstRateSchema } from '../common/gst-rate';
+import { hsnSacSchema } from '../common/hsn-sac';
 import {
   calendarDateSchema,
   idSchema,
@@ -45,9 +46,25 @@ export const productInputSchema = z.object({
     .optional(),
   technology: z.string().trim().max(80).nullable().optional(),
   warrantyYears: z.number().int().min(0).max(40, 'Use at most 40 years.').nullable().optional(),
+  hsnSac: hsnSacSchema.nullable().optional(),
   active: z.boolean(),
 });
 export type ProductInput = z.infer<typeof productInputSchema>;
+
+/** A product offered on new quotations needs a selling price: ₹0 is almost always a slip. */
+function priceWhenQuoted(
+  product: { pricePaise?: number | undefined; active?: boolean | undefined },
+  context: z.RefinementCtx,
+): void {
+  if (product.pricePaise === 0 && product.active !== false)
+    context.addIssue({
+      code: 'custom',
+      path: ['pricePaise'],
+      message: 'Set a selling price above ₹0, or turn off "Available for new quotations".',
+    });
+}
+export const productCreateSchema = productInputSchema.superRefine(priceWhenQuoted);
+export const productUpdateSchema = productInputSchema.partial().superRefine(priceWhenQuoted);
 
 export const discomInputSchema = z.object({
   code: z.string().trim().min(2, 'Use at least 2 characters.').max(20).toUpperCase(),
@@ -87,6 +104,10 @@ export const companyInputSchema = z.object({
   /** Where crews and material leave from: distances to sites are measured from here. */
   baseLatitude: z.number().min(-90).max(90).nullable().optional(),
   baseLongitude: z.number().min(-180).max(180).nullable().optional(),
+  /** Empty code: none for that category. */
+  hsnSacByCategory: z
+    .record(z.enum(LINE_CATEGORIES), z.union([hsnSacSchema, z.literal('')]))
+    .optional(),
 });
 export type CompanyInput = z.infer<typeof companyInputSchema>;
 

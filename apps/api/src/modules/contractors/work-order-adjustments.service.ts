@@ -107,6 +107,7 @@ export class WorkOrderAdjustmentsService {
           description: `Advance · ${order.number}`,
           amountPaise: input.amountPaise,
           dueOn: todayIn(),
+          createdByUserId: actor.userId,
         })
         .returning({ id: payables.id });
       if (!payable) throw new Error('Payable insert returned nothing.');

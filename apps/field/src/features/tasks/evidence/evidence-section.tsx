@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { TASK } from '@/copy/tasks';
 import { UPLOADS } from '@/copy/uploads';
 import { useTaskSite } from '@/features/site/use-task-site';
+import { onItsWay, type QueuedUpload } from '@/features/uploads/queue-logic';
 import { EvidenceActions } from './evidence-actions';
 import { isSignatureFile, splitQueued } from './evidence-rules';
 import { AttachmentTile, PendingTile } from './evidence-tiles';
@@ -42,8 +43,9 @@ export function EvidenceSection({
   const empty = files.length === 0 && queued.length === 0;
   if (!wantsPhoto && !wantsDocument && !onSite && empty) return null;
 
-  const waitingPhoto = queued.some((item) => item.kind === 'photo');
-  const waitingDocument = queued.some((item) => item.kind === 'document');
+  // A refused file is not on its way: it waits for the person, not for signal.
+  const waitingPhoto = queued.some((item) => item.kind === 'photo' && onItsWay(item));
+  const waitingDocument = queued.some((item) => item.kind === 'document' && onItsWay(item));
   const photoState = stateOf(task.missingEvidence.includes('photo'), waitingPhoto);
   const documentState = stateOf(task.missingEvidence.includes('document'), waitingDocument);
   const label = (state: RequirementState, needed: string, done: string) =>
@@ -58,11 +60,7 @@ export function EvidenceSection({
             {TASK.evidence.attached(files.length)}
           </Text>
         ) : null}
-        {queued.length > 0 ? (
-          <Text variant="bodySm" color={theme.status.waiting.fg}>
-            {UPLOADS.waiting(queued.length)}
-          </Text>
-        ) : null}
+        <QueueCounts queued={queued} />
       </View>
       {wantsPhoto && open ? (
         <RequirementRow
@@ -101,11 +99,7 @@ export function EvidenceSection({
           ))}
         </View>
       ) : null}
-      {queued.length > 0 && open ? (
-        <Text variant="bodySm" tone="secondary">
-          {`${UPLOADS.body} ${UPLOADS.holdComplete}`}
-        </Text>
-      ) : null}
+      {open ? <QueueNote queued={queued} /> : null}
       {open ? (
         <EvidenceActions
           evidence={evidence}
@@ -130,3 +124,35 @@ const styles = StyleSheet.create({
   heading: { gap: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });
+
+/** How many files are on their way and how many OneOhm refused. */
+function QueueCounts({ queued }: { readonly queued: readonly QueuedUpload[] }) {
+  const theme = useTheme();
+  const moving = queued.filter(onItsWay).length;
+  const refused = queued.length - moving;
+  return (
+    <>
+      {moving > 0 ? (
+        <Text variant="bodySm" color={theme.status.waiting.fg}>
+          {UPLOADS.waiting(moving)}
+        </Text>
+      ) : null}
+      {refused > 0 ? (
+        <Text variant="bodySm" color={theme.status.overdue.fg}>
+          {UPLOADS.refused(refused)}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+/** What happens to the waiting files: they go by themselves, or the person removes them. */
+function QueueNote({ queued }: { readonly queued: readonly QueuedUpload[] }) {
+  if (queued.length === 0) return null;
+  const moving = queued.some(onItsWay);
+  return (
+    <Text variant="bodySm" tone="secondary">
+      {moving ? `${UPLOADS.body} ${UPLOADS.holdComplete}` : UPLOADS.refusedBody}
+    </Text>
+  );
+}

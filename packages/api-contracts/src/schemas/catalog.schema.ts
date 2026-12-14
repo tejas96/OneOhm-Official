@@ -21,6 +21,8 @@ export const productSchema = z.object({
   warrantyYears: z.number().int().nullable().optional(),
   /** The maker's datasheet, when uploaded. */
   datasheet: z.object({ id: idSchema, name: z.string() }).nullable().optional(),
+  /** Printed on tax invoices (QA bug 25). */
+  hsnSac: z.string().nullable().optional(),
   active: z.boolean(),
 });
 export type Product = z.infer<typeof productSchema>;
@@ -51,5 +53,7 @@ export const companySchema = z.object({
   /** The base location distances to sites are measured from (PRD 3.9 B). */
   baseLatitude: z.number().nullable().optional(),
   baseLongitude: z.number().nullable().optional(),
+  /** HSN/SAC code per line category, for invoice lines with no product code. */
+  hsnSacByCategory: z.record(z.string(), z.string()).optional(),
 });
 export type Company = z.infer<typeof companySchema>;

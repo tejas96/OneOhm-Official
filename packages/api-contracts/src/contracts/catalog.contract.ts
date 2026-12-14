@@ -6,7 +6,8 @@ import { companySchema, discomSchema, productSchema } from '../schemas/catalog.s
 import {
   companyInputSchema,
   discomInputSchema,
-  productInputSchema,
+  productCreateSchema,
+  productUpdateSchema,
   rateCardSchema,
   rateCardSettingsSchema,
 } from '../schemas/settings.schema';
@@ -33,14 +34,14 @@ export const catalogContract = c.router({
   createProduct: {
     method: 'POST',
     path: '/catalog/products',
-    body: productInputSchema,
+    body: productCreateSchema,
     responses: { 201: productSchema },
   },
   updateProduct: {
     method: 'PATCH',
     path: '/catalog/products/:id',
     pathParams: idParams,
-    body: productInputSchema.partial(),
+    body: productUpdateSchema,
     responses: { 200: productSchema },
   },
   listDiscoms: { method: 'GET', path: '/discoms', responses: { 200: z.array(discomSchema) } },

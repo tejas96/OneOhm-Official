@@ -1,7 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ReceivedPayment } from '@oneohm/api-contracts';
-import { customers, paymentMilestones, payments, projects } from '@oneohm/database';
-import { and, desc, eq, gt, isNotNull, or, sql } from 'drizzle-orm';
+import {
+  customerRefunds,
+  customers,
+  paymentMilestones,
+  payments,
+  projects,
+} from '@oneohm/database';
+import { and, desc, eq, gt, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { paymentMatch } from './finance-search';
@@ -75,6 +81,20 @@ export class PaymentsReadService {
         .map((row) => row.id)
         .filter((id) => id !== null),
     );
+    const milestoneIds = [
+      ...new Set(rows.map(({ payment }) => payment.milestoneId).filter((id) => id !== null)),
+    ];
+    // Reversing a payment on a milestone that had a refund is refused (it would count twice).
+    const refunded = new Set(
+      milestoneIds.length
+        ? (
+            await this.db
+              .select({ id: customerRefunds.milestoneId })
+              .from(customerRefunds)
+              .where(inArray(customerRefunds.milestoneId, milestoneIds))
+          ).map((row) => row.id)
+        : [],
+    );
     return rows.map(({ payment, projectCode, customerName, milestoneLabel }) => ({
       id: payment.id,
       receiptNumber: payment.receiptNumber,
@@ -91,6 +111,7 @@ export class PaymentsReadService {
       reversed: reversed.has(payment.id),
       reversesPaymentId: payment.reversesPaymentId,
       reversalReason: payment.reversalReason,
+      reversible: !(payment.milestoneId && refunded.has(payment.milestoneId)),
       createdAt: payment.createdAt.toISOString(),
     }));
   }

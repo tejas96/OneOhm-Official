@@ -5,6 +5,7 @@ import { Badge, Button, ResponsiveTable, type TableColumn } from '@oneohm/design
 import { formatInr, formatKwp } from '@oneohm/shared';
 import { PencilLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { formatPhone } from '@/lib/format/contact';
 import { percent, ruleSummary } from './rule-summary';
 
 /** One row per reseller: leads, conversion, value sold, commission and their rule. */
@@ -30,7 +31,9 @@ export function PerformanceTable({
             {!row.reseller.active && <Badge variant="soft">{t('inactive')}</Badge>}
           </span>
           {row.reseller.phone && (
-            <span className="font-mono text-[0.75rem] text-ink-faint">{row.reseller.phone}</span>
+            <span className="font-mono text-[0.75rem] text-ink-faint">
+              {formatPhone(row.reseller.phone)}
+            </span>
           )}
         </span>
       ),

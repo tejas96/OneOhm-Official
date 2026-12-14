@@ -23,6 +23,7 @@ import { invertersOf } from '../quotations/quotation-inverters';
 import { pricedLinesOnly } from '../quotations/quotation-rows';
 import { purchaseOrderSummaries } from './purchase-order-read';
 import { quotationNeeds } from './quotation-needs';
+import { returnedToStore } from './reservation-helpers';
 
 type ProductRow = typeof products.$inferSelect;
 
@@ -141,6 +142,16 @@ export async function projectMaterial(
 
   const sum = (rows: readonly { quantity: number }[]) =>
     roundQuantity(rows.reduce((total, row) => total + row.quantity, 0));
+  // Units back in the store are no longer out at the site: from issued first, then dispatched.
+  const returned = await returnedToStore(db, projectId);
+  const atSite = (productId: string, issued: number, dispatched: number) => {
+    const back = returned.get(productId) ?? 0;
+    const fromIssued = Math.min(issued, back);
+    return {
+      issued: roundQuantity(issued - fromIssued),
+      dispatched: roundQuantity(Math.max(0, dispatched - (back - fromIssued))),
+    };
+  };
   const requirements: MaterialRequirement[] = needs.flatMap((need) => {
     const product = catalog.find((row) => row.id === need.productId);
     if (!product) return [];
@@ -157,8 +168,11 @@ export async function projectMaterial(
         needed: need.quantity,
         ordered: sum(orderedLines.filter((row) => row.productId === need.productId)),
         reserved: sum(mine.filter((row) => row.status === 'active')),
-        dispatched: sum(mine.filter((row) => row.status === 'dispatched')),
-        issued: sum(mine.filter((row) => row.status === 'issued')),
+        ...atSite(
+          product.id,
+          sum(mine.filter((row) => row.status === 'issued')),
+          sum(mine.filter((row) => row.status === 'dispatched')),
+        ),
         freeInStore: roundQuantity(
           levels
             .filter((row) => row.productId === need.productId)

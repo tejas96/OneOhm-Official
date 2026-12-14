@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { LoadError } from '@/components/query-state';
 import { LowIncomeSwitch } from '@/features/state-support/low-income-switch';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { formatPhone } from '@/lib/format/contact';
 import { useCan } from '@/providers/current-user';
 import { SubsidyClaimedSwitch } from './subsidy-claimed-switch';
 
@@ -55,7 +56,7 @@ export function PropertySummary({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-col">
           <p className="type-title-md text-ink">{site.customer.name}</p>
-          <p className="type-body-sm text-ink-faint">{site.customer.phone}</p>
+          <p className="type-body-sm text-ink-faint">{formatPhone(site.customer.phone)}</p>
         </div>
         <p className="flex items-start gap-2 type-body-sm text-ink-muted">
           <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-faint" />

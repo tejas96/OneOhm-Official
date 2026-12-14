@@ -11,8 +11,8 @@ import {
   type TableColumn,
 } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
-import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
+import { ProjectLink } from './project-link';
 
 /** Every payment received from (or for) the customer, newest first, with receipt numbers. */
 export function CustomerPayments({ payments }: { readonly payments: readonly CustomerPayment[] }) {
@@ -44,12 +44,12 @@ export function CustomerPayments({ payments }: { readonly payments: readonly Cus
       header: t('paymentColumns.for'),
       cell: (payment) => (
         <span className="flex min-w-0 flex-col items-end gap-0.5 md:items-start">
-          <Link
+          <ProjectLink
             href={`/projects/${payment.project.id}?tab=payments`}
             className="whitespace-nowrap font-mono text-[0.8125rem] text-ink hover:text-accent"
           >
             {payment.project.code}
-          </Link>
+          </ProjectLink>
           <span className="truncate type-body-sm text-ink-faint">
             {payment.milestoneLabel ?? t('general')}
           </span>

@@ -32,11 +32,24 @@ function pdfOf(env: Environment, quotation: QuotationDetail) {
 }
 
 /** What the `quotation_sent` message carries: the figures, the PDF and the two buttons. */
-export function quoteMessage(env: Environment, quotation: QuotationDetail): Record<string, string> {
+/** How much of the "what changed" line rides in the template's number slot. */
+const CHANGE_IN_TEMPLATE = 160;
+
+/**
+ * The template's fields. A revision's "what changed" line rides after the number (QA F42):
+ * the approved template says "your quotation {{2}} is ready", so it reads "your quotation
+ * OH-Q-2026-0004 (revised: 3 kW to 5 kW) is ready" with no new Meta approval.
+ */
+export function quoteMessage(
+  env: Environment,
+  quotation: QuotationDetail,
+  whatChanged?: string | null,
+): Record<string, string> {
   const pdf = pdfOf(env, quotation);
+  const change = whatChanged?.replace(/\s+/g, ' ').trim().slice(0, CHANGE_IN_TEMPLATE);
   return {
     customer: titleCaseName(quotation.customer.name),
-    number: quotation.number,
+    number: change ? `${quotation.number} (revised: ${change})` : quotation.number,
     total: formatInr(quotation.totalPaise),
     subsidy: formatInr(quotation.subsidyPaise),
     effective: formatInr(quotation.effectivePaise),

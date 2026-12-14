@@ -11,6 +11,7 @@ import {
   decisionStatusSchema,
   pointsEntrySchema,
   pointsStandingSchema,
+  workforcePolicyBodySchema,
   workforcePolicySchema,
   workLocationInputSchema,
   workLocationSchema,
@@ -83,7 +84,7 @@ export const rewardsContract = c.router({
   saveWorkforcePolicy: {
     method: 'PUT',
     path: '/settings/workforce',
-    body: workforcePolicySchema,
+    body: workforcePolicyBodySchema,
     responses: { 200: settingsBody },
   },
   addWorkLocation: {

@@ -1,5 +1,5 @@
 import { Button, Card, describeError, Text } from '@oneohm/mobile-ui';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { useToast } from '@/components/toast';
 import { ATTENDANCE } from '@/copy/workforce';
 import { useConsent, useWorkday } from './use-workday';
@@ -19,7 +19,7 @@ export function LocationSharingCard() {
       </Text>
       <Text variant="body">{sharing ? ATTENDANCE.sharing : ATTENDANCE.notSharing}</Text>
       <Text variant="bodySm" tone="secondary">
-        {ATTENDANCE.consentBody(data.attendance.retentionDays)}
+        {ATTENDANCE.consentBody(data.attendance.retentionDays, Platform.OS === 'ios')}
       </Text>
       <Button
         label={sharing ? ATTENDANCE.stopSharing : ATTENDANCE.allow}
@@ -28,7 +28,9 @@ export function LocationSharingCard() {
         pending={consent.isPending}
         onPress={() => {
           if (consent.isPending) return;
-          consent.mutate(!sharing, { onError: (error) => toast(describeError(error)) });
+          consent.mutate(!sharing, {
+            onError: (error) => toast(describeError(error), { tone: 'error' }),
+          });
         }}
       />
     </Card>

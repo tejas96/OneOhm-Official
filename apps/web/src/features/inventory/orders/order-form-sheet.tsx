@@ -101,7 +101,11 @@ export function OrderFormSheet({
     if (!material.data) return;
     const next = linesFromMaterial(material.data);
     if (next.length === 0) toast({ tone: 'info', title: t('nothingToFill') });
-    setLines((current) => [...current.filter((line) => line.productId === null), ...next]);
+    // Keeps the other items typed so far; a blank line left from "Add product" goes.
+    setLines((current) => [
+      ...current.filter((line) => line.productId === null && line.description.trim() !== ''),
+      ...next,
+    ]);
   };
 
   const { subtotalPaise: subtotal, totalPaise: total } = draftTotals(lines);

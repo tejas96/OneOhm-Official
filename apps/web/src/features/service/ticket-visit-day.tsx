@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarCheck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { VisitCard } from '@/features/visits/visit-card';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
 import { useCan } from '@/providers/current-user';
@@ -81,6 +82,8 @@ export function TicketVisitDay({ ticket }: { readonly ticket: ServiceTicket }) {
           {ticket.visitOn ? t('move') : t('book')}
         </Button>
       </div>
+      {/* QA F4: one visit section; the customer can also pick the day and time. */}
+      <VisitCard scope={{ serviceRequestId: ticket.id }} compact />
     </section>
   );
 }

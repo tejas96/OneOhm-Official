@@ -96,7 +96,8 @@ export function StageTracker({ stages, variant = 'compact', className }: StageTr
             {variant === 'full' && (
               <span
                 className={cn(
-                  'truncate type-label',
+                  // Long names ("Commissioning") break with a hyphen, never cut (QA F32).
+                  'type-label leading-tight [overflow-wrap:break-word] [hyphens:auto]',
                   isCurrent(stage) ? 'text-ink' : 'text-ink-faint',
                 )}
                 title={stage.name}

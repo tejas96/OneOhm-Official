@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ServiceTicket } from '@oneohm/api-contracts';
 import { serviceRequests } from '@oneohm/database';
-import { visitDayProblem } from '@oneohm/domain';
+import { isWorkingDay, visitDayProblem } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { eq } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
+import { loadCalendar } from '../../common/calendar';
 import { conflict, invalid, notFound } from '../../common/http/errors';
 import { serviceRequestRows, toTicket } from '../../common/read-models/service-request-rows';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
@@ -37,6 +38,15 @@ export class ServiceVisitDayService {
     if (problem === 'resolved') throw conflict('This request is already resolved.', 'resolved');
     if (problem === 'past')
       throw invalid('Pick today or a later day.', { visitOn: 'This day has passed.' });
+    // A day off has no free time to book, which would read as "already has a visit then".
+    if (
+      visitOn !== null &&
+      visitOn !== before &&
+      !isWorkingDay(visitOn, await loadCalendar(this.db, this.env.BUSINESS_TIMEZONE))
+    )
+      throw invalid('We do not visit on a day off or a holiday.', {
+        visitOn: 'Pick a working day (Settings → Working time & holidays).',
+      });
     // Saving the day the customer picked confirms their pick (and tells them), though the ticket showed no day yet.
     const open = visitOn
       ? await openVisitFor(this.db, await targetOf(this.db, { serviceRequestId: id }))

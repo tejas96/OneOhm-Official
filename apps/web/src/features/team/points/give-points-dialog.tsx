@@ -41,7 +41,13 @@ export function GivePointsDialog({
   }, [open, reset]);
 
   const options = (people.data ?? [])
-    .filter((person) => person.status === 'active' && person.id !== me.id)
+    // Points are for staff: partner crews and resellers are paid, not scored.
+    .filter(
+      (person) =>
+        person.status === 'active' &&
+        person.id !== me.id &&
+        person.roles.some((role) => role.kind === 'staff'),
+    )
     .map((person) => ({
       value: person.id,
       label: person.fullName,

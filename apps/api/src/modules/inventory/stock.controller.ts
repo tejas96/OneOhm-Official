@@ -3,15 +3,18 @@ import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
 import { type Actor, assertCan } from '../../common/auth/actor';
 import { CurrentActor } from '../../common/auth/auth.decorators';
 import { apiContract } from '../../contract';
+import { pdfBody } from '../reports/reports.controller';
 import { MaterialService } from './material.service';
 import { VIEW_INVENTORY } from './procurement.controller';
 import { StockService } from './stock.service';
+import { StorePapersPdfService } from './store-papers-pdf.service';
 
 @Controller()
 export class StockController {
   constructor(
     private readonly stock: StockService,
     private readonly material: MaterialService,
+    private readonly papers: StorePapersPdfService,
   ) {}
 
   @TsRestHandler(apiContract.inventory.stock)
@@ -48,6 +51,11 @@ export class StockController {
         assertCan(actor, ...VIEW_INVENTORY);
         return { status: 200, body: await this.stock.dispatches() };
       },
+      dispatchPdf: async ({ params, query }) => {
+        assertCan(actor, ...VIEW_INVENTORY, 'projects.view_all');
+        const file = await this.papers.deliveryChallan(params.id);
+        return { status: 200, body: pdfBody(file, query.disposition) };
+      },
     });
   }
 
@@ -62,7 +70,12 @@ export class StockController {
         assertCan(actor, 'inventory.manage');
         return {
           status: 200,
-          body: await this.material.reserve(actor, params.id, body.locationId),
+          body: await this.material.reserve(
+            actor,
+            params.id,
+            body.locationId,
+            body.partial ?? false,
+          ),
         };
       },
       release: async ({ params }) => {

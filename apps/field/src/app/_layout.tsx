@@ -11,6 +11,10 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { queryClient } from '@/api/api';
 import { ToastProvider } from '@/components/toast';
+// Defines the duty route's background task: it must load with the app, before any screen.
+import '@/features/duty/duty-background';
+// Defines the site fence's background task, for the same reason.
+import '@/features/site-fence/fence-task';
 import { SessionProvider, useSession } from '@/session/session-provider';
 
 void SplashScreen.preventAutoHideAsync();
@@ -45,6 +49,10 @@ function RootNavigator() {
   useEffect(() => {
     if (settled) void SplashScreen.hideAsync();
   }, [settled]);
+  // Nothing routes while the saved session is checked (the splash is up), so the link the
+  // app opened with (a push alert, a reload of a task) is still the page shown after it;
+  // routing at once sent everyone to sign-in and then to Today.
+  if (!settled) return null;
   return (
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
@@ -58,7 +66,7 @@ function RootNavigator() {
         <Stack.Protected guard={state.status === 'signedIn'}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        <Stack.Protected guard={state.status === 'signedOut' || state.status === 'restoring'}>
+        <Stack.Protected guard={state.status === 'signedOut'}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
         <Stack.Protected guard={state.status === 'unreachable'}>

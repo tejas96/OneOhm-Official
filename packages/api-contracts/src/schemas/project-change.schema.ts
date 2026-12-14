@@ -111,6 +111,8 @@ export const projectChangeSchema = z.object({
     })
     .nullable(),
   raisedBy: z.string().nullable(),
+  /** Who raised it: they do not approve it while another manager can. */
+  raisedById: idSchema.nullable(),
   raisedAt: instantSchema,
   approvedBy: z.string().nullable(),
   approvedAt: instantSchema.nullable(),

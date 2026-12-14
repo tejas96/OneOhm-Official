@@ -18,6 +18,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, notFound } from '../../common/http/errors';
+import { approvingOwn } from '../../common/own-approval';
 import { DATABASE, type Database } from '../../config/core.module';
 import { QuotationPricingService } from '../quotations/quotation-pricing.service';
 import { QuotationsService } from '../quotations/quotations.service';
@@ -136,6 +137,13 @@ export class ProjectChangesService {
     const change = await this.row(id);
     if (change.status !== 'raised')
       throw conflict('Only a raised change can be approved.', 'not_raised');
+    const own = await approvingOwn(
+      this.db,
+      actor,
+      change.raisedByUserId,
+      'projects.manage',
+      'Someone else approves a change you raised. It is waiting with them.',
+    );
     const reason = change.reason;
     const fresh = await this.impactFor(
       change.projectId,
@@ -179,6 +187,7 @@ export class ProjectChangesService {
       await recordAudit(tx, actor.userId, 'project.change_approved', 'project', change.projectId, {
         changeId: id,
         quotationId: revision.id,
+        ...(own ? { selfApproved: true, reason: 'only_approver' } : {}),
       });
     });
     return this.view(id);

@@ -1,6 +1,6 @@
 import type { ServiceTicket } from '@oneohm/api-contracts';
 import { businessTimeZone } from '@oneohm/database';
-import { type SlaHours, slaDueDates } from '@oneohm/domain';
+import { type BusinessCalendar, type SlaHours, slaDueDates } from '@oneohm/domain';
 
 export type Patch = {
   status?: ServiceTicket['status'] | undefined;
@@ -20,6 +20,8 @@ export interface Recategory {
   readonly hours: SlaHours | null;
   /** A planned visit's day, which its fix-by time counts from. */
   readonly scheduledFor: string | null;
+  /** Working days and hours: clocks start when the office opens (QA F3). */
+  readonly calendar?: BusinessCalendar;
 }
 
 /**
@@ -31,7 +33,13 @@ export function changesFor(patch: Patch, before: Before, now: Date, recategory?:
   const answered = moving && patch.status !== 'open' && !before.respondedAt;
   const due =
     recategory?.hours &&
-    slaDueDates(recategory.hours, before.createdAt, recategory.scheduledFor, businessTimeZone());
+    slaDueDates(
+      recategory.hours,
+      before.createdAt,
+      recategory.scheduledFor,
+      businessTimeZone(),
+      recategory.calendar,
+    );
   return {
     ...(patch.status ? { status: patch.status } : {}),
     ...(patch.assigneeUserId !== undefined ? { assigneeUserId: patch.assigneeUserId } : {}),
