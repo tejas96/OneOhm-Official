@@ -1,10 +1,10 @@
 'use client';
 
-import type { RateCardValues } from '@oneohm/api-contracts';
-import { Field, Input, Select } from '@oneohm/design-system/web';
+import type { RateCardSettings, RateCardValues } from '@oneohm/api-contracts';
+import { Field, Input, Select, useToast } from '@oneohm/design-system/web';
 import { QUANTITY_PER, RATE_KINDS } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect } from 'react';
 import { hasUnsaved } from '@/lib/forms/unsaved';
 import { NumberInput } from '../number-input';
 import { SettingsSection } from '../settings-section';
@@ -13,6 +13,7 @@ import { BaseLocation, useBaseSaver } from './base-location';
 import { DecimalInput } from './decimal-input';
 import { ListEditor, RateSelect, SmallNumber } from './list-editor';
 import { SaveBar } from './save-bar';
+import { useCardDraft } from './use-card-draft';
 import { useCardSaver } from './use-card-saver';
 
 type Card = RateCardValues;
@@ -21,42 +22,49 @@ const NONE = 'none';
 
 /** What every job carries, extra floors, travel from the base, and site access. */
 export function JobTravelView({
-  card,
+  settings,
   onUnsaved,
 }: {
-  readonly card: Card;
+  readonly settings: RateCardSettings;
   readonly onUnsaved?: (unsaved: boolean) => void;
 }) {
   const t = useTranslations('costing.labour');
   const editorT = useTranslations('costing.editors');
-  const { save, form } = useCardSaver();
+  const settingsT = useTranslations('settings');
+  const toast = useToast();
+  const { save, form, stale, error, dialog } = useCardSaver();
   const company = useCompany();
-  const base = useBaseSaver(company.data);
-  const [draft, setDraft] = useState(card);
-  useEffect(() => setDraft(card), [card]);
-  const baseMoved = hasUnsaved(base.point, {
+  const place = useBaseSaver(company.data);
+  const { draft, setDraft, base, rebase, restart } = useCardDraft(settings);
+  const card = base.rates;
+  const placeMoved = hasUnsaved(place.point, {
     latitude: company.data?.baseLatitude ?? null,
     longitude: company.data?.baseLongitude ?? null,
   });
   useEffect(
-    () => onUnsaved?.(baseMoved || hasUnsaved(draft, card)),
-    [baseMoved, draft, card, onUnsaved],
+    () => onUnsaved?.(placeMoved || hasUnsaved(draft, card)),
+    [placeMoved, draft, card, onUnsaved],
   );
   const set = <K extends keyof Card>(key: K, value: Card[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const travel = (patch: Partial<Card['travel']>) => set('travel', { ...draft.travel, ...patch });
   const errors = form.fieldErrors;
   const labour = card.rateLines.filter((line) => line.kind === 'labour');
+  // The card first: going back from a warning then leaves nothing half saved.
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const changed = hasUnsaved(draft, card);
+    if (changed) {
+      const saved = await save(draft, base);
+      if (!saved) return;
+      rebase(saved, draft);
+    }
+    // Only the base location was saved: say so here, the card save says it itself.
+    if ((await place.save()) && !changed) toast({ title: settingsT('saved'), tone: 'success' });
+  };
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-8"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (await base.save()) await save(draft);
-      }}
-    >
+    <form noValidate className="flex flex-col gap-8" onSubmit={submit}>
       <SettingsSection title={t('jobItems')} description={t('jobItemsHint')}>
         <ListEditor<Item>
           items={draft.jobItems}
@@ -171,7 +179,7 @@ export function JobTravelView({
             />
           </Field>
         </div>
-        <BaseLocation saver={base} />
+        <BaseLocation saver={place} />
       </SettingsSection>
 
       <SettingsSection title={t('access')} description={t('accessHint')}>
@@ -194,7 +202,19 @@ export function JobTravelView({
         </div>
       </SettingsSection>
 
-      <SaveBar error={form.error ?? base.error} pending={form.pending || base.pending} />
+      <SaveBar
+        error={error ?? place.error}
+        pending={form.pending || place.pending}
+        onLoadLatest={
+          stale
+            ? () => {
+                restart(settings);
+                form.reset();
+              }
+            : undefined
+        }
+      />
+      {dialog}
     </form>
   );
 }

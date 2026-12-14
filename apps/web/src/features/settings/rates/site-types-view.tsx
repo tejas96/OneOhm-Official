@@ -1,6 +1,6 @@
 'use client';
 
-import type { RateCardValues } from '@oneohm/api-contracts';
+import type { RateCardSettings } from '@oneohm/api-contracts';
 import { Button, ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import { type SiteSetup, type StructureType, structureKinds } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
@@ -19,11 +19,16 @@ interface Row {
  * What a quick quote assumes about each kind of site until the survey measures it
  * (PRD 3.9): the structure and its parts, the cable routes, the crew and equipment.
  */
-export function SiteTypesView({ card }: { readonly card: RateCardValues }) {
+export function SiteTypesView({ settings }: { readonly settings: RateCardSettings }) {
+  const card = settings.rates;
   const t = useTranslations('costing.sites');
   const routeT = useTranslations('costing.routes');
-  const [editing, setEditing] = useState<StructureType | null>(null);
-  const [adding, setAdding] = useState(false);
+  // The card as it was when the sheet opened: a reload meanwhile must not hide a clash.
+  const [editing, setEditing] = useState<{
+    readonly type: StructureType;
+    readonly settings: RateCardSettings;
+  } | null>(null);
+  const [adding, setAdding] = useState<RateCardSettings | null>(null);
   const nameOf = useKindName();
   const kinds = structureKinds(card).map((kind) => ({ type: kind.key, site: kind.site }));
   const archived = kinds.filter((row) => row.site.archived);
@@ -38,7 +43,7 @@ export function SiteTypesView({ card }: { readonly card: RateCardValues }) {
         <span className="flex min-w-0 flex-col">
           <button
             type="button"
-            onClick={() => setEditing(row.type)}
+            onClick={() => setEditing({ type: row.type, settings })}
             className="oh-stretched-link truncate text-left type-body font-medium text-ink hover:text-accent"
           >
             {nameOf(row.type, row.site)}
@@ -100,7 +105,7 @@ export function SiteTypesView({ card }: { readonly card: RateCardValues }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <p className="max-w-2xl type-body-sm text-ink-muted">{t('intro')}</p>
-        <Button variant="primary" leadingIcon={<Plus />} onClick={() => setAdding(true)}>
+        <Button variant="primary" leadingIcon={<Plus />} onClick={() => setAdding(settings)}>
           {t('add.open')}
         </Button>
       </div>
@@ -121,14 +126,18 @@ export function SiteTypesView({ card }: { readonly card: RateCardValues }) {
           />
         </section>
       )}
-      <SiteTypeSheet card={card} type={editing} onClose={() => setEditing(null)} />
+      <SiteTypeSheet
+        settings={editing?.settings ?? settings}
+        type={editing?.type ?? null}
+        onClose={() => setEditing(null)}
+      />
       <AddStructureKind
-        card={card}
-        open={adding}
-        onClose={() => setAdding(false)}
-        onAdded={(key) => {
-          setAdding(false);
-          setEditing(key);
+        settings={adding ?? settings}
+        open={adding !== null}
+        onClose={() => setAdding(null)}
+        onAdded={(type, saved) => {
+          setAdding(null);
+          setEditing({ type, settings: saved });
         }}
       />
     </div>

@@ -1,17 +1,17 @@
 'use client';
 
-import type { RateCardValues } from '@oneohm/api-contracts';
+import type { RateCardSettings } from '@oneohm/api-contracts';
 import { SegmentedControl } from '@oneohm/design-system/web';
 import { DEFAULT_SQM_PER_KWP, PRICING_MODES } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { hasUnsaved } from '@/lib/forms/unsaved';
 import { SettingsSection } from '../settings-section';
 import { RowGroup, ValueRow } from './rate-rows';
 import { SaveBar } from './save-bar';
+import { useCardDraft } from './use-card-draft';
 import { useCardSaver } from './use-card-saver';
 
-type Card = RateCardValues;
 type ShareKey =
   | 'contingencyBp'
   | 'toleranceBp'
@@ -31,17 +31,16 @@ const TAXES: readonly ShareKey[] = ['goodsTaxBp', 'serviceTaxBp'];
 
 /** How cost becomes price, and the allowances and approvals around it (PRD 3.9 D). */
 export function PricingRulesView({
-  card,
+  settings,
   onUnsaved,
 }: {
-  readonly card: Card;
+  readonly settings: RateCardSettings;
   readonly onUnsaved?: (unsaved: boolean) => void;
 }) {
   const t = useTranslations('costing.rules');
-  const { save, form } = useCardSaver();
-  const [draft, setDraft] = useState(card);
-  useEffect(() => setDraft(card), [card]);
-  useEffect(() => onUnsaved?.(hasUnsaved(draft, card)), [draft, card, onUnsaved]);
+  const { save, form, stale, error, dialog } = useCardSaver();
+  const { draft, setDraft, base, rebase, restart } = useCardDraft(settings);
+  useEffect(() => onUnsaved?.(hasUnsaved(draft, base.rates)), [draft, base, onUnsaved]);
   const errors = form.fieldErrors;
   const share = (key: ShareKey) => (
     <ValueRow
@@ -61,7 +60,8 @@ export function PricingRulesView({
       className="flex flex-col gap-8"
       onSubmit={async (event) => {
         event.preventDefault();
-        await save(draft);
+        const saved = await save(draft, base);
+        if (saved) rebase(saved, draft);
       }}
     >
       <SettingsSection title={t('pricing')} description={t('pricingHint')}>
@@ -104,7 +104,19 @@ export function PricingRulesView({
         <RowGroup>{TAXES.map(share)}</RowGroup>
       </SettingsSection>
 
-      <SaveBar error={form.error} pending={form.pending} />
+      <SaveBar
+        error={error}
+        pending={form.pending}
+        onLoadLatest={
+          stale
+            ? () => {
+                restart(settings);
+                form.reset();
+              }
+            : undefined
+        }
+      />
+      {dialog}
     </form>
   );
 }
