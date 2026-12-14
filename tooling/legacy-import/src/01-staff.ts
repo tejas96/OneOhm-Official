@@ -7,29 +7,9 @@ import type pg from 'pg';
 import { claimRun, releaseRun } from './guard.js';
 import { connect, ensureShared, Ledger, one, phoneE164, remember, tidy } from './shared.js';
 import { findLinks, fingerprint, LINK_AREA } from './staff-links.js';
+import { newRoles } from './staff-map.js';
 
 const AREA = 'staff';
-
-/** Old role code → new role keys. field_worker and pricing_viewer are handled separately. */
-const ROLE_MAP: Record<string, string[]> = {
-  sales_executive: ['sales'],
-  execution: ['execution'],
-  liaisoning: ['liaisoning'],
-  loan: ['loan'],
-  accounts_manager: ['accounts'],
-  inventory_manager: ['procurement', 'store'],
-  store: ['store'],
-  '1dispatch_team': ['dispatch'],
-  admin: ['admin'],
-  super_admin: ['super_admin'],
-  reseller: ['reseller'],
-};
-/** "Field worker" only meant "does field visits": the department decides the real role. */
-const FIELD_WORKER_BY_DEPT: Record<string, string> = {
-  sales: 'sales',
-  execution: 'execution',
-  management: 'admin',
-};
 
 type OldStaff = {
   id: string;
@@ -63,18 +43,6 @@ type OldStaff = {
   avatar_url: string | null;
   roles: string[] | null;
 };
-
-export function newRoles(s: Pick<OldStaff, 'roles' | 'department' | 'profile_kind'>): string[] {
-  const old = (s.roles ?? []).filter((r) => r !== 'customer');
-  if (s.profile_kind === 'reseller' || old.includes('reseller')) return ['reseller'];
-  const keys = new Set<string>();
-  for (const r of old) for (const k of ROLE_MAP[r] ?? []) keys.add(k);
-  if (old.includes('field_worker')) {
-    const byDept = FIELD_WORKER_BY_DEPT[(s.department ?? '').trim().toLowerCase()];
-    if (byDept) keys.add(byDept);
-  }
-  return [...keys].sort();
-}
 
 const fixTypos = (t: string | undefined) => t?.replace(/Liasioning/gi, 'Liaisoning');
 /** Owner: capitalise each word ("rutuja chavan" → "Rutuja Chavan"); the rest stays as typed. */
