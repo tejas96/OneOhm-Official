@@ -128,26 +128,40 @@ export class CatalogAdminService {
     return this.rateCard();
   }
 
-  /** Every product a rate line names must be in the catalog and in use. */
+  /** Every product a rate line names must be in the catalog, in use and fit the line. */
   private async assertRateProducts(rates: RateCardValues): Promise<void> {
     const ids = [...new Set(rates.rateLines.flatMap((line) => line.productId ?? []))];
     if (ids.length === 0) return;
     const found = await this.db
-      .select({ id: products.id, active: products.active })
+      .select({
+        id: products.id,
+        active: products.active,
+        category: products.category,
+        unit: products.unit,
+      })
       .from(products)
       .where(inArray(products.id, ids));
     const problem = rateProductProblem(rates.rateLines, found);
     if (!problem) return;
-    throw invalid(
-      problem.archived
-        ? 'A rate is linked to an archived product.'
-        : 'A rate names a product that is not in the catalog.',
-      {
-        [`rateLines.${problem.index}.productId`]: problem.archived
-          ? 'Pick a product that is in use, or unlink it.'
-          : 'Pick the product again.',
-      },
-    );
+    const unit = found.find(
+      (product) => product.id === rates.rateLines[problem.index]?.productId,
+    )?.unit;
+    const [message, box] = {
+      missing: ['A rate names a product that is not in the catalog.', 'Pick the product again.'],
+      archived: [
+        'A rate is linked to an archived product.',
+        'Pick a product that is in use, or unlink it.',
+      ],
+      category: [
+        'A rate is linked to a product of another kind.',
+        'Pick a product of the same kind.',
+      ],
+      unit: [
+        'A rate and its product are counted in different units.',
+        `The product is counted in ${unit}. Use the same unit.`,
+      ],
+    }[problem.reason] as [string, string];
+    throw invalid(message, { [`rateLines.${problem.index}.productId`]: box });
   }
 
   /** Draft and sent quotes must still price: a rate their detail names cannot go. */

@@ -2,7 +2,7 @@ import type { RateCardSettings } from '@oneohm/api-contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb, rows } from '../support/db';
 import { Session } from '../support/http';
-import { retireProducts } from '../support/products';
+import { addProduct, goodsBody, retireProducts } from '../support/products';
 
 type Refusal = { code: string; fieldErrors?: Record<string, string> };
 
@@ -68,5 +68,42 @@ describe('The rate card', () => {
     const late = await save(opened.rates, opened.version);
     expect(late.status).toBe(409);
     expect(late.body.code).toBe('stale');
+  });
+
+  it('a rate line takes only a product of its kind, counted in its unit', async () => {
+    const opened = await open();
+    const index = opened.rates.rateLines.findIndex(
+      ({ kind, unit }) => kind === 'cable' && unit === 'm',
+    );
+    const box = `rateLines.${index}.productId`;
+    const link = (card: RateCardSettings, productId: string | null) =>
+      save(
+        {
+          ...card.rates,
+          rateLines: card.rates.rateLines.map((line, at) =>
+            at === index ? { ...line, productId } : line,
+          ),
+        },
+        card.version,
+      );
+    const switchgear = await addProduct(admin, goodsBody('electrical', 'nos'));
+    const drum = await addProduct(admin, goodsBody('cable', 'lot'));
+    for (const wrong of [switchgear, drum]) {
+      const refused = await link(opened, wrong.id);
+      expect(refused.status, wrong.name).toBe(400);
+      expect(refused.body.fieldErrors).toHaveProperty([box]);
+    }
+
+    const cable = await addProduct(admin, goodsBody('cable', 'm'));
+    const linked = await link(opened, cable.id);
+    expect(linked.status).toBe(200);
+    for (const change of [{ unit: 'lot' }, { category: 'other' }, { active: false }]) {
+      const refused = await admin.raw<Refusal>('PATCH', `/catalog/products/${cable.id}`, change);
+      expect(refused.status, JSON.stringify(change)).toBe(409);
+      expect(refused.body.code).toBe('product_on_rate_card');
+    }
+    expect((await link(linked.body, null)).status).toBe(200);
+    const free = await admin.raw('PATCH', `/catalog/products/${cable.id}`, { unit: 'lot' });
+    expect(free.status).toBe(200);
   });
 });

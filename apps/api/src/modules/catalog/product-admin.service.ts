@@ -60,7 +60,10 @@ export class ProductAdminService {
       const changes = changesOf(existing, patch);
       const next = { ...existing, ...changes };
       if (next.sku !== existing.sku) await assertSkuFree(tx, next.sku, id);
-      if (next.category !== existing.category && (await productInUse(tx, id))) {
+      const moved = next.category !== existing.category;
+      if (moved || next.unit !== existing.unit || (existing.active && !next.active))
+        await this.assertNotOnRateCard(id);
+      if (moved && (await productInUse(tx, id))) {
         throw invalid(
           'This product is already used in quotes, orders or stock, so its category cannot change. Add a new product instead.',
           { category: 'Already used. Add a new product instead.' },
@@ -68,7 +71,6 @@ export class ProductAdminService {
       }
       if (next.active) assertProductShape(next);
       else assertShapeKept(existing, next);
-      if (existing.active && !next.active) await this.assertNotOnRateCard(id);
       const [saved] = await tx
         .update(products)
         .set({ ...changes, version: sql`${products.version} + 1`, updatedAt: new Date() })
@@ -87,12 +89,12 @@ export class ProductAdminService {
     return product;
   }
 
-  /** A product a rate line sells cannot be archived: the rate would sell it on. */
+  /** A rate line sells it at its price: it stays in use, of the same kind and in the same unit. */
   private async assertNotOnRateCard(id: string): Promise<void> {
     const using = rateLinesUsing((await this.catalog.rateCard()).rateLines, id);
     if (using.length === 0) return;
     throw conflict(
-      `This product is linked to the rate card (${using.join(', ')}). Unlink it there before archiving it.`,
+      `This product is linked to the rate card (${using.join(', ')}). Unlink it there first.`,
       'product_on_rate_card',
     );
   }
