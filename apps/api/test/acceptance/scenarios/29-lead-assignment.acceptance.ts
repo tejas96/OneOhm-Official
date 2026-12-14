@@ -1,6 +1,7 @@
 import type { LeadAssignmentRulesRecord, LeaveRequestRecord } from '@oneohm/api-contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb, rows } from '../support/db';
+import { wholeWorkingDay } from '../support/duty-alerts';
 import { Session } from '../support/http';
 import { type OwnPerson, ownPerson, retire } from '../support/people';
 import { addDays, today, uniquePhone } from '../support/sales';
@@ -88,7 +89,10 @@ describe('Lead assignment', () => {
   it('skips the person on approved leave today', async () => {
     const away = await Session.code(aarav.phone);
     const window = { leaveType: 'casual', fromDate: today(), toDate: today(), halfDay: false };
-    const asked = await away.post<LeaveRequestRecord>('/leave', window);
+    // Leave for today is emergency leave (QA F6), and only a working day can be taken off.
+    const asked = await wholeWorkingDay(admin, () =>
+      away.post<LeaveRequestRecord>('/leave', { ...window, emergency: true }),
+    );
     const approved = await hr.post<LeaveRequestRecord>(`/leave/${asked.id}/decide`, {
       approve: true,
     });
