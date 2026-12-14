@@ -13,14 +13,12 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { STRUCTURE_KINDS_KEY } from '@/features/quotations/structure-kinds';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { hasUnsaved } from '@/lib/forms/unsaved';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useFocusReturn } from '@/lib/forms/use-focus-return';
 import { allProductsQuery, SETTINGS_KEYS } from '../use-settings';
+import type { CardQuestion } from './card-question';
 import { CardSaveDialog } from './card-save-dialog';
-
-interface Question {
-  readonly warnings: readonly CardWarning[];
-  readonly answer: (save: boolean) => void;
-}
 
 /** The warnings this change adds, with every linked rate judged by its product. */
 function warningsOf(
@@ -50,8 +48,9 @@ export function useCardSaver() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const form = useApiForm();
-  const [question, setQuestion] = useState<Question | null>(null);
+  const [question, setQuestion] = useState<CardQuestion | null>(null);
   const waiting = useRef(false);
+  const focus = useFocusReturn();
   const stale = form.code === 'stale';
 
   useEffect(() => {
@@ -60,8 +59,11 @@ export function useCardSaver() {
 
   const confirmed = async (warnings: readonly CardWarning[]): Promise<boolean> => {
     if (warnings.length === 0) return true;
-    const save = await new Promise<boolean>((answer) => setQuestion({ warnings, answer }));
+    const save = await new Promise<boolean>((answer) =>
+      setQuestion({ warnings, at: Date.now(), answer }),
+    );
     setQuestion(null);
+    if (!save) focus.giveBack();
     return save;
   };
 
@@ -70,7 +72,15 @@ export function useCardSaver() {
     base: RateCardSettings,
   ): Promise<RateCardSettings | undefined> => {
     if (waiting.current) return undefined;
+    // Nothing typed: another version would only refuse somebody else's save. The starter
+    // card is saved as it is to make it OneOhm's own.
+    if (!base.starter && !hasUnsaved(next, base.rates)) {
+      toast({ title: settingsT('saved'), tone: 'success' });
+      return base;
+    }
     waiting.current = true;
+    // Now: the Save button lets go of the focus while it works.
+    focus.keep();
     try {
       // Without the products a missing cost would go unseen, so their error stops the save.
       const products = await form.run(() => queryClient.ensureQueryData(allProductsQuery));

@@ -18,6 +18,15 @@ describe('migration journal', () => {
     });
   });
 
+  it('gives every old inverter its type', () => {
+    // Written by hand: a migration generated again after a merge loses it, and then every
+    // inverter on live asks for its type before it can be saved.
+    const file = entries.find((entry) => entry.tag.endsWith('_product_form'))?.tag;
+    expect(readFileSync(join(FOLDER, `${file}.sql`), 'utf8')).toContain(
+      'UPDATE "products" SET "technology"',
+    );
+  });
+
   it('has one SQL file for each entry', () => {
     const files = readdirSync(FOLDER)
       .filter((file) => file.endsWith('.sql'))

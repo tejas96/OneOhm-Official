@@ -159,6 +159,13 @@ describe('product warnings', () => {
     expect(codes({ ...panel, id: 'a' }, [{ ...twin, dcr: false }])).toEqual([]);
   });
 
+  it('warns about a copy of other goods too, whatever their DCR holds', () => {
+    // Only a panel has a DCR choice: a new draft holds null, a saved product false.
+    expect(codes({ ...inverter, dcr: null }, [{ ...inverter, sku: 'I2', dcr: false }])).toEqual([
+      'duplicate',
+    ]);
+  });
+
   it('stays quiet while the form is half filled', () => {
     expect(
       codes({

@@ -53,7 +53,7 @@ export function JobTravelView({
   // The card first: going back from a warning then leaves nothing half saved.
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const changed = hasUnsaved(draft, card);
+    const changed = base.starter || hasUnsaved(draft, card);
     if (changed) {
       const saved = await save(draft, base);
       if (!saved) return;

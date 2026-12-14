@@ -71,7 +71,7 @@ export function draftFrom(product: Product): ProductDraft {
 }
 
 /**
- * Another category: its usual unit and GST, and no value of the old one, because the same
+ * Another category: its usual unit and GST, and no value or HSN code of the old one, because the same
  * box can mean something else (a panel's technology is not an inverter's type). Back on
  * the category of the `saved` product, that product's details return.
  */
@@ -92,6 +92,8 @@ export function changeCategory(
     dcr: home ? home.dcr : null,
     unit: home ? home.unit : (CATEGORY_UNITS[category][0] ?? 'nos'),
     taxRateBp: home ? home.taxRateBp : usualGst(category),
+    // A product's own code prints on tax invoices: a cable must not carry a panel's.
+    hsnSac: home ? home.hsnSac : null,
   };
 }
 

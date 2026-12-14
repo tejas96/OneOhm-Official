@@ -62,14 +62,14 @@ export class ProductAdminService {
       if (next.sku !== existing.sku) await assertSkuFree(tx, next.sku, id);
       const moved = next.category !== existing.category;
       if (moved || next.unit !== existing.unit || (existing.active && !next.active))
-        await this.assertNotOnRateCard(id);
+        await this.assertNotOnRateCard(tx, id);
       if (moved && (await productInUse(tx, id))) {
         throw invalid(
           'This product is already used in quotes, orders or stock, so its category cannot change. Add a new product instead.',
           { category: 'Already used. Add a new product instead.' },
         );
       }
-      if (next.active) assertProductShape(next);
+      if (next.active) assertOnSale(next);
       else assertShapeKept(existing, next);
       const [saved] = await tx
         .update(products)
@@ -90,8 +90,8 @@ export class ProductAdminService {
   }
 
   /** A rate line sells it at its price: it stays in use, of the same kind and in the same unit. */
-  private async assertNotOnRateCard(id: string): Promise<void> {
-    const using = rateLinesUsing((await this.catalog.rateCard()).rateLines, id);
+  private async assertNotOnRateCard(db: DatabaseExecutor, id: string): Promise<void> {
+    const using = rateLinesUsing((await this.catalog.rateCard(db)).rateLines, id);
     if (using.length === 0) return;
     throw conflict(
       `This product is linked to the rate card (${using.join(', ')}). Unlink it there first.`,
@@ -117,6 +117,13 @@ function changesOf(existing: ProductRow, { version, ...patch }: ProductPatch) {
         );
   const changes = { ...moved, ...edited };
   return { ...changes, ...offCategoryValues({ ...existing, ...changes }) };
+}
+
+/** On sale means on new quotations: it needs a price and everything its category asks for. */
+function assertOnSale(product: ProductRow): void {
+  if (product.pricePaise <= 0)
+    throw invalid('A product on sale needs a price.', { pricePaise: 'Add the selling price.' });
+  assertProductShape(product);
 }
 
 async function assertSkuFree(db: DatabaseExecutor, sku: string, exceptId?: string): Promise<void> {

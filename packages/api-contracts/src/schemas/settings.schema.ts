@@ -38,7 +38,7 @@ export const productInputSchema = z.object({
   }),
   unit: unitSchema,
   wattageWp: z.number().int().positive().max(2000).nullable(),
-  ratedW: z.number().int().positive().max(5_000_000).nullable(),
+  ratedW: z.number().int().positive().max(5_000_000, 'Use at most 5000 kW.').nullable(),
   dcr: z.boolean(),
   pricePaise: amountSchema,
   costPaise: amountSchema,

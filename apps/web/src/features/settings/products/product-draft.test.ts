@@ -96,6 +96,13 @@ describe('a product draft', () => {
     expect(changeCategory(away, 'panel', saved)).toEqual(draftFrom(saved));
   });
 
+  it('does not keep the HSN code of another category, and brings the saved one back', () => {
+    const coded = { ...saved, hsnSac: '85414300' };
+    const away = changeCategory(draftFrom(coded), 'cable', coded);
+    expect(away.hsnSac).toBeNull();
+    expect(changeCategory(away, 'panel', coded).hsnSac).toBe('85414300');
+  });
+
   it('names every problem at once', () => {
     expect(Object.keys(draftProblems(BLANK_DRAFT)).sort()).toEqual([
       'brand',
@@ -144,6 +151,41 @@ describe('a product draft', () => {
     });
     expect(body).not.toHaveProperty('version');
     expect(() => createBody({ ...draftFrom(saved), category: 'transport' })).toThrow();
+  });
+
+  it('sees a copy of an inverter that a person adds again', () => {
+    const inverter: Product = {
+      ...saved,
+      id: '00000000-0000-4000-8000-000000000002',
+      category: 'inverter',
+      name: 'Goodwe 5KW 1-Phase On-Grid Inverter',
+      brand: 'Goodwe',
+      sku: 'INV-1',
+      wattageWp: null,
+      minWattageWp: null,
+      maxWattageWp: null,
+      performanceWarrantyYears: null,
+      ratedW: 5_000,
+      phase: 'single',
+      technology: 'On-grid',
+      efficiencyBp: null,
+      dcr: false,
+      pricePaise: 31_800_00,
+      costPaise: 0,
+    };
+    const typed = {
+      ...changeCategory(BLANK_DRAFT, 'inverter'),
+      name: inverter.name,
+      brand: inverter.brand,
+      sku: 'INV-2',
+      ratedW: 5_000,
+      phase: 'single' as const,
+      technology: 'On-grid',
+      pricePaise: 31_800_00,
+    };
+    expect(productWarnings(warnedDraft(typed, null), [inverter])).toEqual([
+      { code: 'duplicate', values: { sku: 'INV-1' } },
+    ]);
   });
 
   it('never calls a product a copy of itself', () => {

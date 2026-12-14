@@ -1,6 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Discom, DiscomInput, RateCardSettings, RateCardValues } from '@oneohm/api-contracts';
-import { discoms, products, quotations, rateCards, STARTER_RATE_CARD_NAME } from '@oneohm/database';
+import {
+  type DatabaseExecutor,
+  discoms,
+  products,
+  quotations,
+  rateCards,
+  STARTER_RATE_CARD_NAME,
+} from '@oneohm/database';
 import { type CostingCard, toCostingCard } from '@oneohm/domain';
 import { and, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
@@ -97,7 +104,7 @@ export class CatalogAdminService {
   ): Promise<RateCardSettings> {
     await this.db.transaction(async (tx) => {
       const [row] = await tx
-        .select({ id: rateCards.id, version: rateCards.version })
+        .select({ id: rateCards.id, version: rateCards.version, rates: rateCards.rates })
         .from(rateCards)
         .orderBy(desc(rateCards.updatedAt))
         .limit(1)
@@ -105,9 +112,10 @@ export class CatalogAdminService {
       if (!row) throw notFound('The rate card');
       if (cardVersion !== undefined && cardVersion !== row.version)
         throw conflict('Someone else changed the rate card. Reload and try again.', 'stale');
-      await this.assertRateProducts(rates);
-      assertStructureKindsKept((await this.rateCard()).rates, rates);
-      await this.assertOpenQuotesKept(rates);
+      const current = toCostingCard(row.rates);
+      await assertRateProducts(tx, rates);
+      assertStructureKindsKept(current, rates);
+      await assertOpenQuotesKept(tx, current, rates);
       // A linked product's GST is read from the catalog when pricing, never stored here.
       const saved = {
         ...rates,
@@ -127,56 +135,59 @@ export class CatalogAdminService {
     // After the commit: `rateCard` reads on another connection.
     return this.rateCard();
   }
+}
 
-  /** Every product a rate line names must be in the catalog, in use and fit the line. */
-  private async assertRateProducts(rates: RateCardValues): Promise<void> {
-    const ids = [...new Set(rates.rateLines.flatMap((line) => line.productId ?? []))];
-    if (ids.length === 0) return;
-    const found = await this.db
-      .select({
-        id: products.id,
-        active: products.active,
-        category: products.category,
-        unit: products.unit,
-      })
-      .from(products)
-      .where(inArray(products.id, ids));
-    const problem = rateProductProblem(rates.rateLines, found);
-    if (!problem) return;
-    const unit = found.find(
-      (product) => product.id === rates.rateLines[problem.index]?.productId,
-    )?.unit;
-    const [message, box] = {
-      missing: ['A rate names a product that is not in the catalog.', 'Pick the product again.'],
-      archived: [
-        'A rate is linked to an archived product.',
-        'Pick a product that is in use, or unlink it.',
-      ],
-      category: [
-        'A rate is linked to a product of another kind.',
-        'Pick a product of the same kind.',
-      ],
-      unit: [
-        'A rate and its product are counted in different units.',
-        `The product is counted in ${unit}. Use the same unit.`,
-      ],
-    }[problem.reason] as [string, string];
-    throw invalid(message, { [`rateLines.${problem.index}.productId`]: box });
-  }
+/** Every product a rate line names must be in the catalog, in use and fit the line. */
+async function assertRateProducts(db: DatabaseExecutor, rates: RateCardValues): Promise<void> {
+  const ids = [...new Set(rates.rateLines.flatMap((line) => line.productId ?? []))];
+  if (ids.length === 0) return;
+  const found = await db
+    .select({
+      id: products.id,
+      active: products.active,
+      category: products.category,
+      unit: products.unit,
+    })
+    .from(products)
+    .where(inArray(products.id, ids));
+  const problem = rateProductProblem(rates.rateLines, found);
+  if (!problem) return;
+  const unit = found.find(
+    (product) => product.id === rates.rateLines[problem.index]?.productId,
+  )?.unit;
+  const [message, box] = {
+    missing: ['A rate names a product that is not in the catalog.', 'Pick the product again.'],
+    archived: [
+      'A rate is linked to an archived product.',
+      'Pick a product that is in use, or unlink it.',
+    ],
+    category: [
+      'A rate is linked to a product of another kind.',
+      'Pick a product of the same kind.',
+    ],
+    unit: [
+      'A rate and its product are counted in different units.',
+      `The product is counted in ${unit}. Use the same unit.`,
+    ],
+  }[problem.reason] as [string, string];
+  throw invalid(message, { [`rateLines.${problem.index}.productId`]: box });
+}
 
-  /** Draft and sent quotes must still price: a rate their detail names cannot go. */
-  private async assertOpenQuotesKept(rates: RateCardValues): Promise<void> {
-    const open = await this.db
-      .select({ number: quotations.number, costing: quotations.costing })
-      .from(quotations)
-      .where(and(inArray(quotations.status, ['draft', 'sent']), isNotNull(quotations.costing)));
-    if (open.length === 0) return;
-    const current = toCostingCard((await this.rateCard()).rates);
-    const broken = quotesBrokenBy(current, rates as CostingCard, open);
-    if (broken.length === 0) return;
-    throw conflict(
-      `${broken.length === 1 ? '1 open quote uses' : `${broken.length} open quotes use`} a rate you removed or changed (${broken.slice(0, 5).join(', ')}). Edit those quotes first, or keep the rate.`,
-      'rate_in_use',
-    );
-  }
+/** Draft and sent quotes must still price: a rate their detail names cannot go. */
+async function assertOpenQuotesKept(
+  db: DatabaseExecutor,
+  current: CostingCard,
+  rates: RateCardValues,
+): Promise<void> {
+  const open = await db
+    .select({ number: quotations.number, costing: quotations.costing })
+    .from(quotations)
+    .where(and(inArray(quotations.status, ['draft', 'sent']), isNotNull(quotations.costing)));
+  if (open.length === 0) return;
+  const broken = quotesBrokenBy(current, rates as CostingCard, open);
+  if (broken.length === 0) return;
+  throw conflict(
+    `${broken.length === 1 ? '1 open quote uses' : `${broken.length} open quotes use`} a rate you removed or changed (${broken.slice(0, 5).join(', ')}). Edit those quotes first, or keep the rate.`,
+    'rate_in_use',
+  );
 }

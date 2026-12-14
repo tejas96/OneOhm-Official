@@ -1,5 +1,4 @@
-/** A second press sooner than this is the same click, not an answer to the warnings. */
-const READ_MS = 1_000;
+import { isSameClick } from '@/lib/forms/same-click';
 
 /**
  * What one press of Save does: show the boxes to fix, show warnings the person has not seen
@@ -16,5 +15,5 @@ export function saveStep(input: {
   if (input.problems > 0) return 'problems';
   if (input.warnings === '') return 'save';
   if (input.warnings !== input.shown) return 'warn';
-  return input.now - input.shownAt < READ_MS ? 'wait' : 'save';
+  return isSameClick(input.shownAt, input.now) ? 'wait' : 'save';
 }

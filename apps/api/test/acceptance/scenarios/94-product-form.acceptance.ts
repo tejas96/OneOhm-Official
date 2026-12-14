@@ -166,6 +166,13 @@ describe('The product form', () => {
     expect((await patch(product.id, { active: true })).status).toBe(400);
   });
 
+  it('a product without a price cannot go on sale', async () => {
+    const product = await addProduct(admin, inverterBody({ active: false, pricePaise: 0 }));
+    const refused = await patch(product.id, { active: true });
+    expect(refused.status).toBe(400);
+    expect(refused.body.fieldErrors).toHaveProperty('pricePaise');
+  });
+
   it('an archived panel cannot lose its wattage', async () => {
     const panel = await addProduct(admin, panelBody());
     const refused = await patch(panel.id, {

@@ -31,6 +31,9 @@ describe('the sentence of each rate card warning', () => {
     expect(say('margin_products', '104')).toBe(
       '104 products have no cost. With “cost plus margin”, quotations that use them will be refused.',
     );
+    expect(say('margin_products', '1')).toBe(
+      '1 product has no cost. With “cost plus margin”, quotations that use it will be refused.',
+    );
     expect(say('duplicate_name', 'Rail')).toBe('Two rates have the name Rail.');
     expect(say('discount_limit', '100%')).toBe('A discount up to 100% needs no approval.');
     expect(say('zero_gst', 'goods')).toBe('GST is 0% for goods.');

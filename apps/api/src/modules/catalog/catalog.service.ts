@@ -1,6 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Company, Discom, Product } from '@oneohm/api-contracts';
-import { companyProfile, discoms, products, properties, rateCards } from '@oneohm/database';
+import {
+  companyProfile,
+  type DatabaseExecutor,
+  discoms,
+  products,
+  properties,
+  rateCards,
+} from '@oneohm/database';
 import { type LineCategory, type RateCard, toCostingCard, withCatalogPrices } from '@oneohm/domain';
 import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
@@ -45,12 +52,9 @@ export class CatalogService {
     }));
   }
 
-  async rateCard(): Promise<RateCard> {
-    const [row] = await this.db
-      .select()
-      .from(rateCards)
-      .orderBy(desc(rateCards.updatedAt))
-      .limit(1);
+  /** `db`: the transaction, when one is open; a second connection could wait on it for ever. */
+  async rateCard(db: DatabaseExecutor = this.db): Promise<RateCard> {
+    const [row] = await db.select().from(rateCards).orderBy(desc(rateCards.updatedAt)).limit(1);
     if (!row) throw notFound('The rate card');
     return toCostingCard(row.rates);
   }

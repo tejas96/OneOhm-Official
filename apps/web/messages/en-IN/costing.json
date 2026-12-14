@@ -324,7 +324,7 @@
       "below_cost": "{label} sells below its cost.",
       "double_labour": "{label} has a crew, and installation is also charged per kW. Labour is counted twice.",
       "margin_no_cost": "{label} has no cost. With “cost plus margin”, quotations will be refused.",
-      "margin_products": "{label} products have no cost. With “cost plus margin”, quotations that use them will be refused.",
+      "margin_products": "{label, plural, one {# product has no cost. With “cost plus margin”, quotations that use it will be refused.} other {# products have no cost. With “cost plus margin”, quotations that use them will be refused.}}",
       "duplicate_name": "Two rates have the name {label}.",
       "discount_limit": "A discount up to {label} needs no approval.",
       "zero_gst": "GST is 0% for {label}."

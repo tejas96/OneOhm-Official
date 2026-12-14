@@ -203,15 +203,17 @@ const plain = (text: string | null | undefined): string =>
 const alike = (left: string | null | undefined, right: string | null | undefined): boolean =>
   plain(left) !== '' && plain(left) === plain(right);
 
+const SIZES = ['wattageWp', 'ratedW', 'capacityWh', 'phase'] as const;
+
 /** The same goods under another SKU: size, phase and DCR agree, and the name or the model. */
 const isCopy = (product: WarnedProduct, other: WarnedProduct): boolean =>
   !(product.id && product.id === other.id) &&
   product.category === other.category &&
   alike(product.brand, other.brand) &&
   (alike(product.name, other.name) || alike(product.modelNumber, other.modelNumber)) &&
-  (['wattageWp', 'ratedW', 'capacityWh', 'phase', 'dcr'] as const).every(
-    (key) => (product[key] ?? null) === (other[key] ?? null),
-  );
+  SIZES.every((key) => (product[key] ?? null) === (other[key] ?? null)) &&
+  // Only panels have a DCR choice; on other goods it says nothing.
+  (product.category !== 'panel' || (product.dcr ?? null) === (other.dcr ?? null));
 
 /**
  * What looks unusual about a product: a price or size far from what OneOhm sells, a name
