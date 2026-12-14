@@ -22,7 +22,18 @@ import { indiaDate, inLocationHours } from '../support/travel';
 // or a second upload, adds nothing), tells the person's manager once (finance for an unpaid
 // claim), a route gap resolves itself when points come back, and the feed is scoped like the
 // live map: a manager sees their own team only, HR everyone, a plain worker is refused.
-const KEYS = ['late', 'away', 'gapper', 'faker', 'refuser', 'long', 'missed', 'claimer', 'leaver'];
+const KEYS = [
+  'late',
+  'fresh',
+  'away',
+  'gapper',
+  'faker',
+  'refuser',
+  'long',
+  'missed',
+  'claimer',
+  'leaver',
+];
 
 describe('Duty Day: alerts', () => {
   let admin: Session;
@@ -56,7 +67,13 @@ describe('Duty Day: alerts', () => {
     await closeDb();
   });
 
-  it('raises not checked in, once, for nobody on leave', async () => {
+  it('raises not checked in, once, for nobody on leave or yet to check in for the first time', async () => {
+    // Late and away have used attendance before; fresh was added to the team and never has.
+    await rows(
+      `INSERT INTO attendance_days (user_id, work_date, check_in_at)
+       SELECT id, $2::date - 1, now() - interval '1 day' FROM unnest($1::uuid[]) AS id`,
+      [[person('late').id, person('away').id], indiaDate()],
+    );
     await wholeWorkingDay(admin, async () => {
       await sweep();
       await sweep();
@@ -68,6 +85,7 @@ describe('Duty Day: alerts', () => {
       { user_id: person('manager').id, kind: 'duty_not_checked_in' },
     ]);
     expect(await kindOf('away', 'not_checked_in')).toHaveLength(0);
+    expect(await kindOf('fresh', 'not_checked_in')).toHaveLength(0);
   });
 
   it('raises a route gap while the phone is quiet, and resolves it when points return', async () => {
