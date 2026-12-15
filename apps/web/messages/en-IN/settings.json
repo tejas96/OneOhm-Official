@@ -305,6 +305,7 @@
         "specs": "Specifications",
         "efficiency": "Efficiency (%)",
         "efficiencyHint": "Printed on quotations, for example 21.5.",
+        "inverterEfficiencyHint": "Printed on quotations, for example 97.6.",
         "technology": "Technology",
         "technologyHint": "For example Mono PERC bifacial or TOPCon.",
         "inverterType": "Inverter type",
