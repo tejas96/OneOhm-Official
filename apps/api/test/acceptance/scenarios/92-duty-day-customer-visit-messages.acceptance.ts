@@ -2,7 +2,7 @@ import type { SiteVisit, TrackView } from '@oneohm/api-contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { onDuty, pointAt, SITE, sendPoints, visitRows } from '../support/auto-visits';
 import { closeDb, outboxFor, rows } from '../support/db';
-import { alertsOf, indiaMinutes, plannedVisit, sweep } from '../support/duty-alerts';
+import { alertsOf, indiaMinutes, plannedVisit, sweepMissedVisits } from '../support/duty-alerts';
 import { API, Session } from '../support/http';
 import { lastReply } from '../support/onboarding';
 import { type OwnPerson, ownPerson, retire } from '../support/people';
@@ -246,8 +246,8 @@ describe('Duty Day: customer WhatsApp for site visits', () => {
 
   it('7: a missed planned visit tells the customer the team is running late, once', async () => {
     await plannedVisit(taskOf('late'), worker.id, Math.max(0, indiaMinutes() - 60));
-    await sweep();
-    await sweep();
+    await sweepMissedVisits();
+    await sweepMissedVisits();
     const late = await sent('late', 'visit_delayed');
     expect(late).toHaveLength(1);
     expect(late[0]?.payload).toMatchObject({

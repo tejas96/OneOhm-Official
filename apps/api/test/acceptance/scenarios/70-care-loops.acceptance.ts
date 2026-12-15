@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { asksOfKind, callTasks, requestsOf, settleAdvance } from '../support/care';
+import { asksOfKind, callTasks, requestsOf, resolveOnCall, settleAdvance } from '../support/care';
 import { closeDb, rows } from '../support/db';
 import { Session } from '../support/http';
 import { NOON, setTemplate } from '../support/journey-steps';
@@ -101,7 +101,7 @@ describe('Care: Home, reminders and the small gaps', () => {
     await tap(phone, 'pb:since:today');
     await tap(phone, 'pb:done');
     const [request] = await requestsOf(sale.customer.customerId);
-    await admin.patch(`/service-requests/${request?.id}`, { status: 'resolved' });
+    await resolveOnCall(admin, request?.id);
     const [ask] = await asksOfKind(sale.customer.customerId, 'confirm', 'problem_fixed');
     await settleAdvance(sale.project.id);
     await tap(phone, 'menu');
@@ -138,7 +138,7 @@ describe('Care: Home, reminders and the small gaps', () => {
     await tap(phone, 'pb:since:today');
     await tap(phone, 'pb:done');
     const [request] = await requestsOf(sale.customer.customerId);
-    await admin.patch(`/service-requests/${request?.id}`, { status: 'resolved' });
+    await resolveOnCall(admin, request?.id);
     await admin.patch(`/service-requests/${request?.id}`, { status: 'in_progress' });
     const [ask] = await asksOfKind(sale.customer.customerId, 'confirm', 'problem_fixed');
     await tap(phone, `fx:n:${ask?.id}`);
