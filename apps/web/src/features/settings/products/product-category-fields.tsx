@@ -3,6 +3,7 @@
 import { Field, Input, SegmentedControl } from '@oneohm/design-system/web';
 import { ELECTRIC_PHASES, INVERTER_TYPES, PRODUCT_FIELD_LIMITS } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
+import { EFFICIENCY_HINT } from './efficiency-hint';
 import { type BoxesProps, ChoiceBox, NumberBox } from './product-boxes';
 
 /**
@@ -63,7 +64,7 @@ function PanelBoxes(props: BoxesProps) {
           field="efficiencyBp"
           unit="basisPoints"
           label={t('efficiency')}
-          hint={t('efficiencyHint')}
+          hint={t(EFFICIENCY_HINT.panel)}
         />
         <NumberBox {...props} field="warrantyYears" label={t('warrantyYears')} />
         <NumberBox
@@ -124,7 +125,7 @@ function InverterBoxes(props: BoxesProps) {
           field="efficiencyBp"
           unit="basisPoints"
           label={t('efficiency')}
-          hint={t('efficiencyHint')}
+          hint={t(EFFICIENCY_HINT.inverter)}
         />
         <NumberBox {...props} field="warrantyYears" label={t('warrantyYears')} />
       </div>
