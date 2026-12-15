@@ -43,3 +43,15 @@ export function useSearchWords() {
 /** A picker's second line with the product's description after it, as a hint for sales. */
 export const withHint = (product: Product, line: string | undefined): string | undefined =>
   [line, product.description?.trim()].filter(Boolean).join(' — ') || undefined;
+
+const thousands = (value: number, unit: string) =>
+  `${(value / 1000).toLocaleString('en-IN', { maximumFractionDigits: 2 })} ${unit}`;
+
+/** A battery in a picker or list: "5 kW · 10 kWh", or the part that is known. */
+export const batteryLine = (product: Pick<Product, 'ratedW' | 'capacityWh'>): string | undefined =>
+  [
+    product.ratedW ? thousands(product.ratedW, 'kW') : null,
+    product.capacityWh ? thousands(product.capacityWh, 'kWh') : null,
+  ]
+    .filter(Boolean)
+    .join(' · ') || undefined;

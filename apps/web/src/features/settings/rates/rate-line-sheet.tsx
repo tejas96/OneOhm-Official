@@ -1,6 +1,6 @@
 'use client';
 
-import type { RateCardValues } from '@oneohm/api-contracts';
+import type { RateCardSettings, RateCardValues } from '@oneohm/api-contracts';
 import {
   Button,
   Dialog,
@@ -10,38 +10,47 @@ import {
   Select,
   Sheet,
 } from '@oneohm/design-system/web';
-import { type CostingCard, MATERIAL_KINDS, RATE_KINDS, rateUses } from '@oneohm/domain';
-import { formatInr } from '@oneohm/shared';
+import {
+  type CostingCard,
+  MATERIAL_KINDS,
+  productFitsRate,
+  RATE_KINDS,
+  rateUses,
+} from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { useLeaveGuard } from '@/components/leave-guard';
 import { UnitSelect } from '@/components/unit-select';
-import { NumberInput } from '../number-input';
+import { hasUnsaved } from '@/lib/forms/unsaved';
 import { useAllProducts } from '../use-settings';
+import { type LineDraft, RateLinePrice } from './rate-line-price';
 import { keyFor, useCardSaver } from './use-card-saver';
 
 type RateLine = RateCardValues['rateLines'][number];
-const NONE = 'none';
 
-const BLANK: RateLine = {
+const BLANK: LineDraft = {
   key: '',
   label: '',
   kind: 'structure',
   unit: 'nos',
-  pricePaise: 0,
-  costPaise: 0,
+  pricePaise: null,
+  costPaise: null,
   tax: 'goods',
   productId: null,
 };
 
-/** Add or edit one rate line; `line` null with `open` adds. */
+/**
+ * Add or edit one rate line; `line` null with `open` adds. `settings` is the card as it was
+ * when the sheet opened.
+ */
 export function RateLineSheet({
-  card,
+  settings,
   open,
   line,
   onClose,
 }: {
-  readonly card: RateCardValues;
+  readonly settings: RateCardSettings;
   readonly open: boolean;
   readonly line: RateLine | null;
   readonly onClose: () => void;
@@ -51,8 +60,10 @@ export function RateLineSheet({
   const commonT = useTranslations('costing.common');
   const formId = useId();
   const products = useAllProducts();
-  const { save, form } = useCardSaver();
-  const [draft, setDraft] = useState<RateLine>(BLANK);
+  const card = settings.rates;
+  const { save, form, sheetError, dialog } = useCardSaver();
+  const [draft, setDraft] = useState<LineDraft>(BLANK);
+  const [noPrice, setNoPrice] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { reset } = form;
 
@@ -60,25 +71,55 @@ export function RateLineSheet({
     if (!open) return;
     setDraft(line ?? BLANK);
     setDeleting(false);
+    setNoPrice(false);
     reset();
   }, [open, line, reset]);
 
   const index = line
     ? card.rateLines.findIndex((entry) => entry.key === line.key)
     : card.rateLines.length;
-  const error = (field: string) => form.fieldErrors[`rateLines.${index}.${field}`];
-  const set = <K extends keyof RateLine>(key: K, value: RateLine[K]) =>
-    setDraft((current) => ({ ...current, [key]: value }));
+  const error = (field: string) =>
+    field === 'pricePaise' && noPrice
+      ? t('priceMissing')
+      : form.fieldErrors[`rateLines.${index}.${field}`];
   const stock = MATERIAL_KINDS.includes(draft.kind);
-  const product = products.data?.find((entry) => entry.id === draft.productId);
+  const productOf = (id: string | null) => products.data?.find((entry) => entry.id === id);
+  const product = productOf(draft.productId);
+  const set = <K extends keyof LineDraft>(key: K, value: LineDraft[K]) => {
+    if (key === 'pricePaise') setNoPrice(false);
+    setDraft((current) => {
+      const next = { ...current, [key]: value };
+      // Another kind or unit: a product that no longer fits is not kept.
+      const linked = productOf(next.productId);
+      const dropped = key !== 'productId' && linked && productFitsRate(next, linked) !== 'ok';
+      return dropped ? { ...next, productId: null } : next;
+    });
+  };
+  const { requestClose, guard } = useLeaveGuard({
+    dirty: hasUnsaved(draft, line ?? BLANK),
+    busy: form.pending,
+    open,
+    onClose,
+  });
   const uses = line ? rateUses(card as CostingCard, line.key).length : 0;
 
   const persist = async (rateLines: RateLine[]) => {
-    if (await save({ ...card, rateLines })) onClose();
+    if (await save({ ...card, rateLines }, settings)) onClose();
   };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const next = { ...draft, productId: stock ? draft.productId : null };
+    const linked = stock && product !== undefined;
+    if (!linked && draft.pricePaise === null) {
+      setNoPrice(true);
+      return;
+    }
+    const next = {
+      ...draft,
+      productId: stock ? draft.productId : null,
+      // With a product its catalog price applies; these are never read.
+      pricePaise: draft.pricePaise ?? 0,
+      costPaise: draft.costPaise ?? 0,
+    };
     if (line) {
       await persist(card.rateLines.map((entry) => (entry.key === line.key ? next : entry)));
       return;
@@ -93,13 +134,13 @@ export function RateLineSheet({
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && requestClose()}
       title={line ? t('editTitle') : t('addTitle')}
       description={t('description')}
       autoFocusField
       footer={
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-          <FormError message={form.error} />
+          <FormError message={sheetError} />
           {line && (
             <Button
               variant="danger"
@@ -159,46 +200,14 @@ export function RateLineSheet({
             />
           </Field>
         </div>
-        {stock && (
-          <Field label={t('product')} hint={t('productHint')} error={error('productId')}>
-            <Select
-              value={draft.productId ?? NONE}
-              onValueChange={(value) => set('productId', value === NONE ? null : value)}
-              options={[
-                { value: NONE, label: t('noProduct') },
-                ...(products.data ?? [])
-                  .filter((entry) => entry.active || entry.id === draft.productId)
-                  .map((entry) => ({ value: entry.id, label: `${entry.name} · ${entry.sku}` })),
-              ]}
-            />
-          </Field>
-        )}
-        {stock && product ? (
-          <p className="rounded-lg bg-sunken px-3 py-2.5 type-body-sm text-ink-muted">
-            {t('catalogPrice', {
-              price: formatInr(product.pricePaise),
-              cost: formatInr(product.costPaise),
-              unit: product.unit,
-            })}
-          </p>
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label={t('price')} error={error('pricePaise')}>
-              <NumberInput
-                unit="paise"
-                value={draft.pricePaise}
-                onValueChange={(value) => set('pricePaise', value ?? 0)}
-              />
-            </Field>
-            <Field label={t('cost')} error={error('costPaise')}>
-              <NumberInput
-                unit="paise"
-                value={draft.costPaise}
-                onValueChange={(value) => set('costPaise', value ?? 0)}
-              />
-            </Field>
-          </div>
-        )}
+        <RateLinePrice
+          draft={draft}
+          set={set}
+          stock={stock}
+          product={product}
+          products={products.data ?? []}
+          error={error}
+        />
         {uses > 0 && <p className="type-body-sm text-ink-faint">{t('inUse', { count: uses })}</p>}
       </form>
       <Dialog
@@ -226,6 +235,8 @@ export function RateLineSheet({
       >
         <p className="type-body-sm text-ink-muted">{t('deleteBody')}</p>
       </Dialog>
+      {dialog}
+      {guard}
     </Sheet>
   );
 }

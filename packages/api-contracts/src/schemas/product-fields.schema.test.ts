@@ -33,6 +33,11 @@ describe('product specification fields', () => {
     expect(parsed).toMatchObject({ modelNumber: 'WSMDi-610', description: null });
   });
 
+  it('sells goods only: a service is priced in the rate card', () => {
+    for (const category of ['installation', 'transport', 'liaisoning'])
+      expect(issues(productCreateSchema.safeParse({ ...panel, category }))).toEqual(['category']);
+  });
+
   it('keeps text fields short', () => {
     expect(
       issues(productCreateSchema.safeParse({ ...panel, modelNumber: 'x'.repeat(61) })),

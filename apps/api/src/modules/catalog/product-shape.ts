@@ -1,37 +1,38 @@
-import { productFieldProblems, withCategoryFields } from '@oneohm/domain';
+import { type ProductSpecFields, productShapeProblems, withCategoryFields } from '@oneohm/domain';
 import { invalid } from '../../common/http/errors';
 
-type ProductShape = Parameters<typeof productFieldProblems>[0] & {
-  readonly category: string;
-  readonly wattageWp: number | null;
-  readonly ratedW: number | null;
+const refuse = (problems: Record<string, string>): void => {
+  if (Object.keys(problems).length > 0) throw invalid('Check the product.', problems);
 };
 
+/** A product on sale has everything its category needs, named together (spec section 3). */
+export const assertProductShape = (product: ProductSpecFields): void =>
+  refuse(productShapeProblems(product));
+
 /**
- * Panels need a wattage to size systems; inverters and batteries need a rating. The
- * wattage range and performance warranty must agree with the panel (catalog spec §1).
+ * A product that is not on sale may stay incomplete, so an old one can always be archived,
+ * but it cannot lose a box it had: a survey revision still prices archived products.
  */
-export function assertProductShape(product: ProductShape): void {
-  if (product.category === 'panel' && !product.wattageWp) {
-    throw invalid('Panels need their wattage.', { wattageWp: 'Add the panel wattage (Wp).' });
-  }
-  if ((product.category === 'inverter' || product.category === 'battery') && !product.ratedW) {
-    throw invalid('Inverters and batteries need their rating.', { ratedW: 'Add the rating (W).' });
-  }
-  const problems = productFieldProblems(product);
-  if (Object.keys(problems).length > 0)
-    throw invalid('Check the product specifications.', problems);
+export function assertShapeKept(saved: ProductSpecFields, next: ProductSpecFields): void {
+  const before = productShapeProblems(saved);
+  refuse(
+    Object.fromEntries(
+      Object.entries(productShapeProblems(next)).filter(([field]) => !(field in before)),
+    ),
+  );
 }
 
 /**
- * The category-only fields (range, performance years, phase, MPPT, voltage) the saved product
- * holds but its category does not use, set to null so a category change clears them.
+ * What a save must change because the product's category does not have it: specifications to
+ * null and DCR to false (the column takes no null). Only values that differ are given.
  */
-export function offCategoryNulls(product: Record<string, unknown> & { category: string }) {
+export function offCategoryValues(
+  product: Record<string, unknown> & { category: string },
+): Record<string, null | false> {
   const { category: _category, ...cleared } = withCategoryFields({ category: product.category });
   return Object.fromEntries(
-    Object.keys(cleared)
-      .filter((key) => product[key] != null)
-      .map((key) => [key, null]),
+    Object.entries(cleared as Record<string, null | false>).filter(
+      ([key, value]) => (product[key] ?? value) !== value,
+    ),
   );
 }

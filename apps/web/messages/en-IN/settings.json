@@ -296,11 +296,7 @@
         "category": "Category",
         "unit": "Unit",
         "wattageWp": "Panel wattage (Wp)",
-        "ratedW": "Rated output (W)",
-        "dcr": "Domestic content (DCR)",
         "dcrHint": "Only DCR panels qualify for PM Surya Ghar subsidy.",
-        "price": "Selling price (₹, before tax)",
-        "cost": "Cost price (₹, before tax)",
         "taxRate": "GST (%)",
         "active": "Available for new quotations",
         "create": "Add product",
@@ -345,9 +341,59 @@
         },
         "mpptCount": "MPPT channels",
         "voltage": "Voltage",
-        "voltageHint": "For example 230 V or 415 V."
+        "voltageHint": "For example 230 V or 415 V.",
+        "categoryHint": "Installation, transport and DISCOM work are priced in the <link>Rate card</link>.",
+        "dcrChoice": "DCR or Non-DCR",
+        "dcrOptions": {
+          "dcr": "DCR",
+          "nonDcr": "Non-DCR"
+        },
+        "sizeKw": "Size (kW)",
+        "powerKw": "Power (kW)",
+        "storageKwh": "Storage (kWh)",
+        "sizeHint": "For example 3.3 or 5.",
+        "batteryType": "Battery type",
+        "batteryTypeHint": "For example LiFePO4.",
+        "priceOf": {
+          "panel": "Price of 1 panel (₹, before tax)",
+          "inverter": "Price of 1 inverter (₹, before tax)",
+          "battery": "Price of 1 battery (₹, before tax)",
+          "piece": "Price of 1 piece (₹, before tax)",
+          "unit": "Price per {unit} (₹, before tax)"
+        },
+        "costOf": {
+          "panel": "Cost of 1 panel (₹, before tax)",
+          "inverter": "Cost of 1 inverter (₹, before tax)",
+          "battery": "Cost of 1 battery (₹, before tax)",
+          "piece": "Cost of 1 piece (₹, before tax)",
+          "unit": "Cost per {unit} (₹, before tax)"
+        },
+        "perWatt": "= ₹{perWatt} per watt",
+        "costHint": "Leave empty if you do not know it yet.",
+        "taxPick": "Choose the GST",
+        "stale": "Someone else changed this product while you had it open. Your change is not saved. Close this form, open the product again and enter it again.",
+        "warnings": {
+          "panel_price": "₹{perWatt} per watt is unusual for a panel (usual: ₹10 to ₹45). Type the price of 1 panel.",
+          "inverter_price": "This price is unusual for a {kw} kW inverter. Type the price of 1 inverter.",
+          "inverter_size": "{kw} kW is unusual for one inverter. Type the size in kW.",
+          "single_phase_size": "A single-phase inverter of {kw} kW is unusual.",
+          "battery_size": "{kwh} kWh is unusual for one battery. Type the storage in kWh.",
+          "battery_power": "{kw} kW is unusual for one battery. Type the power in kW.",
+          "efficiency": "{percent}% efficiency is unusual.",
+          "cost_above_price": "The cost is above the selling price. Each sale loses money.",
+          "gst_zero": "GST is 0%.",
+          "duplicate": "This looks the same as the product with SKU {sku}.",
+          "name_size": "The name says {named}, but the size is {size}.",
+          "name_dcr": "The name and the DCR choice do not agree.",
+          "name_phase": "The name and the phase do not agree.",
+          "name_type": "The name says {named}, but the type is {type}.",
+          "name_technology": "The name says {named}, but the technology is {technology}."
+        }
       },
-      "costNotSet": "Not set"
+      "costNotSet": "Not set",
+      "search": "Search name, brand, SKU or model",
+      "costMissing": "Cost not set ({count})",
+      "noMatch": "No product matches."
     },
     "discoms": {
       "loading": "Loading DISCOMs",

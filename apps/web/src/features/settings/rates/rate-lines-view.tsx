@@ -1,6 +1,6 @@
 'use client';
 
-import type { RateCardValues } from '@oneohm/api-contracts';
+import type { RateCardSettings, RateCardValues } from '@oneohm/api-contracts';
 import {
   Badge,
   Button,
@@ -32,12 +32,16 @@ const margin = (line: { readonly pricePaise: number; readonly costPaise: number 
     : '—';
 
 /** Every rate the engine prices with; add one here and it can be used anywhere, no code. */
-export function RateLinesView({ card }: { readonly card: RateCardValues }) {
+export function RateLinesView({ settings }: { readonly settings: RateCardSettings }) {
+  const card = settings.rates;
   const t = useTranslations('costing.lines');
   const kindT = useTranslations('costing.kinds');
   const [kind, setKind] = useState<RateKind | typeof ALL>(ALL);
-  const [editing, setEditing] = useState<RateLine | null>(null);
-  const [adding, setAdding] = useState(false);
+  // The card as it was when the sheet opened: a reload meanwhile must not hide a clash.
+  const [opened, setOpened] = useState<{
+    readonly line: RateLine | null;
+    readonly settings: RateCardSettings;
+  } | null>(null);
   const products = useAllProducts();
   const visible = card.rateLines.filter((line) => kind === ALL || line.kind === kind);
   // A line linked to a product sells at the product's catalog price today, not the stored one.
@@ -60,7 +64,7 @@ export function RateLinesView({ card }: { readonly card: RateCardValues }) {
         <span className="flex min-w-0 flex-col">
           <button
             type="button"
-            onClick={() => setEditing(line)}
+            onClick={() => setOpened({ line, settings })}
             className="oh-stretched-link truncate text-left type-body font-medium text-ink hover:text-accent"
           >
             {line.label}
@@ -107,7 +111,11 @@ export function RateLinesView({ card }: { readonly card: RateCardValues }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <p className="max-w-2xl type-body-sm text-ink-muted">{t('intro')}</p>
-        <Button variant="primary" leadingIcon={<Plus />} onClick={() => setAdding(true)}>
+        <Button
+          variant="primary"
+          leadingIcon={<Plus />}
+          onClick={() => setOpened({ line: null, settings })}
+        >
           {t('add')}
         </Button>
       </div>
@@ -134,13 +142,10 @@ export function RateLinesView({ card }: { readonly card: RateCardValues }) {
         />
       )}
       <RateLineSheet
-        card={card}
-        open={adding || editing !== null}
-        line={editing}
-        onClose={() => {
-          setAdding(false);
-          setEditing(null);
-        }}
+        settings={opened?.settings ?? settings}
+        open={opened !== null}
+        line={opened?.line ?? null}
+        onClose={() => setOpened(null)}
       />
     </div>
   );

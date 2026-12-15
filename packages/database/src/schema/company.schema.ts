@@ -1,5 +1,5 @@
 import { doublePrecision, integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core';
-import { createdAt, primaryId, updatedAt } from './columns';
+import { createdAt, primaryId, updatedAt, version } from './columns';
 
 /**
  * The company profile (PRD Appendix A): one row, editable in Settings, used on
@@ -45,6 +45,7 @@ export const rateCards = pgTable('rate_cards', {
   id: primaryId(),
   name: text('name').notNull(),
   rates: jsonb('rates').notNull(),
+  version: version(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

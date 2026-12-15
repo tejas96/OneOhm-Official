@@ -21,7 +21,7 @@ const wattage = z
 /**
  * The catalog's added specification fields (catalog spec §1). Model and description fit
  * every category; the wattage range and performance years are for panels; phase, MPPT and
- * voltage for inverters. Fields of another category are cleared on save.
+ * voltage for inverters; storage for batteries. Fields of another category are cleared on save.
  */
 export const productSpecShape = {
   modelNumber: optionalText(L.modelNumber),
@@ -44,6 +44,13 @@ export const productSpecShape = {
     .nullable()
     .optional(),
   voltage: optionalText(L.voltage),
+  capacityWh: z
+    .number()
+    .int()
+    .positive()
+    .max(L.capacityWh, 'Use at most 5000 kWh.')
+    .nullable()
+    .optional(),
 };
 
 /** The range holds the panel wattage; the performance warranty is at least the product's. */
