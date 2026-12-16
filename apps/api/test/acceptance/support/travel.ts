@@ -10,13 +10,13 @@ import { taskByKey } from './tasks';
  * claim tagged to the project. Location is read only in working hours, so when the suite
  * runs at night the acceptance database's working day is widened while it runs.
  */
-const indiaTime = () =>
+const indiaTime = (at: Date = new Date()) =>
   new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kolkata',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-  }).format(new Date());
+  }).format(at);
 export const indiaDate = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 const minutes = (time: string) => {
@@ -41,14 +41,27 @@ interface WorkingTime {
 /**
  * Runs `work` inside working hours for location, restoring the hours after. The hours are the
  * business hours (Settings → Working time & holidays), so they are widened there.
+ *
+ * The app judges a reading by the hour it was taken, not the hour it arrived: an automatic
+ * check-in keeps its place, and a visit expects a route for its proof, only when the visit
+ * began within the hours. So `work` that plants route points back to `sinceMinutes` ago needs
+ * that moment within the hours too. In the morning, just after the hours open, now is within
+ * them while points of an hour ago are not, so the hours are widened then as well.
  */
-export async function inLocationHours<T>(admin: Session, work: () => Promise<T>): Promise<T> {
+export async function inLocationHours<T>(
+  admin: Session,
+  work: () => Promise<T>,
+  sinceMinutes = 0,
+): Promise<T> {
   const { policy } = await admin.get<{ policy: Policy }>('/settings/workforce');
-  const now = minutes(indiaTime());
   const margin = policy.travel.hoursMarginMinutes;
-  const open =
-    now >= minutes(policy.attendance.dayStart) - margin &&
-    now <= minutes(policy.attendance.dayEnd) + margin;
+  const within = (clock: number) =>
+    clock >= minutes(policy.attendance.dayStart) - margin &&
+    clock <= minutes(policy.attendance.dayEnd) + margin;
+  const now = minutes(indiaTime());
+  const since = minutes(indiaTime(new Date(Date.now() - sinceMinutes * 60_000)));
+  // `since` later on the clock than now: the points began yesterday, before any hours today.
+  const open = within(now) && within(since) && since <= now;
   if (open) return work();
   const hours = await admin.get<WorkingTime>('/settings/working-time');
   await admin.put('/settings/working-time', { ...hours, dayStart: '00:00', dayEnd: '23:59' });
