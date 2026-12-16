@@ -827,6 +827,13 @@
       "when": 1797270670503,
       "tag": "0117_product_form",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797390672382,
+      "tag": "0118_quotation_notes",
+      "breakpoints": true
     }
   ]
 }

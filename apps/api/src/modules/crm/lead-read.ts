@@ -165,6 +165,7 @@ async function leadQuotations(
       row.discountApprovedByUserId === null &&
       (row.snapshot as { discountNeedsApproval?: boolean } | null)?.discountNeedsApproval === true,
     createdAt: row.createdAt.toISOString(),
+    notes: row.notes,
   }));
 }
 

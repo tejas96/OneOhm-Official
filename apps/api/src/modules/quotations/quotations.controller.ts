@@ -6,6 +6,7 @@ import { DATABASE, type Database } from '../../config/core.module';
 import { apiContract } from '../../contract';
 import { CatalogService } from '../catalog/catalog.service';
 import { assertQuotationAccess, detailFor, previewFor, quotationScope } from './quotation-access';
+import { setQuotationNotes } from './quotation-notes';
 import { QuotationPricingService } from './quotation-pricing.service';
 import { QuotationsService } from './quotations.service';
 import { siteDistance } from './site-distance';
@@ -79,6 +80,12 @@ export class QuotationsController {
         await assertQuotationAccess(this.db, actor, params.id);
         const rejected = await this.quotations.reject(actor, params.id, body.reason);
         return { status: 200, body: detailFor(actor, rejected) };
+      },
+      setQuotationNotes: async ({ params, body }) => {
+        assertCan(actor, 'quotations.create');
+        await assertQuotationAccess(this.db, actor, params.id);
+        const saved = await setQuotationNotes(this.db, actor, params.id, body.notes);
+        return { status: 200, body: detailFor(actor, saved) };
       },
     });
   }

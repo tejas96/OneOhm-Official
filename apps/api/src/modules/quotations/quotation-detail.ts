@@ -19,6 +19,7 @@ import { notFound } from '../../common/http/errors';
 import { quotationSummaries } from '../../common/read-models/quotation-summary';
 import { leadLoanOf } from '../crm/lead-interest';
 import { invertersOf } from './quotation-inverters';
+import { currentStructureName, productNamesOf } from './quotation-products';
 
 type LineRow = typeof quotationLines.$inferSelect;
 
@@ -98,7 +99,15 @@ export async function loadQuotationDetail(db: Database, id: string): Promise<Quo
       }) => ({ ...line, extra: asExtraKind(extraKind) }),
     ),
     rejectionReason: row.rejectionReason,
-    structureName: structureNameIn(snapshot.rates, row.structureType),
+    notes: row.notes,
+    productNames: await productNamesOf(db, [
+      row.panelProductId,
+      row.batteryProductId,
+      ...inverters.map((pick) => pick.productId),
+    ]),
+    structureName: snapshot.rates
+      ? structureNameIn(snapshot.rates, row.structureType)
+      : await currentStructureName(db, row.structureType),
     costing: savedCosting(snapshot.rates, lines),
     leadLoan: await leadLoanOf(db, row.leadId),
   };
