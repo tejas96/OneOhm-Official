@@ -8,6 +8,7 @@ import {
   pointAt,
   SITE,
   sendPoints,
+  todayHas,
   visitRows,
 } from '../support/auto-visits';
 import { closeDb, rows } from '../support/db';
@@ -21,7 +22,7 @@ import { indiaDate, inLocationHours } from '../support/travel';
 // visit; a person who checked out by hand and has not left cannot be checked in again; a fake
 // location and an event over two hours old are refused; finishing the task closes every open
 // visit on it (the whole crew) and leaves nothing to explain.
-describe('Duty Day: automatic site visit rules', () => {
+describe.skipIf(!todayHas(21))('Duty Day: automatic site visit rules', () => {
   let admin: Session;
   let sale: Sale;
   let worker: OwnPerson;
@@ -57,12 +58,12 @@ describe('Duty Day: automatic site visit rules', () => {
     );
     plannedId = planned?.id ?? '';
     await inLocationHours(admin, () =>
-      sendPoints(me, [pointAt(40, SITE), pointAt(37, SITE), pointAt(34, SITE)]),
+      sendPoints(me, [pointAt(20, SITE), pointAt(17, SITE), pointAt(14, SITE)]),
     );
     const [visit] = await visitRows(me.userId);
     expect(visit).toMatchObject({ check_in_source: 'auto_route', check_out_at: null });
     expect(visit?.visit_id).toBe(plannedId);
-    expect(Math.abs((visit?.check_in_at.getTime() ?? 0) - minutesAgo(40).getTime())).toBeLessThan(
+    expect(Math.abs((visit?.check_in_at.getTime() ?? 0) - minutesAgo(20).getTime())).toBeLessThan(
       2000,
     );
   });

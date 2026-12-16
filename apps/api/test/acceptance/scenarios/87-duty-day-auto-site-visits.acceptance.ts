@@ -8,6 +8,7 @@ import {
   pointAt,
   SITE,
   sendPoints,
+  todayHas,
   visitRows,
 } from '../support/auto-visits';
 import { closeDb, rows } from '../support/db';
@@ -22,7 +23,7 @@ import { indiaDate, inLocationHours } from '../support/travel';
 // check them out; the reason for leaving unfinished reaches the project manager, once; with
 // automatic visits off, or at a site with no work, nothing happens. (87-duty-day-auto-site-rules:
 // leaving first, fake and late events, planned visits and finishing; -silent: no customer message.)
-describe('Duty Day: automatic site visits', () => {
+describe.skipIf(!todayHas(50))('Duty Day: automatic site visits', () => {
   let admin: Session;
   let sale: Sale;
   let worker: OwnPerson;
@@ -80,7 +81,7 @@ describe('Duty Day: automatic site visits', () => {
   it('1: a drive-past (two points four minutes apart) checks nobody in', async () => {
     expect(await taskStatus()).not.toBe('in_progress');
     await inLocationHours(admin, async () => {
-      await send(me, [pointAt(90, SITE), pointAt(86, SITE), pointAt(84, AWAY)]);
+      await send(me, [pointAt(49, SITE), pointAt(45, SITE), pointAt(43, AWAY)]);
     });
     expect(await visitRows(worker.id)).toHaveLength(0);
     expect(await taskStatus()).not.toBe('in_progress');
@@ -88,14 +89,14 @@ describe('Duty Day: automatic site visits', () => {
 
   it('1: three route points over five minutes check the person in and start the task', async () => {
     await inLocationHours(admin, async () => {
-      const sent = await send(me, [pointAt(80, SITE), pointAt(77, SITE), pointAt(74, SITE)]);
+      const sent = await send(me, [pointAt(39, SITE), pointAt(36, SITE), pointAt(33, SITE)]);
       expect(sent.body.accepted).toBe(3);
     });
     const [visit, ...rest] = await visitRows(worker.id);
     expect(rest).toHaveLength(0);
     expect(visit).toMatchObject({ check_in_source: 'auto_route', check_out_at: null });
     // At the first inside point, not when the upload arrived, and marked as a late arrival.
-    expect(Math.abs((visit?.check_in_at.getTime() ?? 0) - minutesAgo(80).getTime())).toBeLessThan(
+    expect(Math.abs((visit?.check_in_at.getTime() ?? 0) - minutesAgo(39).getTime())).toBeLessThan(
       2000,
     );
     expect(visit?.delayed).toBe(true);
@@ -118,15 +119,15 @@ describe('Duty Day: automatic site visits', () => {
   });
 
   it('is the same on a repeat: another inside point makes no second visit', async () => {
-    await send(me, [pointAt(71, SITE)]);
+    await send(me, [pointAt(30, SITE)]);
     expect(await visitRows(worker.id)).toHaveLength(1);
   });
 
   it('2: points leaving the fence check the person out, and the task stays open', async () => {
-    await send(me, [pointAt(50, AWAY), pointAt(44, AWAY)]);
+    await send(me, [pointAt(20, AWAY), pointAt(14, AWAY)]);
     const [visit] = await visitRows(worker.id);
     expect(visit).toMatchObject({ check_out_source: 'auto_route' });
-    expect(Math.abs((visit?.check_out_at?.getTime() ?? 0) - minutesAgo(50).getTime())).toBeLessThan(
+    expect(Math.abs((visit?.check_out_at?.getTime() ?? 0) - minutesAgo(20).getTime())).toBeLessThan(
       2000,
     );
     expect(await taskStatus()).toBe('in_progress');
@@ -194,7 +195,7 @@ describe('Duty Day: automatic site visits', () => {
   });
 
   it('4: points near a site where the person has no work do nothing', async () => {
-    await send(by, [pointAt(90, SITE), pointAt(84, SITE), pointAt(78, SITE), pointAt(72, SITE)]);
+    await send(by, [pointAt(48, SITE), pointAt(42, SITE), pointAt(36, SITE), pointAt(30, SITE)]);
     expect(await visitRows(bystander.id)).toHaveLength(0);
   });
 
@@ -202,7 +203,7 @@ describe('Duty Day: automatic site visits', () => {
     await putTravel({ autoSiteVisits: false });
     expect(await me.get<DutySiteRecord[]>('/me/duty-sites')).toEqual([]);
     await inLocationHours(admin, () =>
-      send(me, [pointAt(30, SITE), pointAt(27, SITE), pointAt(24, SITE)]),
+      send(me, [pointAt(9, SITE), pointAt(6, SITE), pointAt(3, SITE)]),
     );
     expect(await visitRows(worker.id)).toHaveLength(1);
   });

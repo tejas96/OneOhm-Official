@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { asksOfKind, bodyOf, callTasks, PROMISE, requestsOf } from '../support/care';
+import { asksOfKind, bodyOf, callTasks, PROMISE, requestsOf, resolveOnCall } from '../support/care';
 import { closeDb, rows } from '../support/db';
 import { Session } from '../support/http';
 import { setTemplate } from '../support/journey-steps';
@@ -33,7 +33,7 @@ describe('Problem: fixed check and reopen', () => {
     await tap(phone, 'pb:done');
     const [request] = await requestsOf(sale.customer.customerId);
     if (options.open === false) await closeChat(phone);
-    await admin.patch(`/service-requests/${request?.id}`, { status: 'resolved' });
+    await resolveOnCall(admin, request?.id);
     return { sale, phone, requestId: request?.id ?? '' };
   }
 
@@ -46,7 +46,7 @@ describe('Problem: fixed check and reopen', () => {
     expect(ask).toMatchObject({ status: 'open' });
     expect(ask?.payload.requestId).toBe(requestId);
     // Resolving again changes nothing: no second question.
-    await admin.patch(`/service-requests/${requestId}`, { status: 'resolved' });
+    await resolveOnCall(admin, requestId);
     expect(await asksOfKind(sale.customer.customerId, 'confirm', 'problem_fixed')).toHaveLength(1);
   });
 
@@ -86,7 +86,7 @@ describe('Problem: fixed check and reopen', () => {
     expect(await bodyOf(phone)).toContain('we have noted it');
 
     // Fixed again: asked again (a new check for the new fix).
-    await admin.patch(`/service-requests/${requestId}`, { status: 'resolved' });
+    await resolveOnCall(admin, requestId);
     expect(await asksOfKind(sale.customer.customerId, 'confirm', 'problem_fixed')).toHaveLength(2);
   });
 

@@ -4,7 +4,7 @@ import type { Product } from '@oneohm/api-contracts';
 import { cn, Field, Input, SearchSelect, SegmentedControl } from '@oneohm/design-system/web';
 import { panelWattageText } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
-import { productOptions, useSearchWords, withHint } from '@/components/product-search';
+import { batteryLine, productOptions, useSearchWords, withHint } from '@/components/product-search';
 import { InverterRowsField } from '../inverter-rows';
 import { dcCapacityWp } from '../inverter-rows-state';
 import type { BuilderState, SubsidyCategory, SystemType } from './builder-state';
@@ -142,7 +142,9 @@ export function SystemFields({
             }
             options={[
               { value: NO_BATTERY, label: t('noBattery') },
-              ...productOptions(catalog.batteries),
+              ...productOptions(catalog.batteries, (product) =>
+                withHint(product, batteryLine(product)),
+              ),
             ]}
             className="md:max-w-[calc(50%-0.625rem)]"
           />

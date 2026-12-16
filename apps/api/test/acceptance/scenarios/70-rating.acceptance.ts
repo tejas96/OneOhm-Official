@@ -72,16 +72,21 @@ describe('Rating: one system on WhatsApp', () => {
     expect(task).toMatchObject({ status: 'received' });
     expect(task?.payload.reason).toBe('low_rating');
     expect(task?.title).toContain('2/5');
-    const alerts = await rows(
-      "SELECT 1 FROM notifications WHERE kind = 'call_customer' AND dedupe_key LIKE $1",
-      [`rating_low:${ask?.id}%`],
-    );
-    expect(alerts.length).toBeGreaterThan(0);
-    const manager = await rows(
-      "SELECT 1 FROM notifications WHERE kind = 'stage_rating_low' AND subject_id = $1",
+    // The project manager gets one alert: the call, with no second "low rating" beside it.
+    const [project] = await rows<{ manager: string }>(
+      'SELECT manager_user_id AS manager FROM projects WHERE id = $1',
       [sale.project.id],
     );
-    expect(manager.length).toBeGreaterThan(0);
+    const alerts = await rows<{ user_id: string }>(
+      "SELECT user_id FROM notifications WHERE kind = 'call_customer' AND dedupe_key LIKE $1",
+      [`rating_low:${ask?.id}%`],
+    );
+    expect(alerts).toEqual([{ user_id: project?.manager }]);
+    const second = await rows(
+      "SELECT 1 FROM notifications WHERE kind IN ('stage_rating_low', 'stage_rated') AND subject_id = $1",
+      [sale.project.id],
+    );
+    expect(second).toHaveLength(0);
   });
 
   it('outside 24 hours the template carries [Rate now]; its tap shows the five taps', async () => {

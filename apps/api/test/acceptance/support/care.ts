@@ -45,6 +45,13 @@ export const requestsOf = (customerId: string) =>
     [customerId],
   );
 
+/** The desk resolves a request with no site visit, so it says how it was fixed (QA F2). */
+export const resolveOnCall = (who: Session, requestId: string | undefined) =>
+  who.patch(`/service-requests/${requestId}`, {
+    status: 'resolved',
+    resolutionNote: 'Fixed on a call with the customer (test)',
+  });
+
 /** Files the customer sent that are on this request: [category, content type]. */
 export const filesOn = (requestId: string) =>
   rows<{ category: string; content_type: string }>(

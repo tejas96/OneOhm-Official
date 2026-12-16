@@ -10,12 +10,13 @@ import { STAFF } from './team';
 /**
  * The people and helpers behind the payout-people scenarios: the admin (approves payments),
  * Accounts (records payments only), a second approver, and one sale with a work order
- * that raises approved advance bills ready to go by bank.
+ * whose advance bills, entered by Execution and approved by the admin, are ready to go by bank.
  */
 export class PayoutDesk {
   admin!: Session;
   accounts!: Session;
   second!: Session;
+  private execution!: Session;
   orderId = '';
   orderNumber = '';
   policy: Record<string, number> = {};
@@ -32,6 +33,7 @@ export class PayoutDesk {
   async open(): Promise<void> {
     this.admin = await Session.admin();
     this.accounts = await Session.code(STAFF.accounts.phone);
+    this.execution = await Session.code(STAFF.execution.phone);
     const person = await ownPerson(this.admin, 'Second Approver (test)', ['super_admin']);
     this.second = await Session.code(person.phone);
     this.policy = await this.admin.get<Record<string, number>>('/settings/approvals');
@@ -54,10 +56,13 @@ export class PayoutDesk {
     return this.admin.put('/settings/approvals', { ...this.policy, secondPersonAbovePaise: paise });
   }
 
-  /** A fresh approved advance bill (approved by the admin). Returns its id and amount. */
+  /**
+   * A fresh advance bill entered by Execution and approved by the admin: with a second
+   * approver in the team, nobody approves a bill they entered. Returns its id and amount.
+   */
   async newBill(): Promise<{ id: string; amount: number }> {
     this.amount += 1_000;
-    await this.admin.post(`/work-orders/${this.orderId}/advances`, {
+    await this.execution.post(`/work-orders/${this.orderId}/advances`, {
       amountPaise: this.amount,
       note: 'Test',
     });

@@ -77,7 +77,8 @@
         "deleteTitle": "Delete {label}?",
         "deleteBody": "It comes off the rate card for new quotes. If a draft or sent quote uses it, the delete is refused and those quotes are named.",
         "keep": "Keep it",
-        "inUse": "Used in {count, plural, one {# place} other {# places}}; remove it there before deleting it."
+        "inUse": "Used in {count, plural, one {# place} other {# places}}; remove it there before deleting it.",
+        "priceMissing": "Add a price."
       }
     },
     "editors": {
@@ -314,6 +315,24 @@
     "facts": {
       "runsMeasured": "Measured run by run ({count, plural, one {# run} other {# runs}})",
       "locations": "Panels and inverter"
+    },
+    "warnings": {
+      "title": "Please check before you save",
+      "back": "Go back",
+      "zero_price": "{label} is ₹0. Quotations will not charge for it.",
+      "zero_structure": "The structure for {label} is ₹0 per kW.",
+      "below_cost": "{label} sells below its cost.",
+      "double_labour": "{label} has a crew, and installation is also charged per kW. Labour is counted twice.",
+      "margin_no_cost": "{label} has no cost. With “cost plus margin”, quotations will be refused.",
+      "margin_products": "{label, plural, one {# product has no cost. With “cost plus margin”, quotations that use it will be refused.} other {# products have no cost. With “cost plus margin”, quotations that use them will be refused.}}",
+      "duplicate_name": "Two rates have the name {label}.",
+      "discount_limit": "A discount up to {label} needs no approval.",
+      "zero_gst": "GST is 0% for {label}."
+    },
+    "stale": {
+      "message": "Someone else changed the rate card while you had it open. Your change is not saved.",
+      "reopen": "Close this and open it again.",
+      "loadLatest": "Load the latest prices"
     }
   }
 }

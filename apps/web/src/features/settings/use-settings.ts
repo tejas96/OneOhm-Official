@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { api, expectStatus } from '@/lib/api/api-client';
 
 export const SETTINGS_KEYS = {
@@ -18,13 +18,14 @@ export function useCompany() {
   });
 }
 
+export const allProductsQuery = queryOptions({
+  queryKey: SETTINGS_KEYS.products,
+  queryFn: () => expectStatus(api.catalog.listProducts({ query: { includeInactive: true } }), 200),
+});
+
 /** Every product, archived ones included (Settings only). */
 export function useAllProducts() {
-  return useQuery({
-    queryKey: SETTINGS_KEYS.products,
-    queryFn: () =>
-      expectStatus(api.catalog.listProducts({ query: { includeInactive: true } }), 200),
-  });
+  return useQuery(allProductsQuery);
 }
 
 export function useRateCard() {

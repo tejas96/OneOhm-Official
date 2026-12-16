@@ -1,6 +1,6 @@
 // What the Duty Day step-5 scenarios (90-*) share: the alert rows, the five-minute alert job
 // run the way the worker runs it, and the business hours opened to the whole day for it.
-import { invalidateBusinessCalendar, sweepDutyAlerts } from '@oneohm/database';
+import { invalidateBusinessCalendar, missedVisits, sweepDutyAlerts } from '@oneohm/database';
 import { acceptanceDb, rows } from './db';
 import type { Session } from './http';
 import { indiaDate } from './travel';
@@ -45,6 +45,17 @@ export async function sweep(now = new Date()): Promise<number> {
   invalidateBusinessCalendar();
   return sweepDutyAlerts(acceptanceDb().db, now);
 }
+
+/**
+ * A moment today when a check-in or a visit of the morning is already late: now, or midday when
+ * the suite runs earlier. Just after midnight nothing of today can be late yet.
+ */
+export const lateToday = (): Date =>
+  new Date(Math.max(Date.now(), Date.parse(`${indiaDate()}T12:00:00+05:30`)));
+
+/** Only the job's "planned visit nobody reached" step, late today. */
+export const sweepMissedVisits = (): Promise<number> =>
+  missedVisits(acceptanceDb().db, lateToday(), 'Asia/Kolkata');
 
 interface WorkingTime {
   weeklyOff: number[];

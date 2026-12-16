@@ -1,11 +1,12 @@
 'use client';
 
-import type { RateCardValues } from '@oneohm/api-contracts';
+import type { RateCardSettings } from '@oneohm/api-contracts';
 import { Button, Field, Input, Select, Sheet } from '@oneohm/design-system/web';
 import { isBuiltInStructureType, structureKinds, withStructureKind } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { useLeaveGuard } from '@/components/leave-guard';
 import { useCardSaver } from './use-card-saver';
 
 type Named = { readonly name?: string | undefined };
@@ -21,20 +22,21 @@ export function useKindName(): (key: string, site: Named | undefined) => string 
  * crew, cable routes and all) so it prices straight away. Its key comes from the name.
  */
 export function AddStructureKind({
-  card,
+  settings,
   open,
   onClose,
   onAdded,
 }: {
-  readonly card: RateCardValues;
+  readonly settings: RateCardSettings;
   readonly open: boolean;
   readonly onClose: () => void;
-  readonly onAdded: (key: string) => void;
+  readonly onAdded: (key: string, saved: RateCardSettings) => void;
 }) {
   const t = useTranslations('costing.sites.add');
   const nameOf = useKindName();
   const formId = useId();
-  const { save, form } = useCardSaver();
+  const card = settings.rates;
+  const { save, form, sheetError, dialog } = useCardSaver();
   const [name, setName] = useState('');
   const [from, setFrom] = useState('rcc_elevated');
   const { reset } = form;
@@ -50,19 +52,26 @@ export function AddStructureKind({
     event.preventDefault();
     if (name.trim().length < 2) return;
     const added = withStructureKind(card, name, from);
-    if (await save(added.card)) onAdded(added.key);
+    const saved = await save(added.card, settings);
+    if (saved) onAdded(added.key, saved);
   };
+  const { requestClose, guard } = useLeaveGuard({
+    dirty: name.trim() !== '',
+    busy: form.pending,
+    open,
+    onClose,
+  });
   const errors = [...new Set(Object.values(form.fieldErrors))];
 
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && requestClose()}
       title={t('title')}
       description={t('description')}
       footer={
         <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-          <FormError message={form.error} />
+          <FormError message={sheetError} />
           <Button
             variant="primary"
             type="submit"
@@ -103,6 +112,8 @@ export function AddStructureKind({
           />
         </Field>
       </form>
+      {dialog}
+      {guard}
     </Sheet>
   );
 }

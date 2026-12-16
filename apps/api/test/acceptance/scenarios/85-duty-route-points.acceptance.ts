@@ -40,7 +40,7 @@ describe('Duty route points', () => {
   let approver: OwnPerson;
   let approverRole = '';
   let me: Session;
-  const date = indiaDate();
+  let date = indiaDate();
   const upload = (who: Session, points: unknown[]) =>
     who.raw<DutyPointsResult>('POST', '/me/duty-points', { points });
   const route = (who: Session, userId: string) =>
@@ -94,11 +94,15 @@ describe('Duty route points', () => {
       "UPDATE location_consents SET consented_at = consented_at - interval '4 hours' WHERE user_id = $1",
       [worker.id],
     );
-    // The day began two hours ago, so there is room for points before "now".
-    await rows(
-      "UPDATE attendance_days SET check_in_at = check_in_at - interval '2 hours' WHERE user_id = $1",
+    // The day began two hours ago, so there is room for points before "now". Just after
+    // midnight that check-in is on the day before, so the whole day moves there.
+    const [day] = await rows<{ date: string }>(
+      `UPDATE attendance_days SET check_in_at = check_in_at - interval '2 hours',
+              work_date = ((check_in_at - interval '2 hours') AT TIME ZONE 'Asia/Kolkata')::date
+        WHERE user_id = $1 RETURNING work_date::text AS date`,
       [worker.id],
     );
+    date = day?.date ?? date;
     const first = point(minutesAgo(60));
     const valid = [first, point(minutesAgo(30)), point(minutesAgo(10))];
     const outside = point(minutesAgo(180));
@@ -165,11 +169,6 @@ describe('Duty route points', () => {
   });
 
   it('deletes the points a correction moves outside the day', async () => {
-    // Just after midnight the check-in of two hours ago is on the day before: keep it on the day.
-    await rows(
-      "UPDATE attendance_days SET check_in_at = GREATEST(check_in_at, work_date::timestamp AT TIME ZONE 'Asia/Kolkata') WHERE user_id = $1",
-      [worker.id],
-    );
     // Check-out corrected to 45 minutes ago: only the point 60 minutes ago is still inside.
     const asked = await me.post<{ id: string }>('/attendance/corrections', {
       workDate: date,

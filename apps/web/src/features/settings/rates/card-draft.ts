@@ -1,14 +1,20 @@
-/** True when a form's draft differs from what was saved, so leaving would lose it. */
-export function hasUnsaved(draft: unknown, saved: unknown): boolean {
-  return !same(draft, saved);
+import { hasUnsaved } from '@/lib/forms/unsaved';
+
+/** What a person sees in a form, and the saved card it was opened with. */
+export interface Draft<T> {
+  readonly draft: T;
+  readonly base: T;
 }
 
-function same(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
-  if (typeof left !== 'object' || typeof right !== 'object' || !left || !right) return false;
-  if (Array.isArray(left) !== Array.isArray(right)) return false;
-  const a = left as Record<string, unknown>;
-  const b = right as Record<string, unknown>;
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  return [...keys].every((key) => same(a[key], b[key]));
-}
+/**
+ * A newer card arrived (the app reloads when its window gets focus). With nothing typed the
+ * form follows it; typing stays with its old base, so the save is refused, not hidden.
+ */
+export const keepDraft = <T>(current: Draft<T>, incoming: T): Draft<T> =>
+  hasUnsaved(current.draft, current.base) ? current : { draft: incoming, base: incoming };
+
+/** After a save the saved card is the base; what was typed while it ran stays. */
+export const rebaseDraft = <T>(current: Draft<T>, sent: T, saved: T): Draft<T> => ({
+  draft: hasUnsaved(current.draft, sent) ? current.draft : saved,
+  base: saved,
+});

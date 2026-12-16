@@ -73,16 +73,16 @@ export function RatesPanel() {
         items={VIEWS.map((value) => ({ value, label: t(`views.${value}`) }))}
       >
         <TabPanel value="lines" className="pt-6">
-          <RateLinesView card={settings.rates} />
+          <RateLinesView settings={settings} />
         </TabPanel>
         <TabPanel value="sites" className="pt-6">
-          <SiteTypesView card={settings.rates} />
+          <SiteTypesView settings={settings} />
         </TabPanel>
         <TabPanel value="labour" className="pt-6">
-          <JobTravelView card={settings.rates} onUnsaved={setUnsaved} />
+          <JobTravelView settings={settings} onUnsaved={setUnsaved} />
         </TabPanel>
         <TabPanel value="rules" className="pt-6">
-          <PricingRulesView card={settings.rates} onUnsaved={setUnsaved} />
+          <PricingRulesView settings={settings} onUnsaved={setUnsaved} />
         </TabPanel>
       </Tabs>
       <Dialog
