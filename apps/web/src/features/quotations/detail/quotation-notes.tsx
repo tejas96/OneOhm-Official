@@ -17,6 +17,8 @@ import { useCan } from '@/providers/current-user';
 export function QuotationNotes({ quotation }: { readonly quotation: QuotationDetail }) {
   const t = useTranslations('quotations.notes');
   const [open, setOpen] = useState(false);
+  // A new key on every open: the box starts from the saved notes, with no old error.
+  const [round, setRound] = useState(0);
   const editable = useCan('quotations.create') && ['draft', 'sent'].includes(quotation.status);
   const notes = quotation.notes?.trim() ?? '';
   if (!notes && !editable) return null;
@@ -33,11 +35,20 @@ export function QuotationNotes({ quotation }: { readonly quotation: QuotationDet
         </p>
       </div>
       {editable && (
-        <Button variant="quiet" size="sm" onClick={() => setOpen(true)}>
+        <Button
+          variant="quiet"
+          size="sm"
+          onClick={() => {
+            setRound((count) => count + 1);
+            setOpen(true);
+          }}
+        >
           {notes ? t('edit') : t('add')}
         </Button>
       )}
-      {editable && <NotesDialog quotation={quotation} open={open} onOpenChange={setOpen} />}
+      {editable && (
+        <NotesDialog key={round} quotation={quotation} open={open} onOpenChange={setOpen} />
+      )}
     </section>
   );
 }
@@ -75,20 +86,16 @@ function NotesDialog({
     event.preventDefault();
     save.mutate();
   };
-  const change = (next: boolean) => {
-    if (next) setDraft(quotation.notes ?? '');
-    onOpenChange(next);
-  };
   return (
     <Dialog
       open={open}
-      onOpenChange={change}
+      onOpenChange={onOpenChange}
       title={t('title')}
       description={t('description', { number: quotation.number })}
       autoFocusField
       footer={
         <>
-          <Button variant="quiet" onClick={() => change(false)}>
+          <Button variant="quiet" onClick={() => onOpenChange(false)}>
             {t('cancel')}
           </Button>
           <Button type="submit" form="quotation-notes" pending={save.isPending}>
