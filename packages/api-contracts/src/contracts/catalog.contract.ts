@@ -73,6 +73,8 @@ export const catalogContract = c.router({
   updateRateCard: {
     method: 'PUT',
     path: '/settings/rate-card',
+    /** The version the card was opened with; an older one is refused (`stale`). */
+    query: z.object({ cardVersion: z.coerce.number().int().positive().optional() }),
     body: rateCardSchema,
     responses: { 200: rateCardSettingsSchema },
   },

@@ -30,6 +30,10 @@ export const productSchema = z.object({
   phase: z.enum(ELECTRIC_PHASES).nullable().optional(),
   mpptCount: z.number().int().nullable().optional(),
   voltage: z.string().nullable().optional(),
+  /** Batteries: storage in watt-hours. */
+  capacityWh: z.number().int().nullable().optional(),
+  /** Goes up with every save; send it back so an older form cannot overwrite a newer one. */
+  version: z.number().int().optional(),
   /** The maker's datasheet, when uploaded. */
   datasheet: z.object({ id: idSchema, name: z.string() }).nullable().optional(),
   /** Printed on tax invoices (QA bug 25). */

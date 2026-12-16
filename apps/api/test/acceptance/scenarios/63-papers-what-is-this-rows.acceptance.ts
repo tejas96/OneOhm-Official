@@ -32,6 +32,15 @@ const milestoneRow = async (projectId: string, trigger: string) =>
     )
   )[0];
 
+/** The customer's bill: reading the checklist files the sale's own PDFs beside it. */
+const billOf = async (customerId: string) =>
+  (
+    await rows<{ id: string }>(
+      "SELECT id FROM documents WHERE customer_id = $1 AND category = 'electricity_bill'",
+      [customerId],
+    )
+  )[0];
+
 describe('Papers: Payment proof, Problem photo, errors and old papers', () => {
   let admin: Session;
 
@@ -150,9 +159,7 @@ describe('Papers: Payment proof, Problem photo, errors and old papers', () => {
     expect(await itemOf()).toMatchObject({ status: 'present', tooOld: false });
     // Still waiting for the team's look: it counts. Once checked, an old one stops counting.
     expect(await itemOf()).toMatchObject({ status: 'present', tooOld: false });
-    const [kept] = await rows<{ id: string }>('SELECT id FROM documents WHERE customer_id = $1', [
-      customer.customerId,
-    ]);
+    const kept = await billOf(customer.customerId);
     await admin.post(`/documents/${kept?.id}/check`, {});
     await rows(
       "UPDATE documents SET created_at = now() - interval '100 days' WHERE customer_id = $1",
@@ -187,9 +194,7 @@ describe('Papers: Payment proof, Problem photo, errors and old papers', () => {
     await askAboutFiles(admin);
     const bill = choices(await lastReply(customer.phone)).find((id) => id.includes(':bill'));
     await tap(customer.phone, bill ?? '');
-    const [kept] = await rows<{ id: string }>('SELECT id FROM documents WHERE customer_id = $1', [
-      customer.customerId,
-    ]);
+    const kept = await billOf(customer.customerId);
     await admin.post(`/documents/${kept?.id}/check`, {});
     await rows(
       "UPDATE documents SET created_at = now() - interval '100 days' WHERE customer_id = $1",
@@ -215,9 +220,7 @@ describe('Papers: Payment proof, Problem photo, errors and old papers', () => {
     await askAboutFiles(admin);
     const bill = choices(await lastReply(customer.phone)).find((id) => id.includes(':bill'));
     await tap(customer.phone, bill ?? '');
-    const [kept] = await rows<{ id: string }>('SELECT id FROM documents WHERE customer_id = $1', [
-      customer.customerId,
-    ]);
+    const kept = await billOf(customer.customerId);
     await admin.post(`/documents/${kept?.id}/check`, {});
     await rows(
       "UPDATE documents SET created_at = now() - interval '100 days' WHERE customer_id = $1",

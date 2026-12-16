@@ -31,7 +31,8 @@ export function toText(value: number | null, unit: NumberUnit): string {
 /**
  * Makes whatever was typed or pasted into a plain number text: digits and at most one
  * point. Letters, minus signs, ₹, %, spaces and commas (any grouping, "1,00,000" too)
- * are dropped; extra decimals and leading zeros are trimmed.
+ * are dropped; extra decimals and leading zeros are trimmed. A whole number keeps the typed
+ * point and takes no digit after it, so "3.3" reads 3 and never 33.
  */
 export function cleanNumberText(raw: string, unit: NumberUnit): string {
   const withoutLabel = raw.replace(/^\s*(?:rs\.?|inr)(?![a-z])/i, '');
@@ -43,8 +44,7 @@ export function cleanNumberText(raw: string, unit: NumberUnit): string {
   whole = whole.slice(0, MAX_WHOLE_DIGITS);
   fraction = fraction.slice(0, decimals);
   whole = whole.replace(/^0+(?=\d)/, '');
-  const hasPoint = point !== -1 && decimals > 0;
-  if (!hasPoint) return whole;
+  if (point === -1) return whole;
   return `${whole === '' && fraction !== '' ? '0' : whole}.${fraction}`;
 }
 
@@ -64,4 +64,28 @@ export function readNumberText(
 ): { readonly text: string; readonly value: number | null } {
   const text = cleanNumberText(raw, unit);
   return { text, value: valueOfText(text, unit) };
+}
+
+/** "1.2 lakh", "5k": a short way to write a number that this box would read as 1.2 or 5. */
+export const isShorthand = (raw: string): boolean =>
+  /\d\s*(?:lakhs?|lacs?|l|crores?|cr|k|thousand)\b/i.test(raw);
+
+/** Entering a box that holds 0 empties it: typing 24 gives 24, never 240. */
+export const textOnFocus = (text: string, value: number | null): string =>
+  value === 0 ? '' : text;
+
+/**
+ * What a box shows after its stored value changed: the typed text while it still reads as
+ * that value, an emptied box while the person is in it, else the stored value.
+ */
+export function textAfterChange(input: {
+  readonly text: string;
+  readonly value: number | null;
+  readonly unit: NumberUnit;
+  readonly editing: boolean;
+}): string {
+  const typed = readNumberText(input.text, input.unit);
+  if (typed.value === input.value) return input.text;
+  if (input.editing && typed.value === null) return input.text;
+  return toText(input.value, input.unit);
 }

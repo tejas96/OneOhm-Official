@@ -1,20 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { hasUnsaved } from './card-draft';
+import { keepDraft, rebaseDraft } from './card-draft';
 
-describe('hasUnsaved', () => {
-  const saved = { goodsTaxBp: 500, pricing: { mode: 'rates', marginBp: 2000 }, jobItems: [1, 2] };
+const card = (installation: number, travel = 1_500) => ({ installation, travel });
 
-  it('is false for a copy, whatever the key order', () => {
-    expect(
-      hasUnsaved(
-        { jobItems: [1, 2], pricing: { marginBp: 2000, mode: 'rates' }, goodsTaxBp: 500 },
-        saved,
-      ),
-    ).toBe(false);
+describe('a rate card draft while the saved card changes', () => {
+  it('takes a newer card when nothing is typed', () => {
+    const current = { draft: card(4_000), base: card(4_000) };
+    expect(keepDraft(current, card(5_555))).toEqual({ draft: card(5_555), base: card(5_555) });
   });
 
-  it('is true when any value changed, however deep', () => {
-    expect(hasUnsaved({ ...saved, pricing: { mode: 'rates', marginBp: 2500 } }, saved)).toBe(true);
-    expect(hasUnsaved({ ...saved, jobItems: [1] }, saved)).toBe(true);
+  it('keeps typing when a newer card arrives', () => {
+    // The base stays too, so the save carries the old version and is refused.
+    const current = { draft: card(4_000, 2_222), base: card(4_000) };
+    expect(keepDraft(current, card(5_555))).toBe(current);
+  });
+
+  it('a draft equal to what was sent becomes the saved card', () => {
+    const sent = card(5_555);
+    expect(rebaseDraft({ draft: card(5_555), base: card(4_000) }, sent, card(5_555, 1))).toEqual({
+      draft: card(5_555, 1),
+      base: card(5_555, 1),
+    });
+  });
+
+  it('keeps what was typed while a save ran', () => {
+    const typed = { draft: card(6_000), base: card(4_000) };
+    expect(rebaseDraft(typed, card(5_555), card(5_555))).toEqual({
+      draft: card(6_000),
+      base: card(5_555),
+    });
   });
 });

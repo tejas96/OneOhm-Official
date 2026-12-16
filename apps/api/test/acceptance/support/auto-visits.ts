@@ -1,5 +1,6 @@
 import { LOCATION_CONSENT_VERSION } from '@oneohm/domain';
 import { rows } from './db';
+import { indiaMinutes } from './duty-alerts';
 import type { Session } from './http';
 import type { OwnPerson } from './people';
 
@@ -9,6 +10,13 @@ export const SITE = { latitude: 16.8524, longitude: 74.5815 };
 /** About 2 km north: well past the 150 m fence plus its 100 m margin. */
 export const AWAY = { latitude: 16.8704, longitude: 74.5815 };
 export const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+
+/**
+ * Whether today began at least `minutes` ago in India. The app makes automatic visits only from
+ * points of today, so just after midnight a scenario that needs older points cannot be played:
+ * it is skipped until today is long enough.
+ */
+export const todayHas = (minutes: number): boolean => indiaMinutes() >= minutes;
 
 let counter = 0;
 export const pointAt = (minutes: number, where: { latitude: number; longitude: number }) => ({

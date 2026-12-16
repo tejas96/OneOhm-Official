@@ -5,6 +5,7 @@ import { CurrentActor } from '../../common/auth/auth.decorators';
 import { apiContract } from '../../contract';
 import { CatalogService } from './catalog.service';
 import { CatalogAdminService } from './catalog-admin.service';
+import { ProductAdminService } from './product-admin.service';
 import { structureKindViews } from './structure-kinds';
 import { SubsidyImpactService } from './subsidy-impact.service';
 import { SubsidyRulesService } from './subsidy-rules.service';
@@ -14,6 +15,7 @@ export class CatalogController {
   constructor(
     private readonly catalog: CatalogService,
     private readonly admin: CatalogAdminService,
+    private readonly products: ProductAdminService,
     private readonly subsidy: SubsidyRulesService,
     private readonly impact: SubsidyImpactService,
   ) {}
@@ -24,17 +26,17 @@ export class CatalogController {
       listProducts: async ({ query }) => {
         if (query.includeInactive) {
           assertCan(actor, 'settings.manage');
-          return { status: 200, body: await this.admin.allProducts() };
+          return { status: 200, body: await this.products.allProducts() };
         }
         return { status: 200, body: await this.catalog.products(query.category) };
       },
       createProduct: async ({ body }) => {
         assertCan(actor, 'settings.manage');
-        return { status: 201, body: await this.admin.createProduct(actor, body) };
+        return { status: 201, body: await this.products.createProduct(actor, body) };
       },
       updateProduct: async ({ params, body }) => {
         assertCan(actor, 'settings.manage');
-        return { status: 200, body: await this.admin.updateProduct(actor, params.id, body) };
+        return { status: 200, body: await this.products.updateProduct(actor, params.id, body) };
       },
       listDiscoms: async () => ({ status: 200, body: await this.catalog.discoms() }),
       createDiscom: async ({ body }) => {
@@ -53,9 +55,12 @@ export class CatalogController {
         assertCan(actor, 'settings.manage', 'quotations.create');
         return { status: 200, body: await this.admin.rateCard() };
       },
-      updateRateCard: async ({ body }) => {
+      updateRateCard: async ({ body, query }) => {
         assertCan(actor, 'settings.manage');
-        return { status: 200, body: await this.admin.updateRateCard(actor, body) };
+        return {
+          status: 200,
+          body: await this.admin.updateRateCard(actor, body, query.cardVersion),
+        };
       },
       listSubsidyRules: async () => ({ status: 200, body: await this.subsidy.list() }),
       createSubsidyRule: async ({ body }) => {

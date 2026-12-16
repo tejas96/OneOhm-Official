@@ -43,10 +43,12 @@ export function taskByKey(detail: ProjectDetail, key: string): ProjectTask {
 /** Survey values that match a normal one-floor rooftop job (no price change). */
 const FACT_DEFAULTS: Record<string, string> = {
   site_floors: '1',
-  structure_type: 'RCC elevated',
+  structure_type: 'Elevated on RCC roof',
   roof_length_m: '12',
   roof_width_m: '10',
   shadow_free_area_sqm: '100',
+  // A made-up number in the card's own form (12 digits, right check digit).
+  consumer_aadhaar_number: '2341 2341 2346',
 };
 
 function valueFor(field: { key: string; input: string }): string {

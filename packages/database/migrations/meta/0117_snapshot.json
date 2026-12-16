@@ -1,5 +1,5 @@
 {
-  "id": "59a3f2d0-4963-454c-bced-fbf466275e5e",
+  "id": "6d7e22c8-ad1e-4d7c-a219-e62b8fd8c402",
   "prevId": "71d9251b-338c-4d7d-85b9-f628e928ae80",
   "version": "7",
   "dialect": "postgresql",
@@ -1540,6 +1540,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "capacity_wh": {
+          "name": "capacity_wh",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "datasheet_document_id": {
           "name": "datasheet_document_id",
           "type": "uuid",
@@ -1552,6 +1558,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         },
         "created_at": {
           "name": "created_at",
@@ -2495,6 +2508,13 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         },
         "created_at": {
           "name": "created_at",
@@ -19982,12 +20002,6 @@
         },
         "rejection_reason": {
           "name": "rejection_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "notes": {
-          "name": "notes",
           "type": "text",
           "primaryKey": false,
           "notNull": false

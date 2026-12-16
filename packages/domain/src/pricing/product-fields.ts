@@ -1,3 +1,11 @@
+import {
+  CATEGORY_FIELDS,
+  CATEGORY_UNITS,
+  INVERTER_TYPES,
+  isProductCategory,
+  SPEC_FIELDS,
+} from './product-categories';
+
 /** Single or three phase: an inverter's output, and a site's supply. */
 export const ELECTRIC_PHASES = ['single', 'three'] as const;
 export type ElectricPhase = (typeof ELECTRIC_PHASES)[number];
@@ -14,19 +22,22 @@ export const PRODUCT_FIELD_LIMITS = {
   performanceYears: 40,
   mpptCount: 24,
   voltage: 40,
+  capacityWh: 5_000_000,
 } as const;
 
-/** The specification fields that belong to one category only. */
-export const PANEL_ONLY_FIELDS = [
-  'minWattageWp',
-  'maxWattageWp',
-  'performanceWarrantyYears',
-] as const;
-export const INVERTER_ONLY_FIELDS = ['phase', 'mpptCount', 'voltage'] as const;
+/** Smaller than this is a slip: kilowatts typed into a box of watts, or the other way round. */
+export const MIN_RATED_W = 300;
+export const MIN_BATTERY_WH = 100;
 
-interface ProductSpecFields {
+export interface ProductSpecFields {
   readonly category?: string | undefined;
+  readonly unit?: string | undefined;
+  readonly dcr?: boolean | null | undefined;
   readonly wattageWp?: number | null | undefined;
+  readonly ratedW?: number | null | undefined;
+  readonly capacityWh?: number | null | undefined;
+  readonly technology?: string | null | undefined;
+  readonly efficiencyBp?: number | null | undefined;
   readonly warrantyYears?: number | null | undefined;
   readonly minWattageWp?: number | null | undefined;
   readonly maxWattageWp?: number | null | undefined;
@@ -37,14 +48,64 @@ interface ProductSpecFields {
 }
 
 /**
- * The same product with the fields its category does not use set to null: panels keep the
- * wattage range and performance years, inverters keep phase, MPPT and voltage.
+ * The same product with the specifications its category does not have set to null, and DCR
+ * off for everything but panels. A service (priced in the rate card) has none.
  */
 export function withCategoryFields<T extends ProductSpecFields>(product: T): T {
-  const cleared: Record<string, null> = {};
-  if (product.category !== 'panel') for (const key of PANEL_ONLY_FIELDS) cleared[key] = null;
-  if (product.category !== 'inverter') for (const key of INVERTER_ONLY_FIELDS) cleared[key] = null;
+  const { category = '' } = product;
+  const own: readonly string[] = isProductCategory(category) ? CATEGORY_FIELDS[category] : [];
+  const cleared: Record<string, null | false> = {};
+  for (const key of SPEC_FIELDS) if (!own.includes(key)) cleared[key] = null;
+  if (category !== 'panel') cleared.dcr = false;
   return { ...product, ...cleared };
+}
+
+const isInverterType = (value: string | null | undefined): boolean =>
+  (INVERTER_TYPES as readonly (string | null | undefined)[]).includes(value);
+const tooSmall = (value: number | null | undefined, least: number): boolean =>
+  !value || value < least;
+
+/** The problems whose check is true, by field. */
+const found = (checks: readonly (readonly [string, boolean, string])[]): Record<string, string> =>
+  Object.fromEntries(checks.filter(([, wrong]) => wrong).map(([field, , text]) => [field, text]));
+
+const NOT_A_TYPE = 'This is an inverter type. Type the technology, like TOPCon.';
+const NEEDS: Partial<Record<string, (product: ProductSpecFields) => Record<string, string>>> = {
+  panel: ({ wattageWp, minWattageWp: min, maxWattageWp: max, technology }) =>
+    found([
+      ['wattageWp', !wattageWp, 'Add the panel wattage (Wp).'],
+      ['maxWattageWp', min != null && max == null, 'Add the highest wattage too.'],
+      ['minWattageWp', max != null && min == null, 'Add the lowest wattage too.'],
+      ['technology', isInverterType(technology), NOT_A_TYPE],
+    ]),
+  inverter: ({ ratedW, phase, technology }) =>
+    found([
+      ['ratedW', tooSmall(ratedW, MIN_RATED_W), 'Add the size in kW, like 3.3.'],
+      ['phase', !phase, 'Choose the phase.'],
+      ['technology', !isInverterType(technology), 'Choose the inverter type.'],
+    ]),
+  battery: ({ ratedW, capacityWh, technology }) =>
+    found([
+      ['ratedW', tooSmall(ratedW, MIN_RATED_W), 'Add the power in kW, like 5.'],
+      ['capacityWh', tooSmall(capacityWh, MIN_BATTERY_WH), 'Add the storage in kWh, like 10.'],
+      ['technology', isInverterType(technology), NOT_A_TYPE],
+    ]),
+};
+
+/**
+ * Why a complete product cannot be sold yet, by field, everything together: the size that
+ * prices a system, an inverter's phase and type, a battery's storage, its unit, and what
+ * `productFieldProblems` finds.
+ */
+export function productShapeProblems(product: ProductSpecFields): Record<string, string> {
+  const { category = '', unit } = product;
+  // Counted unit by unit in quotations and in the store, with a serial number each.
+  const inPieces = isProductCategory(category) && CATEGORY_UNITS[category].length === 1;
+  return {
+    ...productFieldProblems(product),
+    ...NEEDS[category]?.(product),
+    ...found([['unit', inPieces && unit !== 'nos', 'Count this in pieces (nos).']]),
+  };
 }
 
 /**

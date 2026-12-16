@@ -1,6 +1,6 @@
 import type { ReferralReward } from '@oneohm/api-contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { asksOfKind, filesOn, requestsOf } from '../support/care';
+import { asksOfKind, filesOn, requestsOf, resolveOnCall } from '../support/care';
 import { closeDb, rows } from '../support/db';
 import { FLOW_ID, flowOf, photo } from '../support/forms';
 import { anotherHome } from '../support/homes';
@@ -136,10 +136,10 @@ describe('Phase 6 leftovers', () => {
     await tap(phone, 'pb:since:today');
     await tap(phone, 'pb:done');
     const [request] = await requestsOf(sale.customer.customerId);
-    await admin.patch(`/service-requests/${request?.id}`, { status: 'resolved' });
+    await resolveOnCall(admin, request?.id);
     await admin.patch(`/service-requests/${request?.id}`, { status: 'open' });
     await new Promise((done) => setTimeout(done, 20));
-    await admin.patch(`/service-requests/${request?.id}`, { status: 'resolved' });
+    await resolveOnCall(admin, request?.id);
     expect(await asksOfKind(sale.customer.customerId, 'confirm', 'problem_fixed')).toHaveLength(2);
   });
 
@@ -152,7 +152,7 @@ describe('Phase 6 leftovers', () => {
     await tap(phone, 'pb:since:today');
     await tap(phone, 'pb:done');
     const [request] = await requestsOf(sale.customer.customerId);
-    await admin.patch(`/service-requests/${request?.id}`, { status: 'resolved' });
+    await resolveOnCall(admin, request?.id);
     const [ask] = await asksOfKind(sale.customer.customerId, 'confirm', 'problem_fixed');
     await rows('UPDATE customer_actions SET created_at = $2 WHERE id = $1', [
       ask?.id,

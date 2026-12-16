@@ -7,6 +7,8 @@ export interface ApiFormState {
   readonly pending: boolean;
   /** The server's sentence for the whole form, or null. */
   readonly error: string | null;
+  /** The server's code for that error (`stale`, `duplicate_sku`), or null. */
+  readonly code: string | null;
   /** Messages keyed by field path (`dcCable.price`), as the API sends them. */
   readonly fieldErrors: Readonly<Record<string, string>>;
   /**
@@ -25,6 +27,7 @@ export interface ApiFormState {
 export function useApiForm(): ApiFormState {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const busy = useRef(false);
@@ -38,6 +41,7 @@ export function useApiForm(): ApiFormState {
       busy.current = true;
       setPending(true);
       setError(null);
+      setCode(null);
       setFieldErrors({});
       try {
         const result = await action();
@@ -45,7 +49,10 @@ export function useApiForm(): ApiFormState {
         return result;
       } catch (caught) {
         setError(describeError(caught));
-        if (caught instanceof ApiError) setFieldErrors({ ...caught.fieldErrors });
+        if (caught instanceof ApiError) {
+          setCode(caught.code ?? null);
+          setFieldErrors({ ...caught.fieldErrors });
+        }
         return undefined;
       } finally {
         busy.current = false;
@@ -57,8 +64,9 @@ export function useApiForm(): ApiFormState {
 
   const reset = useCallback(() => {
     setError(null);
+    setCode(null);
     setFieldErrors({});
   }, []);
 
-  return { pending, error, fieldErrors, run, reset };
+  return { pending, error, code, fieldErrors, run, reset };
 }

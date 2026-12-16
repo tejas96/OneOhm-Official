@@ -1,6 +1,13 @@
 import type { DutyDay, SiteVisit, TaskSite } from '@oneohm/api-contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { onDuty, pinAndSchedule, pointAt, SITE, sendPoints } from '../support/auto-visits';
+import {
+  onDuty,
+  pinAndSchedule,
+  pointAt,
+  SITE,
+  sendPoints,
+  todayHas,
+} from '../support/auto-visits';
 import { closeDb, rows } from '../support/db';
 import { alertsOf, noticesFor } from '../support/duty-alerts';
 import { Session } from '../support/http';
@@ -22,7 +29,7 @@ const SITE2 = north(0, 5000);
 const every2 = (from: number, to: number, where: { latitude: number; longitude: number }) =>
   Array.from({ length: Math.floor((from - to) / 2) + 1 }, (_, i) => pointAt(from - i * 2, where));
 
-describe('Duty Day: stops, visit proof and the day', () => {
+describe.skipIf(!todayHas(65))('Duty Day: stops, visit proof and the day', () => {
   let admin: Session;
   let manager: OwnPerson;
   let worker: OwnPerson;

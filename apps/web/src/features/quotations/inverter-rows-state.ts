@@ -1,7 +1,10 @@
 import type { Product } from '@oneohm/api-contracts';
 import {
+  INVERTER_TYPES,
   type InverterPick,
+  type InverterType,
   inverterPicks,
+  inverterTypeFromName,
   MAX_INVERTER_MODELS,
   MAX_INVERTERS_PER_MODEL,
   suggestInverterMix,
@@ -56,6 +59,11 @@ export const sameRows = (left: readonly InverterRow[], right: readonly InverterR
   );
 
 export type InverterKind = 'on_grid' | 'hybrid' | 'off_grid';
+const KINDS: Readonly<Record<InverterType, InverterKind>> = {
+  'On-grid': 'on_grid',
+  Hybrid: 'hybrid',
+  'Off-grid': 'off_grid',
+};
 
 /**
  * What an inverter can run (QA F47): the type set in Settings → Products, else read from
@@ -63,13 +71,10 @@ export type InverterKind = 'on_grid' | 'hybrid' | 'off_grid';
  */
 export function inverterKind(product: Pick<Product, 'technology' | 'sku' | 'name'>): InverterKind {
   const set = product.technology?.trim().toLowerCase();
-  if (set === 'hybrid') return 'hybrid';
-  if (set === 'off-grid') return 'off_grid';
-  if (set === 'on-grid') return 'on_grid';
-  const named = `${product.sku} ${product.name}`;
-  if (/hybrid|hyb/i.test(named)) return 'hybrid';
-  if (/off.?grid/i.test(named)) return 'off_grid';
-  return 'on_grid';
+  const type =
+    INVERTER_TYPES.find((value) => value.toLowerCase() === set) ??
+    inverterTypeFromName(`${product.sku} ${product.name}`);
+  return KINDS[type];
 }
 
 /** A battery system needs an inverter that can run one. */

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { amcEnding, planId, renewalAsks } from '../support/amc';
-import { callTasks, optionIds, requestsOf, settleAdvance } from '../support/care';
+import { callTasks, optionIds, requestsOf, resolveOnCall, settleAdvance } from '../support/care';
 import { closeDb, rows } from '../support/db';
 import { FLOW_ID, flowOf } from '../support/forms';
 import { anotherHome } from '../support/homes';
@@ -154,7 +154,7 @@ describe('Care: AMC chase, report form and the small gaps', () => {
       category: 'low_generation',
       description: 'Generation looks low (test).',
     });
-    await admin.patch(`/service-requests/${request.id}`, { status: 'resolved' });
+    await resolveOnCall(admin, request.id);
     await customer.post(`/customer/service-requests/${request.id}/rating`, {
       rating: 2,
       comment: 'Not fixed (test)',

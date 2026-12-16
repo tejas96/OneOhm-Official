@@ -77,7 +77,7 @@ describe('Self survey: the form and the chat', () => {
     );
     expect(Object.fromEntries(facts.map((f) => [f.key, f.value]))).toMatchObject({
       site_floors: '2',
-      structure_type: 'RCC roof',
+      structure_type: 'Elevated on RCC roof',
       self_survey_shade: 'Some shade in the morning',
       self_survey_roof_size: '300 to 600 sq ft',
     });
