@@ -12,6 +12,7 @@ import { ActivityTimeline } from './activity-timeline';
 import { OverviewTab } from './overview/overview-tab';
 import { PaymentsTab } from './payments-tab';
 import { ReportReadiness } from './report-readiness';
+import { RecordedDetails } from './reports/recorded-details';
 import type { ProjectSignals } from './room-signals';
 import { TasksTab } from './tasks-tab';
 import { ROOM_TABS, type RoomTab, useRoomTab } from './use-room-tab';
@@ -47,8 +48,9 @@ export function RoomTabs({
         );
       case 'reports':
         return (
-          <div className="max-w-4xl">
+          <div className="flex max-w-4xl flex-col gap-8">
             <ReportReadiness projectId={project.id} reports={project.reports} />
+            <RecordedDetails facts={project.facts} />
           </div>
         );
       case 'activity':

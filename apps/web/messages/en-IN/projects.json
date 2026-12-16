@@ -382,6 +382,11 @@
       "openPdf": "Open {name} as PDF",
       "waitsFor": "Made once “{task}” is done.",
       "fillIn": "Fill in details",
+      "recorded": {
+        "title": "Recorded details",
+        "description": "Every detail this project has, from its tasks, the reports or the old app.",
+        "empty": "No details recorded yet. Tasks record them as they are done."
+      },
       "factsSaved": "Report details saved",
       "submittedDone": "{name} marked as submitted",
       "undone": "{name} is no longer marked as submitted",
