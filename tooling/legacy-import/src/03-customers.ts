@@ -1,13 +1,15 @@
 // Step 14 — customers, sites and leads (+ follow-ups). Owner decisions:
 // docs/migration/specs/customers-decisions.md. Needs the target schema from branch
 // feat/customer-fields (migrations 0115–0116) and Steps 12–13 already imported.
-//   NEW_DATABASE_URL=… [PEOPLE_ENCRYPTION_KEY=…] pnpm exec tsx src/03-customers.ts [--undo]
+//   NEW_DATABASE_URL=… PEOPLE_ENCRYPTION_KEY=… pnpm exec tsx src/03-customers.ts [--undo]
+// PEOPLE_ENCRYPTION_KEY is the server key; only a copy with the practice mark may leave it out.
 import type pg from 'pg';
 import { importHistory, nextActions } from './customer-history.js';
 import { type Ctx, importCustomer, importLead, importSite, type Row } from './customer-import.js';
-import { DEVELOPMENT_KEY, type LeadStage, leadStage } from './customer-map.js';
+import { type LeadStage, leadStage } from './customer-map.js';
 import { claimRun, releaseRun } from './guard.js';
-import { connect, ensureShared, groupBy, Ledger, one } from './shared.js';
+import { commitIfComplete, connect, ensureShared, groupBy, Ledger, one } from './shared.js';
+import { peopleKey } from './target-key.js';
 
 const AREA = 'customers';
 const ORGANISATION = ['residential_apartment', 'commercial', 'industrial', 'institutional'];
@@ -36,11 +38,11 @@ async function context(target: pg.Client): Promise<Ctx> {
         [oldTable, newTable],
       )
       .then((r) => new Map(r.rows.map((x) => [x.old_id, x.new_id])));
-  const local = ['127.0.0.1', 'localhost'].includes(
-    new URL(String(process.env.NEW_DATABASE_URL)).hostname,
+  const key = await peopleKey(
+    target,
+    process.env.PEOPLE_ENCRYPTION_KEY,
+    process.env.PEOPLE_KEY_FINGERPRINT,
   );
-  const key = process.env.PEOPLE_ENCRYPTION_KEY ?? (local ? DEVELOPMENT_KEY : undefined);
-  if (!key) throw new Error('Set PEOPLE_ENCRYPTION_KEY (the server key) for a remote target.');
   const msedcl = one(
     (await target.query<{ id: string }>("select id from discoms where code='MSEDCL'")).rows,
     'MSEDCL',
@@ -80,15 +82,15 @@ async function main(): Promise<void> {
   try {
     await claimRun(target, AREA);
     const expected = await importAll(ctx, data, ledger);
-    await target.query('commit');
+    // The totals are checked inside the transaction: a run that does not add up saves nothing.
     await checkTotals(target, data, expected, ledger);
+    await commitIfComplete(target, ledger);
   } catch (e) {
     await target.query('rollback');
+    await close(old, target);
     throw e;
   }
-  const ok = ledger.finish();
   await close(old, target);
-  process.exitCode = ok ? 0 : 1;
 }
 
 /** What one run gathers while it imports. */
@@ -214,10 +216,16 @@ async function undo(target: pg.Client): Promise<void> {
   for (const t of ['lead_activities', 'leads', 'customer_contacts', 'properties', 'customers']) {
     await target.query(`delete from ${t} where id = any($1::uuid[])`, [await ids(t)]);
   }
+  // Groups the import made, unless a customer added since then uses one.
+  const groups = await target.query(
+    `delete from customer_groups g where g.id = any($1::uuid[])
+     and not exists (select 1 from customers c where c.group_id = g.id)`,
+    [await ids('customer_groups')],
+  );
   await target.query('delete from legacy_import.id_map where area=$1', [AREA]);
   await target.query('commit');
   process.stdout.write(
-    'Undo: removed imported customers, sites, leads, contacts and history. Groups stay.\n',
+    `Undo: removed imported customers, sites, leads, contacts, history and ${groups.rowCount ?? 0} groups.\n`,
   );
 }
 

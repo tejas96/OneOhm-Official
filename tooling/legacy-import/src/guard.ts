@@ -32,7 +32,7 @@ export async function claimRun(target: pg.Client, area: Area): Promise<void> {
 }
 
 /** A practice database is marked by hand (see README). A database without the mark is live. */
-async function isPractice(target: pg.Client): Promise<boolean> {
+export async function isPractice(target: pg.Client): Promise<boolean> {
   const r = await target.query<{ practice: boolean }>(
     "select to_regclass('legacy_import.practice') is not null as practice",
   );

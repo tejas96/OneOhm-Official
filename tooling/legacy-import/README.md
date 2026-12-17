@@ -21,6 +21,16 @@ Step-by-step, one small script per area, written at that step. Plan and rules:
   and restore with `pg_restore --clean --if-exists`.
 - **One run per area.** A second run stops before it writes anything. To import again, undo first.
 - The staff and catalog steps are all or nothing: if one record fails, nothing is saved.
+- The customers step checks its totals before it commits: if the check does not add up, nothing
+  is saved, and the report says why.
+- Aadhaar numbers are locked with `PEOPLE_ENCRYPTION_KEY`, the key of the app on the target. Only a
+  database with the practice mark may leave it out (then the app's development key is used). The
+  step stops when the key cannot open a value the target already holds. When the target holds no
+  locked value yet, it also needs `PEOPLE_KEY_FINGERPRINT`: the first 16 hex characters of SHA-256
+  over the key bytes, worked out on the server so the key itself is never shown:
+  `grep '^PEOPLE_ENCRYPTION_KEY=' /opt/oneohm/.env | cut -d= -f2- | base64 -d | sha256sum | cut -c1-16`
+- The customers undo also removes the customer groups the import made, unless a customer added
+  later uses one. Groups that were there before the import are never touched.
 - People who were in the new app before the import are linked only. The import never changes them,
   and undo never deletes them.
 - A database without the table `legacy_import.practice` counts as live, also through an SSH tunnel.

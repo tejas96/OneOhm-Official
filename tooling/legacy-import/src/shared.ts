@@ -119,7 +119,8 @@ export class Ledger {
 
   /** Writes reports/<area>-<stamp>.md and .json; returns true when everything adds up. */
   finish(): boolean {
-    mkdirSync(reportsDir, { recursive: true });
+    const dir = process.env.LEGACY_REPORTS_DIR ?? reportsDir;
+    mkdirSync(dir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const lines = [`# Import check: ${this.area} (${new Date().toISOString()})`, ''];
     let ok = true;
@@ -157,7 +158,7 @@ export class Ledger {
       '',
       ok ? '**Result: every record accounted for. ✓**' : '**Result: NOT complete. ✗**',
     );
-    const base = join(reportsDir, `${this.area}-${stamp}`);
+    const base = join(dir, `${this.area}-${stamp}`);
     writeFileSync(`${base}.md`, `${lines.join('\n')}\n`);
     writeFileSync(
       `${base}.json`,
@@ -166,6 +167,17 @@ export class Ledger {
     process.stdout.write(`${lines.join('\n')}\n\nReport: ${base}.md\n`);
     return ok;
   }
+}
+
+/**
+ * Commits the run's open transaction only when its ledger adds up. Otherwise it throws, the
+ * caller rolls back, and nothing of the run is saved.
+ */
+export async function commitIfComplete(target: pg.Client, ledger: Ledger): Promise<void> {
+  if (!ledger.finish()) {
+    throw new Error('The import check does not add up (see the report). Nothing was saved.');
+  }
+  await target.query('commit');
 }
 
 /** Indian mobile → +91XXXXXXXXXX, or undefined when it is not one. */

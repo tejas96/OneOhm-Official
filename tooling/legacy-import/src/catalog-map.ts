@@ -1,5 +1,6 @@
 // Pure old → new rules for Step 13 (catalog). Owner decisions:
 // docs/migration/specs/catalog-decisions.md. No database access here.
+import { inverterTypeFromName } from '@oneohm/domain';
 import { rupeesToPaise, tidy } from './shared.js';
 
 export type OldProduct = {
@@ -94,6 +95,8 @@ export function productRow(p: OldProduct) {
     category: panel ? 'panel' : 'inverter',
     unit: p.unit_of_measure === 'pcs' ? 'nos' : p.unit_of_measure,
     ...panelSpec,
+    // An inverter's type is read from its code and name, as migration 0117 set it on live.
+    technology: panel ? panelSpec.technology : inverterTypeFromName(`${skuOf(p.code)} ${p.name}`),
     ...inverterSpec,
     efficiencyBp: efficiency === null ? null : Math.round(efficiency * 100),
     warrantyYears: p.product_warranty_years,

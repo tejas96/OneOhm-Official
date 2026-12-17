@@ -60,18 +60,36 @@ export async function upsert(
   return newId;
 }
 
-async function groupId(ctx: Ctx, name: string | null): Promise<string | null> {
+/**
+ * The customer group by name, made when it is new. A group the import makes is written down,
+ * so its undo can take it out again; a group that was there before is left as it is.
+ */
+export async function groupId(ctx: Ctx, name: string | null): Promise<string | null> {
   const clean = tidy(name ?? undefined);
   if (!clean) return null;
-  const known = ctx.groups.get(clean.toLowerCase());
+  // The app stores the capitalised name, which drops quote marks: look it up the same way.
+  const stored = capitalise(clean);
+  const key = stored.toLowerCase();
+  const known = ctx.groups.get(key);
   if (known) return known;
-  const { rows } = await ctx.target.query<{ id: string }>(
+  const made = await ctx.target.query<{ id: string }>(
     `insert into customer_groups (name) values ($1)
-     on conflict ((lower(name))) do update set updated_at = now() returning id`,
-    [capitalise(clean)],
+     on conflict ((lower(name))) do nothing returning id`,
+    [stored],
   );
-  const id = one(rows, 'the group').id;
-  ctx.groups.set(clean.toLowerCase(), id);
+  const id =
+    made.rows[0]?.id ??
+    one(
+      (
+        await ctx.target.query<{ id: string }>(
+          'select id from customer_groups where lower(name) = lower($1)',
+          [stored],
+        )
+      ).rows,
+      'the group',
+    ).id;
+  if (made.rows[0]) await remember(ctx.target, AREA, 'customer_groups', key, 'customer_groups', id);
+  ctx.groups.set(key, id);
   return id;
 }
 
