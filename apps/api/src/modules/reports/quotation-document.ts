@@ -45,6 +45,8 @@ export interface ProductLabel {
   readonly performanceWarrantyYears?: number | null;
   readonly mpptCount?: number | null;
   readonly voltage?: string | null;
+  /** Batteries: storage, printed in place of the power. */
+  readonly capacityWh?: number | null;
 }
 
 const SYSTEM_TYPE = { on_grid: 'On-grid', hybrid: 'Hybrid', off_grid: 'Off-grid' } as const;
@@ -89,12 +91,15 @@ export const formatPhone = (e164: string) => {
 /** Rated output in kW (inverters, batteries, sanctioned load), not panel kWp. */
 const kilowatts = (watts: number) => `${Number((watts / 1000).toFixed(2))} kW`;
 
-const productLine = (product: ProductLabel) => {
+/** "Waaree TOPCon · 600–620 Wp", "String inverter · 5 kW", "LFP pack · 10 kWh". */
+export const productLine = (product: ProductLabel) => {
   const rating = product.wattageWp
     ? panelWattageText(product)
-    : product.ratedW
-      ? kilowatts(product.ratedW)
-      : null;
+    : product.capacityWh
+      ? `${kilowatts(product.capacityWh)}h`
+      : product.ratedW
+        ? kilowatts(product.ratedW)
+        : null;
   const named = rating !== null && product.name.toLowerCase().includes(rating.toLowerCase());
   return named || rating === null ? product.name : `${product.name} · ${rating}`;
 };

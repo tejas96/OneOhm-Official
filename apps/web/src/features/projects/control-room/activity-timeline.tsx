@@ -66,7 +66,9 @@ export function ActivityTimeline({ activities }: { readonly activities: readonly
                   <Icon aria-hidden className="size-3.5" />
                 </span>
                 <div className="flex min-w-0 flex-col gap-0.5 pt-1">
-                  <p className="type-body-sm text-ink">{activity.message}</p>
+                  <p className="whitespace-pre-line type-body-sm text-ink [overflow-wrap:anywhere]">
+                    {activity.message}
+                  </p>
                   <p className="type-label text-ink-faint">
                     {activity.user ? `${activity.user.fullName} · ` : ''}
                     <time dateTime={activity.createdAt}>

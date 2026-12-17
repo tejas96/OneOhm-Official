@@ -136,6 +136,14 @@
     "noAccessTitle": "Not part of your role",
     "noAccessBody": "Your role does not include this. Ask an admin if you need it.",
     "checkBoxes": "Check the boxes marked in red, then save again.",
+    "checkFirst": "Please check before you save:",
+    "saveAnyway": "Save anyway",
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "You changed something here but did not save it. If you leave now, the change is lost.",
+      "stay": "Stay",
+      "leave": "Leave without saving"
+    },
     "apiStarting": {
       "title": "OneOhm is starting up",
       "body": "You are still signed in. This page opens by itself in a moment.",

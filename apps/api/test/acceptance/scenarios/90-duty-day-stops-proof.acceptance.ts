@@ -1,6 +1,13 @@
 import type { DutyDay, SiteVisit, TaskSite } from '@oneohm/api-contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { onDuty, pinAndSchedule, pointAt, SITE, sendPoints } from '../support/auto-visits';
+import {
+  onDuty,
+  pinAndSchedule,
+  pointAt,
+  SITE,
+  sendPoints,
+  todayHas,
+} from '../support/auto-visits';
 import { closeDb, rows } from '../support/db';
 import { alertsOf, noticesFor } from '../support/duty-alerts';
 import { Session } from '../support/http';
@@ -22,7 +29,7 @@ const SITE2 = north(0, 5000);
 const every2 = (from: number, to: number, where: { latitude: number; longitude: number }) =>
   Array.from({ length: Math.floor((from - to) / 2) + 1 }, (_, i) => pointAt(from - i * 2, where));
 
-describe('Duty Day: stops, visit proof and the day', () => {
+describe.skipIf(!todayHas(65))('Duty Day: stops, visit proof and the day', () => {
   let admin: Session;
   let manager: OwnPerson;
   let worker: OwnPerson;
@@ -57,7 +64,7 @@ describe('Duty Day: stops, visit proof and the day', () => {
     them = await Session.code(faker.phone);
     await onDuty(me, worker);
     await onDuty(them, faker);
-    await inLocationHours(admin, async () => {
+    const plantTheDay = async () => {
       // 150–100 min ago standing at an unknown place 3 km away, the battery running low;
       // silence 100–68 (a gap); a drive; at the site from 62 min ago (the route checks in).
       const stop = every2(150, 100, FAR).map((point) => ({ ...point, batteryPercent: 9 }));
@@ -75,7 +82,9 @@ describe('Duty Day: stops, visit proof and the day', () => {
       await them.post<TaskSite>(`/tasks/${fakeTaskId}/site/check-out`, {
         position: { ...SITE2, accuracyM: 10 },
       });
-    });
+    };
+    // The oldest point is 150 min old: the hours must hold it too (see `inLocationHours`).
+    await inLocationHours(admin, plantTheDay, 150);
     const asManager = await Session.code(manager.phone);
     for (const id of [taskId, fakeTaskId]) {
       const site = await asManager.get<{ visits?: SiteVisit[] }>(`/tasks/${id}/site`);

@@ -1,4 +1,4 @@
-import { LINE_CATEGORIES, SUBSIDY_CATEGORIES } from '@oneohm/domain';
+import { LINE_CATEGORIES, PRODUCT_CATEGORIES, SUBSIDY_CATEGORIES } from '@oneohm/domain';
 import { z } from 'zod';
 import { gstRateSchema } from '../common/gst-rate';
 import { hsnSacSchema } from '../common/hsn-sac';
@@ -21,6 +21,8 @@ export const rateCardSettingsSchema = z.object({
   name: z.string(),
   /** True while the seeded starter values have never been saved from Settings. */
   starter: z.boolean(),
+  /** Goes up with every save; send it back so an older form cannot overwrite a newer one. */
+  version: z.number().int(),
   updatedAt: instantSchema,
   rates: rateCardSchema,
 });
@@ -30,10 +32,13 @@ export const productInputSchema = z.object({
   sku: z.string().trim().min(1, 'Add a SKU.').max(40).toUpperCase(),
   name: nameSchema,
   brand: z.string().trim().min(1, 'Add the brand.').max(80),
-  category: z.enum(LINE_CATEGORIES),
+  /** Goods only: installation, transport and liaisoning are priced in the rate card. */
+  category: z.enum(PRODUCT_CATEGORIES, {
+    errorMap: () => ({ message: 'Set this price in Rate card, not here.' }),
+  }),
   unit: unitSchema,
   wattageWp: z.number().int().positive().max(2000).nullable(),
-  ratedW: z.number().int().positive().max(5_000_000).nullable(),
+  ratedW: z.number().int().positive().max(5_000_000, 'Use at most 5000 kW.').nullable(),
   dcr: z.boolean(),
   pricePaise: amountSchema,
   costPaise: amountSchema,
@@ -46,7 +51,13 @@ export const productInputSchema = z.object({
     .nullable()
     .optional(),
   technology: z.string().trim().max(80).nullable().optional(),
-  warrantyYears: z.number().int().min(0).max(40, 'Use at most 40 years.').nullable().optional(),
+  warrantyYears: z
+    .number()
+    .int()
+    .min(1, 'Use at least 1 year, or leave it empty.')
+    .max(40, 'Use at most 40 years.')
+    .nullable()
+    .optional(),
   hsnSac: hsnSacSchema.nullable().optional(),
   ...productSpecShape,
   active: z.boolean(),
@@ -70,6 +81,10 @@ export const productCreateSchema = productInputSchema
   .superRefine(productFieldsAgree);
 export const productUpdateSchema = productInputSchema
   .partial()
+  .extend({
+    /** The version the form was opened with; an older one is refused (`stale`). */
+    version: z.number().int().positive().optional(),
+  })
   .superRefine(priceWhenQuoted)
   .superRefine(productFieldsAgree);
 

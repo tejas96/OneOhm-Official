@@ -365,6 +365,18 @@
         "small": "The panels are more than 130% of the inverters. Power will be clipped at midday. Add an inverter or pick a larger one.",
         "large": "The inverters are more than 120% of the panels. The extra capacity is never used. A smaller inverter costs less."
       }
+    },
+    "notes": {
+      "title": "Notes",
+      "empty": "No notes yet.",
+      "add": "Add notes",
+      "edit": "Edit notes",
+      "description": "Notes on {number}. They carry over to the next revision.",
+      "label": "Notes",
+      "hint": "For example: walkway and ladder needed, customer wants 580 Wp panels.",
+      "cancel": "Cancel",
+      "save": "Save notes",
+      "saved": "Notes saved"
     }
   }
 }

@@ -26,6 +26,7 @@ import { PriceStack } from '../price-stack';
 import { QuotationLines } from '../quotation-lines';
 import { STATUS_TONE } from '../quotation-status';
 import { QuotationActions } from './quotation-actions';
+import { QuotationNotes } from './quotation-notes';
 import { SystemFacts } from './system-facts';
 
 export function useQuotation(id: string) {
@@ -107,6 +108,9 @@ function Detail({ quotation }: { readonly quotation: QuotationDetail }) {
         </p>
       )}
       <ChangeRequestNotice scope={{ quotationId: quotation.id }} className="-mt-4 max-w-3xl" />
+      <div className="-mt-4 empty:hidden">
+        <QuotationNotes quotation={quotation} />
+      </div>
       <div className="-mt-4 max-w-3xl empty:hidden">
         <QuotationChangeNote quotationId={quotation.id} />
       </div>
@@ -123,6 +127,7 @@ function Detail({ quotation }: { readonly quotation: QuotationDetail }) {
               input={quotation.input}
               capacityWp={quotation.totals.capacityWp}
               structureName={quotation.structureName}
+              productNames={quotation.productNames}
             />
           </section>
           <section aria-label={t('lines')} className="flex flex-col gap-5">

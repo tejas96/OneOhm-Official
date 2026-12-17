@@ -5,6 +5,7 @@ import { siteDistanceSchema } from '../schemas/costing.schema';
 import {
   quotationDetailSchema,
   quotationInputSchema,
+  quotationNotesInputSchema,
   quotationPreviewInputSchema,
   quotationPreviewSchema,
   quotationStatusSchema,
@@ -86,6 +87,13 @@ export const quotationsContract = c.router({
     path: '/quotations/:id/reject',
     pathParams: idParams,
     body: z.object({ reason: z.string().trim().min(2).max(300) }),
+    responses: { 200: quotationDetailSchema },
+  },
+  setQuotationNotes: {
+    method: 'PATCH',
+    path: '/quotations/:id/notes',
+    pathParams: idParams,
+    body: quotationNotesInputSchema,
     responses: { 200: quotationDetailSchema },
   },
 });

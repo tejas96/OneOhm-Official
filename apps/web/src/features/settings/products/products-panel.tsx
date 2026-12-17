@@ -5,20 +5,16 @@ import {
   Badge,
   Button,
   EmptyState,
+  Input,
   ResponsiveTable,
   Select,
   StatusPill,
   Switch,
   type TableColumn,
 } from '@oneohm/design-system/web';
-import {
-  type ElectricPhase,
-  LINE_CATEGORIES,
-  type LineCategory,
-  panelWattageText,
-} from '@oneohm/domain';
-import { formatInr, formatWp } from '@oneohm/shared';
-import { Package, Plus } from 'lucide-react';
+import { LINE_CATEGORIES, type LineCategory } from '@oneohm/domain';
+import { formatInr } from '@oneohm/shared';
+import { Package, Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
@@ -26,26 +22,11 @@ import { StarterNotice } from '../starter-notice';
 import { useAllProducts } from '../use-settings';
 import { HsnCodesCard } from './hsn-codes-card';
 import { ProductDialog } from './product-dialog';
+import { filterProducts, missingCosts, productRating } from './product-list';
 
 /** The seed marks its placeholder products with this brand. */
 const STARTER_BRAND = 'Starter catalog';
 const ALL = 'all';
-
-/** "600–620 Wp" for a panel with a range; "5 kW · 1-ph" for an inverter with its phase. */
-function rating(product: Product, phase: (value: ElectricPhase) => string): string {
-  if (product.wattageWp)
-    return product.minWattageWp && product.maxWattageWp
-      ? panelWattageText(product)
-      : formatWp(product.wattageWp);
-  if (!product.ratedW) return '—';
-  const output =
-    product.ratedW >= 1000
-      ? `${(product.ratedW / 1000).toLocaleString('en-IN')} kW`
-      : `${product.ratedW.toLocaleString('en-IN')} W`;
-  return product.category === 'inverter' && product.phase
-    ? `${output} · ${phase(product.phase)}`
-    : output;
-}
 
 function margin(product: Product): string {
   // No cost yet (e.g. imported from the old app): a margin would read a false 100 %.
@@ -61,6 +42,8 @@ export function ProductsPanel() {
   const products = useAllProducts();
   const [category, setCategory] = useState<LineCategory | typeof ALL>(ALL);
   const [showArchived, setShowArchived] = useState(false);
+  const [costMissing, setCostMissing] = useState(false);
+  const [text, setText] = useState('');
   const [editing, setEditing] = useState<Product | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -71,10 +54,8 @@ export function ProductsPanel() {
   const present = LINE_CATEGORIES.filter((value) =>
     all.some((product) => product.category === value),
   );
-  const visible = all.filter(
-    (product) =>
-      (showArchived || product.active) && (category === ALL || product.category === category),
-  );
+  const visible = filterProducts(all, { text, category, archived: showArchived, costMissing });
+  const filtered = text.trim() !== '' || costMissing;
 
   const columns: readonly TableColumn<Product>[] = [
     {
@@ -116,7 +97,7 @@ export function ProductsPanel() {
     {
       key: 'rating',
       header: t('columns.rating'),
-      cell: (product) => rating(product, (value) => t(`phaseShort.${value}`)),
+      cell: (product) => productRating(product, (value) => t(`phaseShort.${value}`)),
       align: 'end',
     },
     {
@@ -173,7 +154,17 @@ export function ProductsPanel() {
           {t('add')}
         </Button>
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="sm:w-72">
+          <Input
+            type="search"
+            aria-label={t('search')}
+            placeholder={t('search')}
+            value={text}
+            leading={<Search />}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </div>
         <Select
           value={category}
           onValueChange={setCategory}
@@ -185,6 +176,11 @@ export function ProductsPanel() {
           className="sm:w-56"
         />
         <Switch
+          checked={costMissing}
+          onCheckedChange={setCostMissing}
+          label={t('costMissing', { count: missingCosts(all) })}
+        />
+        <Switch
           checked={showArchived}
           onCheckedChange={setShowArchived}
           label={t('showArchived')}
@@ -194,7 +190,11 @@ export function ProductsPanel() {
       {products.isPending && <ListSkeleton label={t('loading')} />}
       {products.isError && <LoadError error={products.error} onRetry={() => products.refetch()} />}
       {products.data && visible.length === 0 && (
-        <EmptyState icon={<Package />} title={t('emptyTitle')} description={t('emptyBody')} />
+        <EmptyState
+          icon={<Package />}
+          title={filtered ? t('noMatch') : t('emptyTitle')}
+          description={filtered ? undefined : t('emptyBody')}
+        />
       )}
       {visible.length > 0 && (
         <ResponsiveTable

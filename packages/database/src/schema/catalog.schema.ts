@@ -1,5 +1,5 @@
 import { boolean, integer, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { calendarDate, createdAt, money, primaryId, updatedAt } from './columns';
+import { calendarDate, createdAt, money, primaryId, updatedAt, version } from './columns';
 import {
   epcStageEnum,
   phaseEnum,
@@ -29,7 +29,7 @@ export const products = pgTable(
     hsnSac: text('hsn_sac'),
     /** Specifications printed on quotations (PRD 3.5): panel efficiency in basis points. */
     efficiencyBp: integer('efficiency_bp'),
-    /** For example Mono PERC bifacial, TOPCon, string inverter, LiFePO4. */
+    /** For example Mono PERC bifacial, TOPCon or LiFePO4; an inverter's type (INVERTER_TYPES). */
     technology: text('technology'),
     warrantyYears: integer('warranty_years'),
     /** The maker's model number, printed on the quotation line. */
@@ -45,9 +45,12 @@ export const products = pgTable(
     phase: phaseEnum('phase'),
     mpptCount: integer('mppt_count'),
     voltage: text('voltage'),
+    /** Batteries: how much they store, in watt-hours. */
+    capacityWh: integer('capacity_wh'),
     /** The maker's datasheet, a document filed under `product_datasheet`. */
     datasheetDocumentId: uuid('datasheet_document_id'),
     active: boolean('active').notNull().default(true),
+    version: version(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

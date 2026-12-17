@@ -122,6 +122,14 @@ const SPECS: Readonly<Record<string, FieldSpec>> = {
   discom_office: ['DISCOM office', 'text', 'The division, for example Sangli Urban'],
   discom_circle: ['DISCOM circle'],
   discom_office_address: ['DISCOM office address', 'long'],
+  // Kept from the old app's project reports (migration Step 16); no task records them.
+  earthing_details: ['Earthing details', 'text', 'Each earth pit, for example 3 Ω, 4 Ω, 3 Ω'],
+  application_date: ['DISCOM application date', 'date'],
+  agreement_date: ['Agreement date', 'date'],
+  witness_consumer_name: ['Witness for the consumer'],
+  witness_licensee_name: ['Witness for the licensee'],
+  signatory_licensee_name: ['Licensee signatory'],
+  licensee_address: ['Licensee address', 'long'],
 };
 
 /** A readable name for any fact key, known or not. */

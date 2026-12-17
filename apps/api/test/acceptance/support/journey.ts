@@ -4,6 +4,7 @@ import type {
   MessageTemplate,
 } from '@oneohm/api-contracts';
 import { rows } from './db';
+import { wholeWorkingDay } from './duty-alerts';
 import { Session } from './http';
 import { withOnboarding } from './onboarding';
 import { type OwnPerson, ownPerson, retire } from './people';
@@ -68,12 +69,17 @@ export async function journeySetup(
   const away = await ownPerson(admin, 'Aarti Away Pune (test)', ['sales']);
   const owner = await ownPerson(admin, 'Bharat Pune Sales (test)', ['sales']);
   const hr = await Session.password(staffEmail('hr'), TEAM_PASSWORD);
-  const asked = await (await Session.code(away.phone)).post<LeaveRequestRecord>('/leave', {
-    leaveType: 'casual',
-    fromDate: today(),
-    toDate: today(),
-    halfDay: false,
-  });
+  const awaySession = await Session.code(away.phone);
+  // Leave for today is emergency leave (QA F6), and only a working day can be taken off.
+  const asked = await wholeWorkingDay(admin, () =>
+    awaySession.post<LeaveRequestRecord>('/leave', {
+      leaveType: 'casual',
+      fromDate: today(),
+      toDate: today(),
+      halfDay: false,
+      emergency: true,
+    }),
+  );
   await hr.post(`/leave/${asked.id}/decide`, { approve: true });
 
   const keepRule = await settingKeeper('lead_assignment');

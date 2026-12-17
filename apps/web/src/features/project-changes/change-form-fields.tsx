@@ -14,7 +14,7 @@ import { formatInr, formatKwp, formatWp } from '@oneohm/shared';
 import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { productOptions, useSearchWords } from '@/components/product-search';
+import { batteryLine, productOptions, useSearchWords, withHint } from '@/components/product-search';
 import { ExtraLineSheet } from '@/features/quotations/builder/extra-line-sheet';
 import { type Catalog, inverterError } from '@/features/quotations/builder/system-fields';
 import { InverterRowsField } from '@/features/quotations/inverter-rows';
@@ -179,7 +179,9 @@ export function ChangeFormFields({
             }
             options={[
               { value: NO_BATTERY, label: t('noBattery') },
-              ...productOptions(catalog.batteries),
+              ...productOptions(catalog.batteries, (product) =>
+                withHint(product, batteryLine(product)),
+              ),
             ]}
           />
         </Field>

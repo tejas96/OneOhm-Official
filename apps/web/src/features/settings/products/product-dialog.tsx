@@ -1,41 +1,40 @@
 'use client';
 
-import type { Product, ProductInput } from '@oneohm/api-contracts';
-import { Button, Dialog, Field, Input, Select, Switch, useToast } from '@oneohm/design-system/web';
-import { asUnit, LINE_CATEGORIES, withCategoryFields } from '@oneohm/domain';
+import type { Product } from '@oneohm/api-contracts';
+import { Button, Dialog, Switch, useToast } from '@oneohm/design-system/web';
+import { productWarnings } from '@oneohm/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
-import { UnitSelect } from '@/components/unit-select';
+import { useLeaveGuard } from '@/components/leave-guard';
+import { SaveWarnings } from '@/components/save-warnings';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { hasUnsaved } from '@/lib/forms/unsaved';
 import { useApiForm } from '@/lib/forms/use-api-form';
-import { NumberInput } from '../number-input';
-import { SETTINGS_KEYS } from '../use-settings';
-import { InverterFields, PanelRangeFields, ProductModelFields } from './product-category-fields';
-import { ProductSpecs } from './product-specs';
+import { SETTINGS_KEYS, useAllProducts } from '../use-settings';
+import { ProductBasicFields } from './product-basic-fields';
+import { CategoryFields } from './product-category-fields';
+import { ProductDatasheet } from './product-datasheet';
+import {
+  BLANK_DRAFT,
+  createBody,
+  draftFrom,
+  draftProblems,
+  type ProductDraft,
+  updateBody,
+  warnedDraft,
+} from './product-draft';
+import { ProductPriceFields } from './product-price-fields';
+import { warningMessages } from './product-warning-text';
+import { saveStep } from './save-step';
 
-const BLANK: ProductInput = {
-  sku: '',
-  name: '',
-  brand: '',
-  category: 'panel',
-  unit: 'nos',
-  wattageWp: null,
-  ratedW: null,
-  dcr: true,
-  pricePaise: 0,
-  costPaise: 0,
-  taxRateBp: 500,
-  active: true,
-};
+const NOTHING_SHOWN = { text: null as string | null, at: 0 };
 
-const inputFrom = ({ id: _id, datasheet: _sheet, ...product }: Product): ProductInput => ({
-  ...product,
-  unit: asUnit(product.unit),
-});
-
-/** Add or edit one catalog product; `product` null with `open` adds. */
+/**
+ * Add or edit one catalog product; `product` null with `open` adds. Save names every
+ * missing box at once, then asks once about anything unusual, then saves.
+ */
 export function ProductDialog({
   open,
   product,
@@ -45,43 +44,87 @@ export function ProductDialog({
   readonly product: Product | null;
   readonly onClose: () => void;
 }) {
-  const t = useTranslations('settings.products');
   const dialogT = useTranslations('settings.products.dialog');
+  const warningT = useTranslations('settings.products.dialog.warnings');
   const settingsT = useTranslations('settings');
+  const statesT = useTranslations('states');
   const formId = useId();
   const toast = useToast();
   const queryClient = useQueryClient();
   const form = useApiForm();
-  const [draft, setDraft] = useState<ProductInput>(BLANK);
-  const { reset } = form;
+  const all = useAllProducts().data ?? [];
+  const [opened, setOpened] = useState(BLANK_DRAFT);
+  const [draft, setDraft] = useState(BLANK_DRAFT);
+  const [problems, setProblems] = useState<Readonly<Record<string, string>>>({});
+  const [shown, setShown] = useState(NOTHING_SHOWN);
+  const { reset, code } = form;
 
+  // The dialog stays mounted between products: nothing of the last one may be left.
   useEffect(() => {
     if (!open) return;
-    setDraft(product ? inputFrom(product) : BLANK);
+    const start = product ? draftFrom(product) : BLANK_DRAFT;
+    setOpened(start);
+    setDraft(start);
+    setProblems({});
+    setShown(NOTHING_SHOWN);
     reset();
   }, [open, product, reset]);
 
-  const set = <K extends keyof ProductInput>(key: K, value: ProductInput[K]) =>
+  useEffect(() => {
+    if (code === 'stale') void queryClient.invalidateQueries({ queryKey: SETTINGS_KEYS.products });
+  }, [code, queryClient]);
+
+  const { requestClose, guard } = useLeaveGuard({
+    dirty: hasUnsaved(draft, opened),
+    busy: form.pending,
+    open,
+    onClose,
+  });
+
+  const set = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
-  const errors = form.fieldErrors;
-  const isPanel = draft.category === 'panel';
-  const isRated = draft.category === 'inverter' || draft.category === 'battery';
+    setProblems(({ [key]: _fixed, ...rest }) => rest);
+  };
+  const boxes = { draft, set, errors: { ...form.fieldErrors, ...problems }, product };
+  const warnings = productWarnings(warnedDraft(draft, product), all);
+  const warningText = warnings.length > 0 ? JSON.stringify(warnings) : '';
+  const asking = warningText !== '' && warningText === shown.text;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // Fields of another category are cleared, like wattage and rating.
-    const body: ProductInput = {
-      ...withCategoryFields(draft),
-      wattageWp: isPanel ? draft.wattageWp : null,
-      ratedW: isRated ? draft.ratedW : null,
-      dcr: isPanel ? draft.dcr : false,
-    };
-    await form.run(
+    const found = draftProblems(draft);
+    const now = Date.now();
+    const step = saveStep({
+      problems: Object.keys(found).length,
+      warnings: warningText,
+      shown: shown.text,
+      shownAt: shown.at,
+      now,
+    });
+    if (step === 'wait') return;
+    setProblems(found);
+    if (step !== 'save') reset();
+    if (step === 'warn') setShown({ text: warningText, at: now });
+    if (step === 'save') await save();
+  };
+
+  const save = () =>
+    form.run(
       () =>
         product
-          ? expectStatus(api.catalog.updateProduct({ params: { id: product.id }, body }), 200)
-          : expectStatus(api.catalog.createProduct({ body }), 201),
+          ? expectStatus(
+              api.catalog.updateProduct({
+                params: { id: product.id },
+                body: updateBody(draft, product),
+              }),
+              200,
+            )
+          : expectStatus(api.catalog.createProduct({ body: createBody(draft) }), 201),
       async (saved) => {
+        // At once, so reopening the product never looks like a clash with this save.
+        queryClient.setQueryData<Product[]>(SETTINGS_KEYS.products, (rows) =>
+          rows?.map((row) => (row.id === saved.id ? saved : row)),
+        );
         // The builder and other pickers keep their own product lists under ['catalog'].
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: SETTINGS_KEYS.products }),
@@ -95,114 +138,43 @@ export function ProductDialog({
         onClose();
       },
     );
-  };
 
+  const error = code === 'stale' ? dialogT('stale') : form.error;
+  const saveLabel = product ? settingsT('save') : dialogT('create');
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && requestClose()}
       title={product ? dialogT('editTitle') : dialogT('createTitle')}
       size="lg"
       autoFocusField
       footer={
         <Button type="submit" form={formId} variant="primary" pending={form.pending}>
-          {product ? settingsT('save') : dialogT('create')}
+          {asking ? statesT('saveAnyway') : saveLabel}
         </Button>
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-5">
-        <Field label={dialogT('name')} error={errors.name} required>
-          <Input value={draft.name} onChange={(event) => set('name', event.target.value)} />
-        </Field>
-        <ProductModelFields draft={draft} set={set} errors={errors} />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label={dialogT('brand')} error={errors.brand} required>
-            <Input value={draft.brand} onChange={(event) => set('brand', event.target.value)} />
-          </Field>
-          <Field label={dialogT('sku')} error={errors.sku} required>
-            <Input
-              value={draft.sku}
-              onChange={(event) => set('sku', event.target.value)}
-              className="font-mono uppercase"
-            />
-          </Field>
-          <Field label={dialogT('category')} error={errors.category}>
-            <Select
-              value={draft.category}
-              onValueChange={(value) => set('category', value)}
-              options={LINE_CATEGORIES.map((value) => ({ value, label: t(`categories.${value}`) }))}
-              label={dialogT('category')}
-            />
-          </Field>
-          <Field label={dialogT('unit')} error={errors.unit}>
-            <UnitSelect
-              value={draft.unit}
-              onValueChange={(unit) => set('unit', unit)}
-              label={dialogT('unit')}
-            />
-          </Field>
-          {isPanel && (
-            <Field label={dialogT('wattageWp')} error={errors.wattageWp} required>
-              <NumberInput
-                unit="whole"
-                value={draft.wattageWp}
-                onValueChange={(value) => set('wattageWp', value)}
-              />
-            </Field>
-          )}
-          {isRated && (
-            <Field label={dialogT('ratedW')} error={errors.ratedW} required>
-              <NumberInput
-                unit="whole"
-                value={draft.ratedW}
-                onValueChange={(value) => set('ratedW', value)}
-              />
-            </Field>
-          )}
-        </div>
-        {isPanel && (
-          <Switch
-            checked={draft.dcr}
-            onCheckedChange={(value) => set('dcr', value)}
-            label={dialogT('dcr')}
-            description={dialogT('dcrHint')}
-          />
-        )}
-        {isPanel && <PanelRangeFields draft={draft} set={set} errors={errors} />}
-        {draft.category === 'inverter' && (
-          <InverterFields draft={draft} set={set} errors={errors} />
-        )}
-        <div className="grid gap-5 sm:grid-cols-3">
-          <Field label={dialogT('price')} error={errors.pricePaise}>
-            <NumberInput
-              unit="paise"
-              value={draft.pricePaise}
-              onValueChange={(value) => set('pricePaise', value ?? 0)}
-            />
-          </Field>
-          <Field label={dialogT('cost')} error={errors.costPaise}>
-            <NumberInput
-              unit="paise"
-              value={draft.costPaise}
-              onValueChange={(value) => set('costPaise', value ?? 0)}
-            />
-          </Field>
-          <Field label={dialogT('taxRate')} error={errors.taxRateBp}>
-            <NumberInput
-              unit="basisPoints"
-              value={draft.taxRateBp}
-              onValueChange={(value) => set('taxRateBp', value ?? 0)}
-            />
-          </Field>
-        </div>
-        <ProductSpecs draft={draft} set={set} errors={errors} product={product} />
+        <ProductBasicFields
+          {...boxes}
+          onCategory={(next) => {
+            setDraft(next);
+            setProblems({});
+            reset();
+          }}
+        />
+        <CategoryFields {...boxes} />
+        <ProductPriceFields {...boxes} />
+        <ProductDatasheet product={product} />
         <Switch
           checked={draft.active}
           onCheckedChange={(value) => set('active', value)}
           label={dialogT('active')}
         />
-        <FormError message={form.error} />
+        <SaveWarnings messages={asking ? warningMessages(warnings, warningT) : []} />
+        <FormError message={Object.keys(problems).length > 0 ? statesT('checkBoxes') : error} />
       </form>
+      {guard}
     </Dialog>
   );
 }
