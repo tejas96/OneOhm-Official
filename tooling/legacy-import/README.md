@@ -29,6 +29,9 @@ Step-by-step, one small script per area, written at that step. Plan and rules:
   locked value yet, it also needs `PEOPLE_KEY_FINGERPRINT`: the first 16 hex characters of SHA-256
   over the key bytes, worked out on the server so the key itself is never shown:
   `grep '^PEOPLE_ENCRYPTION_KEY=' /opt/oneohm/.env | cut -d= -f2- | base64 -d | sha256sum | cut -c1-16`
+- The customers step needs `LEADS_NEW_OWNER`: the email, on the target, of the person who gets the
+  open leads of people who have left. That person must be active and have a role that manages leads.
+  The step stops when an open lead needs a new owner and none is set.
 - The customers undo also removes the customer groups the import made, unless a customer added
   later uses one. Groups that were there before the import are never touched.
 - People who were in the new app before the import are linked only. The import never changes them,

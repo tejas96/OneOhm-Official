@@ -30,10 +30,15 @@ function oldNumberLine(site: Row | null): string | null {
 }
 
 /** One notes block per lead: what the old app knew that has no field of its own. */
-export function leadNotes(customer: Row, site: Row | null): string | null {
+export function leadNotes(
+  customer: Row,
+  site: Row | null,
+  ownerBefore: string | null = null,
+): string | null {
   const lines = [
     text(site?.notes),
     text(site?.site_notes),
+    line('Owner in the old app', ownerBefore),
     line('Old source', customer.lead_source),
     line('Referred by (old)', customer.referral_code),
     line('Old customer code', customer.customer_code),

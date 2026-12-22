@@ -19,6 +19,7 @@ import {
   subsidyCategory,
 } from './customer-map.js';
 import { leadNotes } from './customer-notes.js';
+import { type LeadOwners, leadOwner } from './lead-owner.js';
 import { mapped, one, phoneE164, remember, tidy } from './shared.js';
 
 const AREA = 'customers';
@@ -26,6 +27,7 @@ export type Row = Record<string, unknown> & { id: string };
 export interface Ctx {
   readonly target: pg.Client;
   readonly users: Map<string, string>;
+  readonly owners: LeadOwners;
   readonly offices: Map<string, string>;
   readonly msedcl: string;
   readonly key: string;
@@ -125,10 +127,6 @@ export async function importCustomer(ctx: Ctx, c: Row, organisation: boolean) {
   return { id, aadhaarRefused: digits.length > 0 && !aadhaarOk };
 }
 
-/** The lead owner: the person assigned, else whoever created it (owner's rule). */
-export const ownerOf = (ctx: Ctx, c: Row) =>
-  ctx.users.get(String(c.assignee_id)) ?? ctx.users.get(String(c.created_by)) ?? null;
-
 export interface LeadFacts {
   readonly stage: LeadStage;
   readonly wonAt: unknown;
@@ -191,6 +189,7 @@ export async function importLead(
 ) {
   const open = facts.stage !== 'won' && facts.stage !== 'lost';
   const lost = facts.stage === 'lost';
+  const owner = leadOwner(ctx.users, ctx.owners, c, open);
   return upsert(
     ctx,
     site ? 'customer_properties' : 'customer_profiles',
@@ -205,7 +204,7 @@ export async function importLead(
       city: capitalise(tidy(str(site?.city ?? c.city) ?? undefined) ?? 'Not recorded'),
       source: leadSource(str(c.lead_source)),
       stage: facts.stage,
-      owner_user_id: ownerOf(ctx, c),
+      owner_user_id: owner.id,
       subsidy_category: subsidyCategory(str(site?.property_type)),
       next_action_on: open ? (facts.next?.on ?? ctx.switchDay) : null,
       next_action_note: open ? (facts.next?.note ?? 'Follow up — no date in the old app') : null,
@@ -213,7 +212,7 @@ export async function importLead(
         ? (tidy(str(site?.lost_reason) ?? undefined) ?? 'Lost in the old app')
         : null,
       lost_reason_key: lost ? lostReasonKey(str(site?.loss_reason)) : null,
-      notes: leadNotes(c, site),
+      notes: leadNotes(c, site, owner.before),
       won_at: facts.stage === 'won' ? facts.wonAt : null,
       temperature: str(site?.lead_temperature),
       wants_loan: site?.wants_loan === true,
