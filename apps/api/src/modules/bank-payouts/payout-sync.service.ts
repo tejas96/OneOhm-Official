@@ -8,6 +8,7 @@ import {
 import { bankPayouts, noteBackgroundRun, notifyHolders } from '@oneohm/database';
 import { payoutNeverReached } from '@oneohm/domain';
 import { and, eq, gt, inArray, or } from 'drizzle-orm';
+import { shortError } from '../../common/short-error';
 import { DATABASE, type Database } from '../../config/core.module';
 import { applyPayoutEvent } from './payout-events';
 import { PAYOUT_GATEWAY, type PayoutGateway } from './payout-gateway';
@@ -50,7 +51,7 @@ export class PayoutSyncService implements OnApplicationBootstrap, OnModuleDestro
     // Old failed or returned payouts must not keep a fee as a cost (RazorpayX gives it back).
     void refundLeftoverFees(this.db)
       .then((fixed) => fixed && this.logger.log(`Refunded the fee of ${fixed} old payouts.`))
-      .catch((error: unknown) => this.logger.error(`Fee repair failed: ${error}`));
+      .catch((error: unknown) => this.logger.error(`Fee repair failed: ${shortError(error)}`));
     void this.run();
     this.timer = setInterval(() => void this.run(), EVERY_MINUTES * 60_000);
   }
@@ -80,7 +81,7 @@ export class PayoutSyncService implements OnApplicationBootstrap, OnModuleDestro
           if (await this.checkOne(row)) updated += 1;
         } catch (error) {
           firstError ??= error;
-          this.logger.error(`Payout ${row.id}: ${error instanceof Error ? error.message : error}`);
+          this.logger.error(`Payout ${row.id}: ${shortError(error)}`);
         }
       }
     } catch (error) {
@@ -91,9 +92,7 @@ export class PayoutSyncService implements OnApplicationBootstrap, OnModuleDestro
       if (updated) this.logger.log(`Updated ${updated} payouts.`);
       await noteBackgroundRun(this.db, 'payout_sync', { count: updated });
     } else {
-      this.logger.error(
-        `RazorpayX check failed: ${firstError instanceof Error ? firstError.message : firstError}`,
-      );
+      this.logger.error(`RazorpayX check failed: ${shortError(firstError)}`);
       await noteBackgroundRun(this.db, 'payout_sync', { error: firstError });
       await this.noteFailure(firstError);
     }
@@ -129,13 +128,16 @@ export class PayoutSyncService implements OnApplicationBootstrap, OnModuleDestro
     return changed;
   }
 
-  /** After three failed runs in a row, tell approvers once a day that we cannot reach RazorpayX. */
+  /**
+   * After three failed runs in a row, tell approvers once a day that we cannot reach RazorpayX.
+   * Never fails: nobody waits for the timed check, so an error here would stop the whole API.
+   */
   private async noteFailure(error: unknown): Promise<void> {
-    // The failed run was just saved, so the stored count already includes it.
-    const { failedInARow } = await syncRunState(this.db, ALERT_AFTER_FAILED_RUNS);
-    if (failedInARow < ALERT_AFTER_FAILED_RUNS) return;
     const reason = error instanceof Error ? error.message : String(error);
     try {
+      // The failed run was just saved, so the stored count already includes it.
+      const { failedInARow } = await syncRunState(this.db, ALERT_AFTER_FAILED_RUNS);
+      if (failedInARow < ALERT_AFTER_FAILED_RUNS) return;
       await notifyHolders(this.db, 'finance.approve_payments', {
         kind: 'payout_sync_failing',
         title: `OneOhm cannot reach RazorpayX: ${reason}`,
@@ -143,7 +145,7 @@ export class PayoutSyncService implements OnApplicationBootstrap, OnModuleDestro
         dedupeKey: `payout_sync_failing:${new Date().toISOString().slice(0, 10)}`,
       });
     } catch (alertError) {
-      this.logger.error(`Could not raise the sync alert: ${alertError}`);
+      this.logger.error(`Could not raise the sync alert: ${shortError(alertError)}`);
     }
   }
 }
