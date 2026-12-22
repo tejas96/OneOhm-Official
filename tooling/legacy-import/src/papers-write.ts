@@ -1,6 +1,6 @@
 // The database side of the papers step: the rows, the checks before the commit, the list for
 // the team to sort, and the undo.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type pg from 'pg';
 import { releaseRun } from './guard.js';
@@ -104,22 +104,51 @@ export async function writeSortList(
   return path;
 }
 
+const leftoverFile = () => join(filesDir(), 'files-to-remove.json');
+
+/** The private folder with the old files, outside the repo. */
+export function filesDir(): string {
+  const dir = process.env.LEGACY_FILES_DIR;
+  if (!dir) throw new Error('Set LEGACY_FILES_DIR (see README).');
+  return dir;
+}
+
+/** Notes files that must go. The next import or undo removes them, never a run that is saved. */
+export function noteFiles(keys: readonly string[]): string[] {
+  const list = leftoverFile();
+  const before = existsSync(list) ? (JSON.parse(readFileSync(list, 'utf8')) as string[]) : [];
+  const all = [...new Set([...before, ...keys])];
+  if (all.length > 0) writeFileSync(list, JSON.stringify(all), { mode: 0o600 });
+  return all;
+}
+
+/**
+ * Removes stored files. Their names are kept on this computer until all are gone, so ID papers
+ * never stay behind unseen when the storage or the connection fails half way.
+ */
+export async function removeFiles(store: FileStore, keys: readonly string[]): Promise<void> {
+  const all = noteFiles(keys);
+  if (all.length === 0) return;
+  await removeAll(store, all);
+  rmSync(leftoverFile());
+}
+
 /** The rows first, in one transaction; the files only after they are gone from the database. */
 export async function undoPapers(target: pg.Client, store: FileStore): Promise<number> {
   await target.query('begin');
   await releaseRun(target, AREA);
-  const { rows } = await target.query<{ storage_key: string; preview: string }>(
+  const { rows } = await target.query<{ storage_key: string }>(
     `delete from documents d using legacy_import.id_map m
      where m.area = $1 and m.new_table = 'documents' and d.id = m.new_id
-     returning d.storage_key, d.storage_key || '.thumb.webp' as preview`,
+     returning d.storage_key`,
     [AREA],
   );
   await target.query('delete from legacy_import.id_map where area=$1', [AREA]);
   await target.query('commit');
-  await removeAll(
+  // The app keeps a small preview beside each photo (apps/api thumbnail-image.ts).
+  await removeFiles(
     store,
-    rows.map((r) => r.storage_key),
-    rows.map((r) => r.preview),
+    rows.flatMap((r) => [r.storage_key, `${r.storage_key}.thumb.webp`]),
   );
   return rows.length;
 }

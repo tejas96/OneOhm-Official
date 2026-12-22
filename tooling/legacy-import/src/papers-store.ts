@@ -120,11 +120,7 @@ export async function assertOwnStorage(target: pg.Client, store: FileStore): Pro
   }
 }
 
-/** Removes the files, then their small previews. */
-export async function removeAll(
-  store: FileStore,
-  keys: readonly string[],
-  previews: readonly string[] = [],
-): Promise<void> {
-  await inParallel([...keys, ...previews], 8, (key) => store.remove(key));
+/** Removes the files. A name that is not there is no error. */
+export async function removeAll(store: FileStore, keys: readonly string[]): Promise<void> {
+  await inParallel(keys, 8, (key) => store.remove(key));
 }

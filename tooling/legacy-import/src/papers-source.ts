@@ -77,17 +77,51 @@ export async function readPapers(old: pg.Client): Promise<OldPaper[]> {
   }));
 }
 
+export interface OldCounts {
+  readonly all: number;
+  readonly deleted: number;
+  /** Files of later steps, by what they belong to: a new kind of file shows up here by name. */
+  readonly later: Readonly<Record<string, number>>;
+  /** Things that must be zero before a paper may move, each with its count. */
+  readonly wrong: Readonly<Record<string, number>>;
+}
+
 /** What the old app holds in all, so no file is forgotten without a word. */
-export async function countOthers(
-  old: pg.Client,
-): Promise<{ all: number; deleted: number; later: number; noSite: number }> {
-  const { rows } = await old.query<Record<'all' | 'deleted' | 'later' | 'no_site', number>>(`
-    select count(*)::int as all,
-      (count(*) filter (where d.deleted_at is not null))::int as deleted,
-      (count(*) filter (where d.deleted_at is null and not ${CUSTOMER_PAPER}))::int as later,
-      (count(*) filter (where d.deleted_at is null and ${CUSTOMER_PAPER} and s.id is null))::int as no_site
-    from documents d left join customer_properties s on s.id = d.property_id`);
-  const row = rows[0];
-  if (!row) throw new Error('The old documents table gave no count.');
-  return { all: row.all, deleted: row.deleted, later: row.later, noSite: row.no_site };
+export async function countOld(old: pg.Client): Promise<OldCounts> {
+  const table = await old.query<{
+    all: number;
+    deleted: number;
+    no_site: number;
+    other_site: number;
+  }>(`
+    select count(*)::int as all, (count(*) filter (where d.deleted_at is not null))::int as deleted,
+      (count(*) filter (where d.deleted_at is null and ${CUSTOMER_PAPER} and s.id is null))::int as no_site,
+      (count(*) filter (where d.deleted_at is null and (
+        (d.entity_type = 'property' and d.entity_id <> d.property_id)
+        or (d.entity_type = 'customer' and d.entity_id <> s.customer_id)
+        or (d.entity_type = 'quote' and q.property_id <> d.property_id))))::int as other_site
+    from documents d left join customer_properties s on s.id = d.property_id
+      left join quotes q on d.entity_type = 'quote' and q.id = d.entity_id`);
+  const later = await old.query<{ kind: string; n: number }>(`
+    select case when d.entity_type = 'quote' then 'quote pdf' else d.entity_type end as kind, count(*)::int as n
+    from documents d where d.deleted_at is null and not ${CUSTOMER_PAPER} group by 1 order by 2 desc`);
+  const list = await old.query<{ no_address: number; other_site: number }>(`
+    select (count(*) filter (where coalesce(e->>'url', '') = ''))::int as no_address,
+      (count(*) filter (where exists (select 1 from documents d
+        where d.file_url = e->>'url' and d.property_id is distinct from s.id)))::int as other_site
+    from customer_properties s,
+      jsonb_array_elements(case when jsonb_typeof(s.documents) = 'array' then s.documents else '[]'::jsonb end) e`);
+  const [t, l] = [table.rows[0], list.rows[0]];
+  if (!t || !l) throw new Error('The old documents table gave no count.');
+  return {
+    all: t.all,
+    deleted: t.deleted,
+    later: Object.fromEntries(later.rows.map((r) => [r.kind, r.n])),
+    wrong: {
+      'papers with no site': t.no_site,
+      'papers on the site of somebody else': t.other_site,
+      "files in a site's list with no address": l.no_address,
+      "files in a site's list that belong to another site": l.other_site,
+    },
+  };
 }

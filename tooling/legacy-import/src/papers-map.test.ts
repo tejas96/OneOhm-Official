@@ -53,8 +53,10 @@ describe('the folder of an old customer paper', () => {
     ['dcr_certificate', 'dcr_certificate'],
     ['wcr', 'statutory_report'],
     ['bank_statement', 'bank_loan'],
-    ['report', 'bank_loan'],
     ['some_persons_loan_application', 'bank_loan'],
+    ['adarsh_loan_application', 'bank_loan'],
+    ['adhar card..', 'customer_kyc'],
+    ['jiotag_picture', 'site_photo'],
   ])('%s goes to %s', (label, category) => {
     expect(folder(label)).toBe(category);
     expect(isDocumentCategory(category)).toBe(true);
@@ -94,6 +96,24 @@ describe('the folder of an old customer paper', () => {
     ] as const)
       expect(customerSees(folder(label, { fileName }))).toBe(false);
   });
+
+  it('is unsure about a report, unless the site takes a loan', () => {
+    expect(folderOf(facts({ label: 'report' })).unsure).toBe(true);
+    expect(folder('report', { loanPaper: true })).toBe('bank_loan');
+    expect(folder('report', { wantsLoan: true })).toBe('bank_loan');
+  });
+
+  it('is unsure about an "invoice" whose name is not a sales paper, so customers do not see it', () => {
+    const found = folderOf(
+      facts({ label: 'invoice', fileName: 'Ramesh 14.pdf', contentType: 'application/pdf' }),
+    );
+    expect(found).toEqual({ category: 'vendor', unsure: true });
+  });
+
+  it.each(['tax_invoice', 'front_aadhaar', 'inverter_invoice', 'panel_warranty', 'roof_quotation'])(
+    'does not guess from a part of a label: %s',
+    (label) => expect(folderOf(facts({ label })).unsure).toBe(true),
+  );
 
   it('marks a label it does not know as unsure, and keeps the file with the staff', () => {
     for (const contentType of ['image/jpeg', 'application/pdf'] as const) {
@@ -160,6 +180,7 @@ describe('the same file added twice', () => {
     propertyId: 's1',
     sha256: 'same',
     category: 'electricity_bill',
+    kind: 'Electricity bill',
     unsure: false,
     createdAt: new Date('2026-05-01'),
     ...over,
@@ -176,7 +197,7 @@ describe('the same file added twice', () => {
 
   it('prefers the copy with a known label', () => {
     const { keep } = keepOnce([
-      paper({ id: 'unsure', unsure: true, category: 'site_photo' }),
+      paper({ id: 'unsure', unsure: true, category: 'site_photo', kind: 'other' }),
       paper({ id: 'known', createdAt: new Date('2026-07-01') }),
     ]);
     expect(keep.map((p) => p.id)).toEqual(['known']);
@@ -190,6 +211,16 @@ describe('the same file added twice', () => {
     expect(
       keepOnce([paper({ id: 'a', ...id }), paper({ id: 'b', propertyId: 's2', ...id })]).keep,
     ).toHaveLength(1);
+  });
+
+  it('is kept under each label: one scan can hold PAN and Aadhaar', () => {
+    const { keep } = keepOnce([
+      paper({ id: 'pan', category: 'customer_kyc', kind: 'PAN card' }),
+      paper({ id: 'aadhaar', category: 'customer_kyc', kind: 'Aadhaar card' }),
+      paper({ id: 'bill' }),
+      paper({ id: 'proof', category: 'property', kind: '7/12' }),
+    ]);
+    expect(keep.map((p) => p.id).sort()).toEqual(['aadhaar', 'bill', 'pan', 'proof']);
   });
 
   it('is kept for each customer who has it', () => {

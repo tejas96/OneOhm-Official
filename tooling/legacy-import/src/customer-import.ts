@@ -30,6 +30,8 @@ export interface Ctx {
   readonly msedcl: string;
   readonly key: string;
   readonly groups: Map<string, string>;
+  /** Consumer numbers in the new app so far, as it compares them. */
+  readonly numbers: Set<string>;
   /** Lending partners by lower-case name: an old bank that is listed links to it. */
   readonly partners: Map<string, string>;
   /** Owner: open leads with no old follow-up date are due on switch day (YYYY-MM-DD). */
@@ -145,6 +147,10 @@ export async function importSite(ctx: Ctx, customerId: string, s: Row, taken: Se
   const office = s.discom_id ? ctx.offices.get(String(s.discom_id)) : undefined;
   const pin = str(s.pincode)?.trim() ?? '';
   const load = Number(s.sanctioned_load);
+  // The new app keeps each consumer number once; the lead's notes keep a second one.
+  const { number } = consumerNumber(str(s.consumer_number));
+  s.number_taken = number !== null && ctx.numbers.has(number);
+  if (number) ctx.numbers.add(number);
   const id = await upsert(ctx, 'customer_properties', s.id, 'properties', {
     customer_id: customerId,
     label: freeLabel(capitalise(tidy(str(s.property_name) ?? undefined) ?? 'Home'), taken),
@@ -160,7 +166,7 @@ export async function importSite(ctx: Ctx, customerId: string, s: Row, taken: Se
     subsidy_category: subsidyCategory(str(s.property_type)),
     discom_id: office ? ctx.msedcl : null,
     discom_office_id: office ?? null,
-    consumer_number: consumerNumber(str(s.consumer_number)).number,
+    consumer_number: s.number_taken ? null : number,
     meter_holder_name: tidy(str(s.consumer_name) ?? undefined) ?? null,
     sanctioned_load_w: load > 0 ? Math.round(load * 1000) : null,
     phase: phase(str(s.connection_type)),

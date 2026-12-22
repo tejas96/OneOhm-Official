@@ -2,7 +2,7 @@
 // in the ledger: moved, skipped with a reason, or failed. No database or network here.
 import { randomUUID } from 'node:crypto';
 import type { Fetched } from './papers-fetch.js';
-import { folderOf, keepOnce, paperName } from './papers-map.js';
+import { folderOf, keepOnce, kindOf, paperName } from './papers-map.js';
 import type { OldPaper } from './papers-source.js';
 import { paperKey } from './papers-store.js';
 import type { Ledger } from './shared.js';
@@ -61,6 +61,7 @@ export function planPapers(
         propertyId,
         category,
         unsure,
+        kind: kindOf(paper.label),
         file,
         sha256: file.sha256,
         name: paperName(facts),

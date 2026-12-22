@@ -41,6 +41,7 @@ Step-by-step, one small script per area, written at that step. Plan and rules:
   the old storage. It stops when the `STORAGE_*` settings are not the storage of the target
   database. Files go up first, each one compared with the original; the rows are saved after that,
   all or nothing. A stopped run can simply be started again. Undo removes the rows, then the files.
+  Old files that are gone or broken stop the run until `PAPERS_BROKEN_OK` says how many are fine.
 - `LEGACY_FILES_DIR` holds ID papers of customers. Keep it outside the repo and delete it when the
   import is done.
 - No `outbox` rows are written, so nothing is sent to customers or staff.

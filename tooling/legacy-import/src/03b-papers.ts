@@ -9,19 +9,16 @@ import type pg from 'pg';
 import { claimRun } from './guard.js';
 import { type Fetched, fetchPaper, inParallel, inspect } from './papers-fetch.js';
 import { type PaperRow, planPapers } from './papers-plan.js';
-import { countOthers, type OldPaper, readPapers } from './papers-source.js';
-import {
-  assertOwnStorage,
-  type FileStore,
-  openStore,
-  putChecked,
-  removeAll,
-} from './papers-store.js';
+import { countOld, type OldPaper, readPapers } from './papers-source.js';
+import { assertOwnStorage, type FileStore, openStore, putChecked } from './papers-store.js';
 import {
   AREA,
   checkPapers,
+  filesDir,
   insertPapers,
   newIds,
+  noteFiles,
+  removeFiles,
   undoPapers,
   writeSortList,
 } from './papers-write.js';
@@ -35,7 +32,6 @@ function setting(name: string): string {
   if (!value) throw new Error(`Set ${name} (see README).`);
   return value;
 }
-const filesDir = () => setting('LEGACY_FILES_DIR');
 
 /** Every file on this computer; those already here are only checked. */
 async function fetchAll(papers: readonly OldPaper[]): Promise<Fetched[]> {
@@ -85,32 +81,74 @@ async function upload(store: FileStore, rows: readonly PaperRow[]): Promise<void
   });
 }
 
+/** Nobody may start a second copy while one is running: both would use the same places. */
+async function lock(target: pg.Client): Promise<void> {
+  const { rows } = await target.query<{ got: boolean }>(
+    "select pg_try_advisory_lock(hashtext('legacy_papers')) as got",
+  );
+  if (!rows[0]?.got) throw new Error('Another papers run is going on.');
+}
+
+/** Files the old storage does not have any more are left out only when a person says how many. */
+function acceptBroken(files: readonly Fetched[]): void {
+  const broken = files.filter((file) => !file.ok && file.broken).length;
+  if (broken !== Number(process.env.PAPERS_BROKEN_OK ?? 0))
+    throw new Error(
+      `${broken} old files are broken or gone. Look at them, then set PAPERS_BROKEN_OK=${broken}. Nothing was saved.`,
+    );
+}
+
+/** After a failure: asks on a new connection whether the rows were saved, and cleans up if not. */
+async function cleanUp(store: FileStore, rows: readonly PaperRow[]): Promise<void> {
+  const keys = rows.map((row) => row.storageKey);
+  const { target: again } = connect();
+  again.on('error', () => undefined);
+  try {
+    await again.connect();
+    const saved = await again.query('select 1 from legacy_import.runs where area = $1', [AREA]);
+    if (saved.rowCount) say('The rows were saved before the failure. Run --check.');
+    else await removeFiles(store, keys);
+  } catch {
+    noteFiles(keys);
+    say('The stored files could not be removed now. The next run removes them.');
+  } finally {
+    await again.end().catch(() => undefined);
+  }
+}
+
 async function importPapers(old: pg.Client, target: pg.Client): Promise<void> {
+  await lock(target);
   await mayRun(target);
   const store = openStore();
   await assertOwnStorage(target, store);
+  // Files a failed run could not take out go first.
+  await removeFiles(store, []);
+  const counts = await countOld(old);
+  for (const [what, count] of Object.entries(counts.wrong))
+    if (count > 0) throw new Error(`${count} ${what}. Look at them first.`);
   const papers = await readPapers(old);
-  const others = await countOthers(old);
-  if (others.noSite > 0)
-    throw new Error(`${others.noSite} papers have no site. Look at them first.`);
   const inTable = papers.filter((p) => p.table === 'documents').length;
   const ledger = new Ledger(AREA, {
     documents: inTable,
     'customer_properties.documents': papers.length - inTable,
   });
+  const later = Object.values(counts.later).reduce((sum, n) => sum + n, 0);
   ledger.total(
-    'all old files: this step + later steps + deleted',
-    others.all,
-    inTable + others.later + others.deleted,
+    'all old files: now + later + deleted',
+    counts.all,
+    inTable + later + counts.deleted,
   );
-  const rows = planPapers(papers, await fetchAll(papers), await newIds(target), ledger);
-  const failed =
-    ledger.ids('documents', 'failed').size +
-    ledger.ids('customer_properties.documents', 'failed').size;
+  const files = await fetchAll(papers);
+  const rows = planPapers(papers, files, await newIds(target), ledger);
+  const failed = [...new Set(papers.map((p) => p.table))].reduce(
+    (sum, table) => sum + ledger.ids(table, 'failed').size,
+    0,
+  );
   if (failed > 0) {
     ledger.finish();
     throw new Error(`${failed} papers cannot be moved yet (see the report). Nothing was saved.`);
   }
+  acceptBroken(files);
   try {
     await upload(store, rows);
     await target.query('begin');
@@ -119,19 +157,16 @@ async function importPapers(old: pg.Client, target: pg.Client): Promise<void> {
     await checkPapers(target, rows, ledger);
     await commitIfComplete(target, ledger);
   } catch (error) {
-    await target.query('rollback');
-    // Asked, not assumed: a commit that was saved although its answer got lost keeps its files.
-    const saved = await target.query('select 1 from legacy_import.runs where area = $1', [AREA]);
-    if (saved.rowCount === 0)
-      await removeAll(
-        store,
-        rows.map((row) => row.storageKey),
-      );
+    await target.query('rollback').catch(() => undefined);
+    await cleanUp(store, rows);
     throw error;
   }
   const list = await writeSortList(target, rows);
+  say(`Papers moved: ${rows.length}. Deleted in the old app: ${counts.deleted}.`);
   say(
-    `Papers moved: ${rows.length}. For later steps: ${others.later}. Deleted in the old app: ${others.deleted}.`,
+    `For later steps: ${later} (${Object.entries(counts.later)
+      .map(([k, n]) => `${k} ${n}`)
+      .join(', ')}).`,
   );
   if (list) say(`To sort by the team: ${rows.filter((row) => row.unsure).length}, see ${list}`);
 }
@@ -159,6 +194,8 @@ async function main(): Promise<void> {
   if (flag === '--fetch') process.env.NEW_DATABASE_URL ??= 'postgres://127.0.0.1/not-used';
   const { old, target } = connect();
   const open = flag === '--fetch' ? [old] : [old, target];
+  // A lost connection must reach the running query as an error, not stop the clean-up.
+  for (const client of open) client.on('error', () => undefined);
   for (const client of open) await client.connect();
   try {
     if (flag === '--fetch') {

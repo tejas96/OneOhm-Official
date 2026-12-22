@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fetchPaper, fileUrl } from './papers-fetch.js';
+import { fetchPaper, fileUrl, inParallel } from './papers-fetch.js';
 
 const HOST = 'https://bucket.fly.storage.tigris.dev';
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(60, 1)]);
@@ -93,5 +93,33 @@ describe('fetching an old file', () => {
     expect(await run('')).toMatchObject({ ok: false, broken: true, reason: 'empty file' });
     expect(await run('<html>error</html>')).toMatchObject({ ok: false, broken: true });
     expect(await run(JPEG, 999)).toMatchObject({ ok: false, broken: false });
+  });
+
+  it('never calls an old file broken when only the answer was wrong', async () => {
+    const run = (body: string) =>
+      fetchPaper(
+        { ...paper, size: 800_000 },
+        { dir: cache(), base: HOST, get: answers(new Response(body)).get, ...quick },
+      );
+    expect(await run('')).toMatchObject({ ok: false, broken: false });
+    expect(await run('<html>busy</html>')).toMatchObject({ ok: false, broken: false });
+  });
+});
+
+describe('work side by side', () => {
+  it('starts nothing new after a failure, and ends only when all running work has ended', async () => {
+    let started = 0;
+    let running = 0;
+    const work = async (item: number) => {
+      started += 1;
+      running += 1;
+      await new Promise((done) => setTimeout(done, item === 2 ? 1 : 10));
+      running -= 1;
+      if (item === 2) throw new Error('no space');
+    };
+    const items = Array.from({ length: 50 }, (_, n) => n);
+    await expect(inParallel(items, 4, work)).rejects.toThrow('no space');
+    expect(running).toBe(0);
+    expect(started).toBeLessThan(9);
   });
 });

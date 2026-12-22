@@ -4,6 +4,7 @@
 //   NEW_DATABASE_URL=… PEOPLE_ENCRYPTION_KEY=… pnpm exec tsx src/03-customers.ts [--undo]
 // PEOPLE_ENCRYPTION_KEY is the server key; only a copy with the practice mark may leave it out.
 import type pg from 'pg';
+import { assertNobodyTwice } from './customer-checks.js';
 import { importHistory, nextActions } from './customer-history.js';
 import { type Ctx, importCustomer, importLead, importSite, type Row } from './customer-import.js';
 import { type LeadStage, leadStage } from './customer-map.js';
@@ -50,6 +51,9 @@ async function context(target: pg.Client): Promise<Ctx> {
   const groups = await target.query<{ id: string; name: string }>(
     'select id, name from customer_groups',
   );
+  const numbers = await target.query<{ key: string }>(
+    "select upper(regexp_replace(consumer_number, '[^A-Za-z0-9]', '', 'g')) as key from properties where consumer_number is not null",
+  );
   const partners = await target.query<{ id: string; name: string }>(
     'select id, name from lending_partners where active',
   );
@@ -60,6 +64,7 @@ async function context(target: pg.Client): Promise<Ctx> {
     msedcl,
     key,
     groups: new Map(groups.rows.map((g) => [g.name.toLowerCase(), g.id])),
+    numbers: new Set(numbers.rows.map((n) => n.key)),
     partners: new Map(partners.rows.map((p) => [p.name.toLowerCase(), p.id])),
     switchDay:
       process.env.SWITCH_DAY ?? new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10),
@@ -81,6 +86,7 @@ async function main(): Promise<void> {
   await target.query('begin');
   try {
     await claimRun(target, AREA);
+    await assertNobodyTwice(target, data.customer_profiles);
     const expected = await importAll(ctx, data, ledger);
     // The totals are checked inside the transaction: a run that does not add up saves nothing.
     await checkTotals(target, data, expected, ledger);

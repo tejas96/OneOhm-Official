@@ -33,6 +33,12 @@ describe('the consumer number of an imported site', () => {
     expect(leadNotes({}, site)).toBe('Consumer number (old, check the bill): NOT KNOWN');
     expect(leadNotes({}, { consumer_number: '251234001234' })).toBeNull();
   });
+
+  it('goes to the notes when another site has it already: the new app keeps each number once', () => {
+    expect(leadNotes({}, { consumer_number: '251234001234', number_taken: true })).toBe(
+      'Consumer number (old, already on another site): 251234001234',
+    );
+  });
 });
 
 describe('the address of an imported site', () => {
@@ -40,5 +46,7 @@ describe('the address of an imported site', () => {
     expect(addressLine('12 Main Road, Vita', 'Vita')).toBe('12 Main Road, Vita');
     expect(addressLine('A', 'Vita')).toBe('A, Vita');
     expect(addressLine(null, 'Vita')).toBe('Vita');
+    expect(addressLine(null, 'Oz')).toBe('Oz, address not recorded');
+    expect(addressLine('A', 'B')).toBe('A, B');
   });
 });

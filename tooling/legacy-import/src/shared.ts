@@ -24,8 +24,8 @@ export function connect(): { old: pg.Client; target: pg.Client } {
     throw new Error(`Refusing to write to ${host}: set ALLOW_REMOTE_TARGET=yes on purpose.`);
   }
   return {
-    old: new pg.Client({ connectionString: oldUrl }),
-    target: new pg.Client({ connectionString: targetUrl }),
+    old: new pg.Client({ connectionString: oldUrl, keepAlive: true }),
+    target: new pg.Client({ connectionString: targetUrl, keepAlive: true }),
   };
 }
 

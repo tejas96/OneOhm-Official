@@ -174,6 +174,7 @@ export function consumerNumber(raw: string | null): {
 /** The new app wants an address of 3 letters or more; a shorter one gets its city. */
 const SHORTEST_ADDRESS = 3;
 export function addressLine(address: string | null, city: string): string {
-  if (!address) return city;
-  return address.length < SHORTEST_ADDRESS ? `${address}, ${city}` : address;
+  if (address && address.length >= SHORTEST_ADDRESS) return address;
+  if (address) return `${address}, ${city}`;
+  return city.length >= SHORTEST_ADDRESS ? city : `${city}, address not recorded`;
 }

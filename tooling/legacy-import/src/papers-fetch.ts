@@ -105,10 +105,11 @@ export async function fetchPaper(file: OldFile, options: FetchOptions): Promise<
   }
   const bytes = await download(file, options);
   if (!Buffer.isBuffer(bytes)) return bytes;
+  // Before anything else: a wrong answer says nothing about the old file itself.
+  if (file.size !== null && file.size !== bytes.length)
+    return failed(`${bytes.length} bytes came, the old app says ${file.size}`);
   const found = inspect(bytes);
   if (!found.ok) return found;
-  if (file.size !== null && file.size !== found.size)
-    return failed(`${found.size} bytes came, the old app says ${file.size}`);
   writeFileSync(`${path}.part`, bytes, { mode: 0o600 });
   renameSync(`${path}.part`, path);
   writeFileSync(note, found.sha256, { mode: 0o600 });
@@ -116,7 +117,11 @@ export async function fetchPaper(file: OldFile, options: FetchOptions): Promise<
   return found;
 }
 
-/** Runs `work` for every item, `width` at a time, and keeps the order of the answers. */
+/**
+ * Runs `work` for every item, `width` at a time, and keeps the order of the answers. After a
+ * failure nothing new starts, and it throws only when all running work has ended, so a caller
+ * may clean up right after.
+ */
 export async function inParallel<T, R>(
   items: readonly T[],
   width: number,
@@ -124,12 +129,18 @@ export async function inParallel<T, R>(
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;
+  let failure: { readonly error: unknown } | null = null;
   const lane = async () => {
-    while (next < items.length) {
+    while (next < items.length && !failure) {
       const index = next++;
-      results[index] = await work(items[index] as T, index);
+      try {
+        results[index] = await work(items[index] as T, index);
+      } catch (error) {
+        failure ??= { error };
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(width, items.length) }, lane));
+  if (failure) throw (failure as { readonly error: unknown }).error;
   return results;
 }

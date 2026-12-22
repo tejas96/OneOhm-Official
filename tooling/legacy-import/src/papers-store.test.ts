@@ -1,12 +1,10 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type pg from 'pg';
 import { describe, expect, it } from 'vitest';
-import {
-  assertOwnStorage,
-  type FileStore,
-  paperKey,
-  putChecked,
-  removeAll,
-} from './papers-store.js';
+import { assertOwnStorage, type FileStore, paperKey, putChecked } from './papers-store.js';
+import { removeFiles } from './papers-write.js';
 
 const BYTES = Buffer.from('the file');
 const MD5 = '5e9a4cc3d7a4a2ed1a9d9b9d2f0e8c11';
@@ -87,12 +85,29 @@ describe('the storage belongs to the database', () => {
 });
 
 describe('taking papers out again', () => {
-  it('removes each file and its small preview', async () => {
-    const { store, files } = memory();
-    files.set('c/1/a.jpg', BYTES);
-    files.set('c/1/a.jpg.thumb.webp', BYTES);
-    files.set('stays', BYTES);
-    await removeAll(store, ['c/1/a.jpg'], ['c/1/a.jpg.thumb.webp']);
+  const start = () => {
+    const box = memory();
+    process.env.LEGACY_FILES_DIR = mkdtempSync(join(tmpdir(), 'legacy-remove-'));
+    for (const key of ['a.jpg', 'a.jpg.thumb.webp', 'b.pdf', 'stays']) box.files.set(key, BYTES);
+    return box;
+  };
+
+  it('removes each file and its small preview, and nothing else', async () => {
+    const { store, files } = start();
+    await removeFiles(store, ['a.jpg', 'a.jpg.thumb.webp', 'b.pdf', 'b.pdf.thumb.webp']);
     expect([...files.keys()]).toEqual(['stays']);
+  });
+
+  it('knows on the next try which files a failure left behind', async () => {
+    const { store, files } = start();
+    const broken = {
+      ...store,
+      remove: async () => {
+        throw new Error('storage is away');
+      },
+    };
+    await expect(removeFiles(broken, ['a.jpg', 'b.pdf'])).rejects.toThrow('storage is away');
+    await removeFiles(store, []);
+    expect([...files.keys()]).toEqual(['a.jpg.thumb.webp', 'stays']);
   });
 });
