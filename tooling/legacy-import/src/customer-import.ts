@@ -4,8 +4,11 @@ import type pg from 'pg';
 import { capitalise } from './catalog-map.js';
 import {
   aadhaarValid,
+  addressLine,
   bankName,
+  consumerNumber,
   district,
+  freeLabel,
   fullName,
   type LeadStage,
   leadSource,
@@ -16,6 +19,7 @@ import {
   subsidyCategory,
 } from './customer-map.js';
 import { leadNotes } from './customer-notes.js';
+import { type LeadOwners, leadOwner } from './lead-owner.js';
 import { mapped, one, phoneE164, remember, tidy } from './shared.js';
 
 const AREA = 'customers';
@@ -23,10 +27,13 @@ export type Row = Record<string, unknown> & { id: string };
 export interface Ctx {
   readonly target: pg.Client;
   readonly users: Map<string, string>;
+  readonly owners: LeadOwners;
   readonly offices: Map<string, string>;
   readonly msedcl: string;
   readonly key: string;
   readonly groups: Map<string, string>;
+  /** Consumer numbers in the new app so far, as it compares them. */
+  readonly numbers: Set<string>;
   /** Lending partners by lower-case name: an old bank that is listed links to it. */
   readonly partners: Map<string, string>;
   /** Owner: open leads with no old follow-up date are due on switch day (YYYY-MM-DD). */
@@ -120,10 +127,6 @@ export async function importCustomer(ctx: Ctx, c: Row, organisation: boolean) {
   return { id, aadhaarRefused: digits.length > 0 && !aadhaarOk };
 }
 
-/** The lead owner: the person assigned, else whoever created it (owner's rule). */
-export const ownerOf = (ctx: Ctx, c: Row) =>
-  ctx.users.get(String(c.assignee_id)) ?? ctx.users.get(String(c.created_by)) ?? null;
-
 export interface LeadFacts {
   readonly stage: LeadStage;
   readonly wonAt: unknown;
@@ -131,7 +134,7 @@ export interface LeadFacts {
 }
 
 /** The site; returns its id and whether its district was guessed from the city. */
-export async function importSite(ctx: Ctx, customerId: string, s: Row) {
+export async function importSite(ctx: Ctx, customerId: string, s: Row, taken: Set<string>) {
   const city = capitalise(tidy(str(s.city) ?? undefined) ?? 'Not recorded');
   const dist = district(str(s.pincode), city);
   const gps = (s.gps_coordinates ?? {}) as {
@@ -142,10 +145,14 @@ export async function importSite(ctx: Ctx, customerId: string, s: Row) {
   const office = s.discom_id ? ctx.offices.get(String(s.discom_id)) : undefined;
   const pin = str(s.pincode)?.trim() ?? '';
   const load = Number(s.sanctioned_load);
+  // The new app keeps each consumer number once; the lead's notes keep a second one.
+  const { number } = consumerNumber(str(s.consumer_number));
+  s.number_taken = number !== null && ctx.numbers.has(number);
+  if (number) ctx.numbers.add(number);
   const id = await upsert(ctx, 'customer_properties', s.id, 'properties', {
     customer_id: customerId,
-    label: capitalise(tidy(str(s.property_name) ?? undefined) ?? 'Home'),
-    address_line: tidy(str(s.address) ?? undefined) ?? city,
+    label: freeLabel(capitalise(tidy(str(s.property_name) ?? undefined) ?? 'Home'), taken),
+    address_line: addressLine(tidy(str(s.address) ?? undefined) ?? null, city),
     city,
     district: dist.name,
     state: state(str(s.state)),
@@ -157,7 +164,7 @@ export async function importSite(ctx: Ctx, customerId: string, s: Row) {
     subsidy_category: subsidyCategory(str(s.property_type)),
     discom_id: office ? ctx.msedcl : null,
     discom_office_id: office ?? null,
-    consumer_number: tidy(str(s.consumer_number) ?? undefined) ?? null,
+    consumer_number: s.number_taken ? null : number,
     meter_holder_name: tidy(str(s.consumer_name) ?? undefined) ?? null,
     sanctioned_load_w: load > 0 ? Math.round(load * 1000) : null,
     phase: phase(str(s.connection_type)),
@@ -182,6 +189,7 @@ export async function importLead(
 ) {
   const open = facts.stage !== 'won' && facts.stage !== 'lost';
   const lost = facts.stage === 'lost';
+  const owner = leadOwner(ctx.users, ctx.owners, c, open);
   return upsert(
     ctx,
     site ? 'customer_properties' : 'customer_profiles',
@@ -196,7 +204,7 @@ export async function importLead(
       city: capitalise(tidy(str(site?.city ?? c.city) ?? undefined) ?? 'Not recorded'),
       source: leadSource(str(c.lead_source)),
       stage: facts.stage,
-      owner_user_id: ownerOf(ctx, c),
+      owner_user_id: owner.id,
       subsidy_category: subsidyCategory(str(site?.property_type)),
       next_action_on: open ? (facts.next?.on ?? ctx.switchDay) : null,
       next_action_note: open ? (facts.next?.note ?? 'Follow up — no date in the old app') : null,
@@ -204,7 +212,7 @@ export async function importLead(
         ? (tidy(str(site?.lost_reason) ?? undefined) ?? 'Lost in the old app')
         : null,
       lost_reason_key: lost ? lostReasonKey(str(site?.loss_reason)) : null,
-      notes: leadNotes(c, site),
+      notes: leadNotes(c, site, owner.before),
       won_at: facts.stage === 'won' ? facts.wonAt : null,
       temperature: str(site?.lead_temperature),
       wants_loan: site?.wants_loan === true,

@@ -3,7 +3,9 @@
 | Question | Decision (2026-12-09) |
 |---|---|
 | Which leads to bring | All leads, each with its real status and stage in the new app |
-| Lead owner | The person assigned to the lead; else the person who created it; else empty |
+| Lead owner | The person assigned to the lead; else the person who created it; else the new owner below |
+| Open leads of people who have left (443 of 14 people on 2026-12-22) | All to one new owner, named in `LEADS_NEW_OWNER` for the run (owner, 2026-12-22). The lead notes keep "Owner in the old app: …". Won and lost leads keep their old person: they are history |
+| Open leads of active people whose role cannot open leads (67 of 3 people on 2026-12-22) | They keep them (owner, 2026-12-22). The owner gives these people a role that manages leads; the step prints how many leads wait for that |
 | Customer Aadhaar | Bring it |
 | Lead temperature (hot/warm/cold) | Add as a lead field |
 | Wants loan + financing bank | Add to the lead |

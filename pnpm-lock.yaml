@@ -856,6 +856,9 @@ importers:
 
   tooling/legacy-import:
     dependencies:
+      '@aws-sdk/client-s3':
+        specifier: 3.1152.0
+        version: 3.1152.0
       '@oneohm/domain':
         specifier: workspace:*
         version: link:../../packages/domain
