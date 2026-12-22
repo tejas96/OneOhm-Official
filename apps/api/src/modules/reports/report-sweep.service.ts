@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { projects } from '@oneohm/database';
 import { ne } from 'drizzle-orm';
+import { shortError } from '../../common/short-error';
 import { DATABASE, type Database } from '../../config/core.module';
 import { ReportArchiveService } from './report-archive.service';
 
@@ -53,10 +54,15 @@ export class ReportSweepService implements OnApplicationBootstrap, OnModuleDestr
         try {
           saved += (await this.archive.refresh(row.id, null, 'auto')).saved;
         } catch (error) {
-          this.log.error(`Report check for ${row.id} failed: ${String(error)}`);
+          this.log.error(`Report check for ${row.id} failed: ${shortError(error)}`);
         }
       }
       if (saved > 0) this.log.log(`Saved ${saved} reports whose data changed.`);
+    } catch (error) {
+      // Nobody waits for this check, so an error that left it would stop the whole API.
+      this.log.error(
+        `Report check failed: ${shortError(error)}. The next check is in ${EVERY_MINUTES} minutes.`,
+      );
     } finally {
       this.running = false;
     }
