@@ -9,6 +9,7 @@
     "test": "vitest run --passWithNoTests src"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1152.0",
     "@oneohm/domain": "workspace:*",
     "pg": "8.23.1"
   },

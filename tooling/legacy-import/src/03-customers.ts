@@ -1,13 +1,16 @@
 // Step 14 — customers, sites and leads (+ follow-ups). Owner decisions:
 // docs/migration/specs/customers-decisions.md. Needs the target schema from branch
 // feat/customer-fields (migrations 0115–0116) and Steps 12–13 already imported.
-//   NEW_DATABASE_URL=… PEOPLE_ENCRYPTION_KEY=… pnpm exec tsx src/03-customers.ts [--undo]
+//   NEW_DATABASE_URL=… PEOPLE_ENCRYPTION_KEY=… LEADS_NEW_OWNER=… \
+//     pnpm exec tsx src/03-customers.ts [--undo]
 // PEOPLE_ENCRYPTION_KEY is the server key; only a copy with the practice mark may leave it out.
 import type pg from 'pg';
+import { assertNobodyTwice } from './customer-checks.js';
 import { importHistory, nextActions } from './customer-history.js';
 import { type Ctx, importCustomer, importLead, importSite, type Row } from './customer-import.js';
 import { type LeadStage, leadStage } from './customer-map.js';
 import { claimRun, releaseRun } from './guard.js';
+import { readLeadOwners } from './lead-owner.js';
 import { commitIfComplete, connect, ensureShared, groupBy, Ledger, one } from './shared.js';
 import { peopleKey } from './target-key.js';
 
@@ -50,16 +53,21 @@ async function context(target: pg.Client): Promise<Ctx> {
   const groups = await target.query<{ id: string; name: string }>(
     'select id, name from customer_groups',
   );
+  const numbers = await target.query<{ key: string }>(
+    "select upper(regexp_replace(consumer_number, '[^A-Za-z0-9]', '', 'g')) as key from properties where consumer_number is not null",
+  );
   const partners = await target.query<{ id: string; name: string }>(
     'select id, name from lending_partners where active',
   );
   return {
     target,
     users: await map('users', 'users'),
+    owners: await readLeadOwners(target, process.env.LEADS_NEW_OWNER),
     offices: await map('discoms', 'discom_offices'),
     msedcl,
     key,
     groups: new Map(groups.rows.map((g) => [g.name.toLowerCase(), g.id])),
+    numbers: new Set(numbers.rows.map((n) => n.key)),
     partners: new Map(partners.rows.map((p) => [p.name.toLowerCase(), p.id])),
     switchDay:
       process.env.SWITCH_DAY ?? new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10),
@@ -81,6 +89,7 @@ async function main(): Promise<void> {
   await target.query('begin');
   try {
     await claimRun(target, AREA);
+    await assertNobodyTwice(target, data.customer_profiles);
     const expected = await importAll(ctx, data, ledger);
     // The totals are checked inside the transaction: a run that does not add up saves nothing.
     await checkTotals(target, data, expected, ledger);
@@ -144,8 +153,9 @@ async function importOne(run: Run, c: Row, sites: Row[]) {
   run.ledger.note('customer_profiles', c.id, 'moved', 'customer', customerId);
   const loose = run.followupsOf.get(`c:${c.id}`) ?? [];
   const looseNext = run.next.get(`c:${c.id}`) ?? null;
+  const labels = new Set<string>();
   for (const [i, s] of sites.entries()) {
-    const site = await importSite(run.ctx, customerId, s);
+    const site = await importSite(run.ctx, customerId, s, labels);
     run.guessed += site.districtGuessed ? 1 : 0;
     const own = [...(run.followupsOf.get(s.id) ?? []), ...(i === 0 ? loose : [])];
     const stage = siteStage(s, own.length > 0);
@@ -201,6 +211,29 @@ async function checkTotals(
   );
   for (const [stage, n] of Object.entries(stages))
     ledger.total(`leads at ${stage}`, n, got.get(stage) ?? 0);
+  await checkOwners(target, ledger);
+}
+
+/** Every open lead has an active owner; how many the new owner got; how many need a role. */
+async function checkOwners(target: pg.Client, ledger: Ledger) {
+  const { rows } = await target.query<{ none: number; moved: number; no_role: number }>(
+    `select count(*) filter (where u.id is null)::int as none,
+       count(*) filter (where l.notes ~ '(^|\n)Owner in the old app: ')::int as moved,
+       count(*) filter (where u.id is not null and not exists (
+         select 1 from user_roles ur
+         join roles r on r.id = ur.role_id and r.archived_at is null
+         join role_capabilities rc on rc.role_id = r.id and rc.capability = 'leads.manage'
+         where ur.user_id = u.id))::int as no_role
+     from legacy_import.id_map m join leads l on l.id = m.new_id
+     left join users u on u.id = l.owner_user_id and u.status = 'active'
+     where m.area = $1 and m.new_table = 'leads' and l.stage not in ('won', 'lost')`,
+    [AREA],
+  );
+  const found = one(rows, 'the lead owners');
+  ledger.total('open leads without an active owner', 0, found.none);
+  process.stdout.write(
+    `Open leads given to the new owner: ${found.moved}. Open leads whose owner needs a role that manages leads: ${found.no_role}.\n`,
+  );
 }
 
 async function undo(target: pg.Client): Promise<void> {

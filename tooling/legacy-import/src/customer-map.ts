@@ -1,6 +1,7 @@
 // Pure old → new rules for Step 14 (customers, sites, leads). Owner decisions:
 // docs/migration/specs/customers-decisions.md. No database access here.
 import { createCipheriv, randomBytes } from 'node:crypto';
+import { consumerNumberProblem, normalizeConsumerNumber } from '@oneohm/domain';
 import { capitalise } from './catalog-map.js';
 import { tidy } from './shared.js';
 
@@ -146,3 +147,34 @@ export function seal(plain: string, base64Key: string): string {
 
 /** The app's development key (apps/api field-cipher.ts), only for local practice targets. */
 export const DEVELOPMENT_KEY = Buffer.alloc(32, 'oneohm-local-people-key').toString('base64');
+
+/**
+ * A site name no other site of the customer has: the new app refuses to save two of one name.
+ * `taken` holds the names so far, in small letters.
+ */
+export function freeLabel(label: string, taken: Set<string>): string {
+  const name = label.trim();
+  let free = name;
+  for (let next = 2; taken.has(free.toLowerCase()); next += 1) free = `${name} ${next}`;
+  taken.add(free.toLowerCase());
+  return free;
+}
+
+/** The consumer number as the new app saves it; one it would refuse comes back as `wrong`. */
+export function consumerNumber(raw: string | null): {
+  number: string | null;
+  wrong: string | null;
+} {
+  const typed = raw?.trim();
+  if (!typed) return { number: null, wrong: null };
+  const number = normalizeConsumerNumber(typed);
+  return consumerNumberProblem(number) ? { number: null, wrong: typed } : { number, wrong: null };
+}
+
+/** The new app wants an address of 3 letters or more; a shorter one gets its city. */
+const SHORTEST_ADDRESS = 3;
+export function addressLine(address: string | null, city: string): string {
+  if (address && address.length >= SHORTEST_ADDRESS) return address;
+  if (address) return `${address}, ${city}`;
+  return city.length >= SHORTEST_ADDRESS ? city : `${city}, address not recorded`;
+}

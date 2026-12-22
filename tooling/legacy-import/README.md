@@ -29,6 +29,9 @@ Step-by-step, one small script per area, written at that step. Plan and rules:
   locked value yet, it also needs `PEOPLE_KEY_FINGERPRINT`: the first 16 hex characters of SHA-256
   over the key bytes, worked out on the server so the key itself is never shown:
   `grep '^PEOPLE_ENCRYPTION_KEY=' /opt/oneohm/.env | cut -d= -f2- | base64 -d | sha256sum | cut -c1-16`
+- The customers step needs `LEADS_NEW_OWNER`: the email, on the target, of the person who gets the
+  open leads of people who have left. That person must be active and have a role that manages leads.
+  The step stops when an open lead needs a new owner and none is set.
 - The customers undo also removes the customer groups the import made, unless a customer added
   later uses one. Groups that were there before the import are never touched.
 - People who were in the new app before the import are linked only. The import never changes them,
@@ -37,6 +40,13 @@ Step-by-step, one small script per area, written at that step. Plan and rules:
   Live needs `ALLOW_REMOTE_TARGET=yes` to import and `ALLOW_LIVE_UNDO=yes` to undo.
 - Each script supports `--undo`, which removes exactly the rows its area created (from `id_map`),
   later steps first.
+- The papers step (`03b-papers.ts`, rules in `docs/migration/specs/papers-decisions.md`) only reads
+  the old storage. It stops when the `STORAGE_*` settings are not the storage of the target
+  database. Files go up first, each one compared with the original; the rows are saved after that,
+  all or nothing. A stopped run can simply be started again. Undo removes the rows, then the files.
+  Old files that are gone or broken stop the run until `PAPERS_BROKEN_OK` says how many are fine.
+- `LEGACY_FILES_DIR` holds ID papers of customers. Keep it outside the repo and delete it when the
+  import is done.
 - No `outbox` rows are written, so nothing is sent to customers or staff.
 
 ## Run (practice on the Mac)
@@ -49,3 +59,17 @@ docker exec oneohm-new-practice psql -U oneohm -d oneohm \
 pnpm --filter @oneohm/legacy-import exec tsx src/01-staff.ts          # import
 pnpm --filter @oneohm/legacy-import exec tsx src/01-staff.ts --undo   # take it back out
 ```
+
+### Customer papers (after 03-customers)
+
+```bash
+export OLD_FILES_URL=…        # the old storage, https://<bucket>.fly.storage.tigris.dev
+export LEGACY_FILES_DIR=…     # a private folder outside the repo (about 1 GB)
+export STORAGE_ENDPOINT=… STORAGE_BUCKET=… STORAGE_ACCESS_KEY=… STORAGE_SECRET_KEY=…  # of the target
+pnpm --filter @oneohm/legacy-import exec tsx src/03b-papers.ts --fetch   # days before: brings the files here
+pnpm --filter @oneohm/legacy-import exec tsx src/03b-papers.ts           # import
+pnpm --filter @oneohm/legacy-import exec tsx src/03b-papers.ts --check   # reads every file back
+```
+
+Build the shared packages first (`pnpm --filter "@oneohm/domain..." build`): the tool uses the app's
+own rules for file types, folders and consumer numbers.

@@ -1,5 +1,6 @@
 // Step 14 text the new app keeps in lead notes and lead history (owner: "into notes",
 // "old survey as one history entry"). No database access here.
+import { consumerNumber } from './customer-map.js';
 import { tidy } from './shared.js';
 
 type Row = Record<string, unknown>;
@@ -19,15 +20,30 @@ const line = (label: string, value: unknown) => {
   return t ? `${label}: ${t}` : null;
 };
 
+/** A consumer number the new app would refuse; `number_taken` is set while importing the site. */
+function oldNumberLine(site: Row | null): string | null {
+  const raw = typeof site?.consumer_number === 'string' ? site.consumer_number : null;
+  const { number, wrong } = consumerNumber(raw);
+  if (number && site?.number_taken === true)
+    return line('Consumer number (old, already on another site)', number);
+  return line('Consumer number (old, check the bill)', wrong ?? undefined);
+}
+
 /** One notes block per lead: what the old app knew that has no field of its own. */
-export function leadNotes(customer: Row, site: Row | null): string | null {
+export function leadNotes(
+  customer: Row,
+  site: Row | null,
+  ownerBefore: string | null = null,
+): string | null {
   const lines = [
     text(site?.notes),
     text(site?.site_notes),
+    line('Owner in the old app', ownerBefore),
     line('Old source', customer.lead_source),
     line('Referred by (old)', customer.referral_code),
     line('Old customer code', customer.customer_code),
     line('Old site code', site?.property_code),
+    oldNumberLine(site),
     line('Current load (old)', site?.current_load),
     line('Meter number (old)', site?.meter_number),
     site?.re_arrangement_type === 'behind_the_meter' ? 'Behind the meter (no net metering)' : null,
