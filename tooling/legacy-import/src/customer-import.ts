@@ -4,8 +4,11 @@ import type pg from 'pg';
 import { capitalise } from './catalog-map.js';
 import {
   aadhaarValid,
+  addressLine,
   bankName,
+  consumerNumber,
   district,
+  freeLabel,
   fullName,
   type LeadStage,
   leadSource,
@@ -131,7 +134,7 @@ export interface LeadFacts {
 }
 
 /** The site; returns its id and whether its district was guessed from the city. */
-export async function importSite(ctx: Ctx, customerId: string, s: Row) {
+export async function importSite(ctx: Ctx, customerId: string, s: Row, taken: Set<string>) {
   const city = capitalise(tidy(str(s.city) ?? undefined) ?? 'Not recorded');
   const dist = district(str(s.pincode), city);
   const gps = (s.gps_coordinates ?? {}) as {
@@ -144,8 +147,8 @@ export async function importSite(ctx: Ctx, customerId: string, s: Row) {
   const load = Number(s.sanctioned_load);
   const id = await upsert(ctx, 'customer_properties', s.id, 'properties', {
     customer_id: customerId,
-    label: capitalise(tidy(str(s.property_name) ?? undefined) ?? 'Home'),
-    address_line: tidy(str(s.address) ?? undefined) ?? city,
+    label: freeLabel(capitalise(tidy(str(s.property_name) ?? undefined) ?? 'Home'), taken),
+    address_line: addressLine(tidy(str(s.address) ?? undefined) ?? null, city),
     city,
     district: dist.name,
     state: state(str(s.state)),
@@ -157,7 +160,7 @@ export async function importSite(ctx: Ctx, customerId: string, s: Row) {
     subsidy_category: subsidyCategory(str(s.property_type)),
     discom_id: office ? ctx.msedcl : null,
     discom_office_id: office ?? null,
-    consumer_number: tidy(str(s.consumer_number) ?? undefined) ?? null,
+    consumer_number: consumerNumber(str(s.consumer_number)).number,
     meter_holder_name: tidy(str(s.consumer_name) ?? undefined) ?? null,
     sanctioned_load_w: load > 0 ? Math.round(load * 1000) : null,
     phase: phase(str(s.connection_type)),

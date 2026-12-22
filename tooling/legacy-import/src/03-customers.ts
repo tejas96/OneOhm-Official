@@ -144,8 +144,9 @@ async function importOne(run: Run, c: Row, sites: Row[]) {
   run.ledger.note('customer_profiles', c.id, 'moved', 'customer', customerId);
   const loose = run.followupsOf.get(`c:${c.id}`) ?? [];
   const looseNext = run.next.get(`c:${c.id}`) ?? null;
+  const labels = new Set<string>();
   for (const [i, s] of sites.entries()) {
-    const site = await importSite(run.ctx, customerId, s);
+    const site = await importSite(run.ctx, customerId, s, labels);
     run.guessed += site.districtGuessed ? 1 : 0;
     const own = [...(run.followupsOf.get(s.id) ?? []), ...(i === 0 ? loose : [])];
     const stage = siteStage(s, own.length > 0);
