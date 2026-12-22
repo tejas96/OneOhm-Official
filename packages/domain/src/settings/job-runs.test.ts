@@ -61,3 +61,67 @@ describe('job runs: recovery, missing jobs and error text', () => {
     expect(jobErrorText('x'.repeat(5000)).length).toBe(4000);
   });
 });
+
+describe('jobErrorText keeps no personal data', () => {
+  const failedQuery = (cause?: Error) =>
+    new Error(
+      'Failed query: select "id" from "leads" where "phone" = $1\nparams: +919800000000,Asha\nPatil, Pune',
+      { cause },
+    );
+
+  it('drops the values of a failed query and keeps its cause and its SQL', () => {
+    const cause = new Error('duplicate key value violates unique constraint "leads_phone_key"');
+    expect(jobErrorText(failedQuery(cause))).toBe(
+      'duplicate key value violates unique constraint "leads_phone_key"\n\n' +
+        'Failed query: select "id" from "leads" where "phone" = $1\nparams: [redacted]',
+    );
+  });
+
+  it('drops them from an error that is already text', () => {
+    const text = jobErrorText(`Gave up after 8 attempts: ${failedQuery().message}`);
+    expect(text).toContain('Gave up after 8 attempts: Failed query: select "id" from "leads"');
+    expect(text).not.toMatch(/9800000000|Asha|Patil/);
+  });
+
+  // Real messages of Postgres 17.
+  it.each([
+    [
+      'invalid input syntax for type uuid: "Asha "Rao" x\nPune"',
+      'invalid input syntax for type uuid: "[redacted]"',
+    ],
+    [
+      'invalid input syntax for type uuid: "in column "Asha""',
+      'invalid input syntax for type uuid: "[redacted]"',
+    ],
+    [
+      'value "99999999999" is out of range for type integer',
+      'value "[redacted]" is out of range for type integer',
+    ],
+    [
+      '"1e999" is out of range for type double precision',
+      '"[redacted]" is out of range for type double precision',
+    ],
+    [
+      'invalid input value for enum "LeadStatus": "Asha"',
+      'invalid input value for enum "LeadStatus": "[redacted]"',
+    ],
+    ['time zone "Asha" not recognized', 'time zone "[redacted]" not recognized'],
+    ['syntax error in tsquery: "Asha Rao"', 'syntax error in tsquery: "[redacted]"'],
+  ])('drops the value a database message quotes: %s', (message, kept) => {
+    expect(jobErrorText(new Error(message))).toBe(kept);
+  });
+
+  it('drops a quoted value that was cut off before its last quote', () => {
+    expect(jobErrorText('invalid input syntax for type uuid: "Asha Rao')).toBe(
+      'invalid input syntax for type uuid: "[redacted]"',
+    );
+  });
+
+  it.each([
+    'null value in column "name" of relation "leads" violates not-null constraint',
+    'insert or update on table "leads" violates foreign key constraint "leads_parent_fkey"',
+    'relation "nope" does not exist',
+  ])('keeps the names of tables, columns and rules: %s', (message) => {
+    expect(jobErrorText(new Error(message))).toBe(message);
+  });
+});

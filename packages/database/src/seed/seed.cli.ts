@@ -1,5 +1,5 @@
+import { withoutQueryValues } from '@oneohm/shared';
 import { createDatabaseConnection } from '../client';
-import { withoutQueryValues } from '../error-for-log';
 import { runSeed } from './seed';
 
 const DEV_EMAIL = 'admin@oneohm.local';

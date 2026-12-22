@@ -158,7 +158,7 @@ export class ChatFileKeeper {
       .limit(1);
     if (!lead) {
       // A new number with no lead yet: onboarding holds its bill until the lead is made.
-      this.log.log(`WhatsApp file ${media.id} from ${chat.phone} waits: no customer or lead.`);
+      this.log.log(`WhatsApp file ${media.id} from chat ${chat.id} waits: no customer or lead.`);
       return null;
     }
     const checked = await this.download(chat, message, media);

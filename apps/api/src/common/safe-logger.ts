@@ -1,5 +1,6 @@
 import { ConsoleLogger, type LogLevel } from '@nestjs/common';
-import { errorForLog, withoutQueryValues } from '@oneohm/database';
+import { errorForLog } from '@oneohm/database';
+import { withoutQueryValues } from '@oneohm/shared';
 
 /** The log of the whole API: no line shows the raw values of a failed query. */
 export class SafeLogger extends ConsoleLogger {

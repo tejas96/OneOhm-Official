@@ -1,4 +1,5 @@
 import { type Database, outbox, recordDeliveryFailure, tellChatSendFailed } from '@oneohm/database';
+import { withoutQueryValues } from '@oneohm/shared';
 import { and, eq } from 'drizzle-orm';
 import { queueFlowFallback } from './flow-fallback';
 
@@ -7,7 +8,8 @@ import { queueFlowFallback } from './flow-fallback';
  * (Settings → Automation runs, PRD 7.1); a chat message that never arrived also tells
  * the chat's people. A row that already finished is left alone.
  */
-export async function failPendingDelivery(db: Database, id: string, reason: string): Promise<void> {
+export async function failPendingDelivery(db: Database, id: string, why: string): Promise<void> {
+  const reason = withoutQueryValues(why);
   const failed = await db.transaction(async (tx) => {
     const rows = await tx
       .update(outbox)

@@ -1,5 +1,6 @@
-import { brandName, type Database, marketingCampaigns, withoutQueryValues } from '@oneohm/database';
+import { brandName, type Database, marketingCampaigns } from '@oneohm/database';
 import { errorDetail, plainError, publishCampaignPosts } from '@oneohm/marketing';
+import { withoutQueryValues } from '@oneohm/shared';
 import { and, eq, isNotNull, lt, lte } from 'drizzle-orm';
 import type { MarketingDeps } from './deps';
 

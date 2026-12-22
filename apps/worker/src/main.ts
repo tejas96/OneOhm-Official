@@ -1,5 +1,6 @@
-import { createDatabaseConnection, withoutQueryValues } from '@oneohm/database';
+import { createDatabaseConnection } from '@oneohm/database';
 import { marketingConfig } from '@oneohm/marketing';
+import { withoutQueryValues } from '@oneohm/shared';
 import { Client, Connection } from '@temporalio/client';
 import { NativeConnection, Runtime, Worker } from '@temporalio/worker';
 import { createActivities } from './activities';

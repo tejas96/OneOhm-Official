@@ -8,7 +8,7 @@ import {
   secondPersonMissing,
   transferMode,
 } from '@oneohm/domain';
-import { formatInr } from '@oneohm/shared';
+import { formatInr, safeErrorMessage } from '@oneohm/shared';
 import { and, desc, eq, gt, isNull } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, assertCan } from '../../common/auth/actor';
@@ -77,9 +77,8 @@ export class BankPayoutsService {
     const fundAccountId = await fundAccountFor(this.db, this.gateway, payee, bank).catch(
       (error: unknown) => {
         // Nothing has been sent yet, so say plainly what went wrong.
-        const why = error instanceof Error ? error.message : String(error);
         throw conflict(
-          `Could not set up ${payee.name} with RazorpayX: ${why}. Nothing was sent.`,
+          `Could not set up ${payee.name} with RazorpayX: ${safeErrorMessage(error)}. Nothing was sent.`,
           'payee_setup_failed',
         );
       },
@@ -129,7 +128,7 @@ export class BankPayoutsService {
         payoutId: row.id,
         amountPaise: sendPaise,
         to,
-        note: error instanceof Error ? error.message : String(error),
+        note: safeErrorMessage(error),
       });
       await tellFinance(
         this.db,

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { bankPayouts, noteBackgroundRun, notifyHolders } from '@oneohm/database';
 import { payoutNeverReached } from '@oneohm/domain';
+import { safeErrorMessage } from '@oneohm/shared';
 import { and, eq, gt, inArray, or } from 'drizzle-orm';
 import { shortError } from '../../common/short-error';
 import { DATABASE, type Database } from '../../config/core.module';
@@ -133,14 +134,13 @@ export class PayoutSyncService implements OnApplicationBootstrap, OnModuleDestro
    * Never fails: nobody waits for the timed check, so an error here would stop the whole API.
    */
   private async noteFailure(error: unknown): Promise<void> {
-    const reason = error instanceof Error ? error.message : String(error);
     try {
       // The failed run was just saved, so the stored count already includes it.
       const { failedInARow } = await syncRunState(this.db, ALERT_AFTER_FAILED_RUNS);
       if (failedInARow < ALERT_AFTER_FAILED_RUNS) return;
       await notifyHolders(this.db, 'finance.approve_payments', {
         kind: 'payout_sync_failing',
-        title: `OneOhm cannot reach RazorpayX: ${reason}`,
+        title: `OneOhm cannot reach RazorpayX: ${safeErrorMessage(error)}`,
         body: 'Bank transfers may not update here until this is fixed. Payments already sent are safe. Check the RazorpayX keys and your internet link.',
         dedupeKey: `payout_sync_failing:${new Date().toISOString().slice(0, 10)}`,
       });
