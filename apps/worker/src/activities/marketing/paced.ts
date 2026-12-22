@@ -1,5 +1,6 @@
 import type { Database } from '@oneohm/database';
 import { errorDetail } from '@oneohm/marketing';
+import { withoutQueryValues } from '@oneohm/shared';
 import { lastWorked, markJobRun, readJob } from './job-store';
 import { type Cadence, isDue } from './pacing';
 
@@ -24,7 +25,7 @@ export function paced(
       if (done !== null) await markJobRun(db, key, null, now);
       return done ?? 0;
     } catch (error) {
-      await markJobRun(db, key, errorDetail(error).slice(0, 500), now);
+      await markJobRun(db, key, withoutQueryValues(errorDetail(error)).slice(0, 500), now);
       throw error;
     }
   };

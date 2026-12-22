@@ -1,4 +1,5 @@
-import { errorForLog, withoutQueryValues } from '@oneohm/database';
+import { errorForLog } from '@oneohm/database';
+import { withoutQueryValues } from '@oneohm/shared';
 import { DefaultLogger, type LogLevel, type LogMetadata } from '@temporalio/worker';
 
 /** One line of the worker's own log, without the raw values of a failed query. */

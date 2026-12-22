@@ -11,6 +11,7 @@ import {
 } from '@oneohm/database';
 import { isNotOnWhatsApp } from '@oneohm/domain';
 import { type MarketingConfig, metaTools } from '@oneohm/marketing';
+import { safeErrorMessage } from '@oneohm/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PushSender } from '../channels/expo-push';
 import { MAYBE_SENT, PermanentSendError } from '../channels/send-errors';
@@ -125,7 +126,7 @@ export function deliveryActivities({ db, sender, push, sms, language, marketing 
         );
       return 'sent';
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = safeErrorMessage(error);
       if (error instanceof NotSent) {
         await finish(row.id, 'skipped', reason);
         return 'skipped';
@@ -183,7 +184,7 @@ export function deliveryActivities({ db, sender, push, sms, language, marketing 
         } catch (error) {
           await db
             .update(outbox)
-            .set({ lastError: error instanceof Error ? error.message : String(error) })
+            .set({ lastError: safeErrorMessage(error) })
             .where(eq(outbox.id, id));
           throw error;
         }

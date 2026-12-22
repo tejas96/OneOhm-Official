@@ -5,7 +5,7 @@ import {
   HttpException,
   Logger,
 } from '@nestjs/common';
-import { withoutQueryValues } from '@oneohm/database';
+import { withoutQueryValues } from '@oneohm/shared';
 import { RequestValidationError } from '@ts-rest/nest';
 import type { Response } from 'express';
 import type { ZodError } from 'zod';

@@ -1,3 +1,5 @@
+import { safeErrorMessage } from '@oneohm/shared';
+
 /**
  * Scheduled and background jobs whose runs are kept (PRD 7.1 "workflow history and
  * failure visibility"). A retryable job is safe to run again by hand: each one only
@@ -62,15 +64,31 @@ export function isRetryableJob(name: string): name is JobName {
 /** Kept error text: long enough for a database error after its query. */
 export const JOB_ERROR_MAX = 4000;
 
+/** A quoted name (`column "phone"`), or any other quote and all up to the last one. */
+const QUOTED =
+  /\b(?:column|constraint|database|enum|index|relation|role|schema|table|template|type) "[^"]*"|"(?:.*"|.*)/gs;
+
 /**
- * An error for the runs table (no stack, no secrets in URLs). The underlying cause
- * (a database error wrapped in "Failed query: …") comes first, so it is never cut off.
+ * An error's message without personal data. Postgres quotes the value it refused (`invalid input
+ * syntax for type uuid: "…"`), and a value can hold quotes too. Only names of tables, columns
+ * and the like stay: they show the fault. The SQL of a failed query holds names, never values.
+ */
+function messageWithoutValues(error: unknown): string {
+  const text = safeErrorMessage(error);
+  if (text.includes('Failed query:')) return text;
+  return text.replace(QUOTED, (part) => (part.startsWith('"') ? '"[redacted]"' : part));
+}
+
+/**
+ * An error for the runs table (no stack, no secrets in URLs, no values of a query). The
+ * underlying cause (a database error wrapped in "Failed query: …") comes first, so it is
+ * never cut off.
  */
 export function jobErrorText(error: unknown): string {
   const messages: string[] = [];
   let current: unknown = error;
   for (let depth = 0; depth < 5 && current !== undefined && current !== null; depth += 1) {
-    const text = current instanceof Error ? current.message : String(current);
+    const text = messageWithoutValues(current);
     if (text && !messages.includes(text)) messages.unshift(text);
     current = current instanceof Error ? current.cause : undefined;
   }

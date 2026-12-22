@@ -1,4 +1,6 @@
 import type { Database, outbox } from '@oneohm/database';
+import type { MarketingConfig } from '@oneohm/marketing';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import type { PushSender } from '../channels/expo-push';
 import { MAYBE_SENT, PermanentSendError } from '../channels/send-errors';
@@ -98,6 +100,35 @@ describe('deliverOutboxMessage crash guard', () => {
     });
     await expect(activities.deliverOutboxMessage('r1')).rejects.toThrow('SMS 503: busy');
     expect(writes.at(-1)).toEqual({ lastError: 'SMS 503: busy' });
+  });
+
+  const failedQuery = new DrizzleQueryError('select $1', ['Asha\nPatil', '+919800000000']);
+  const withoutValues = { lastError: 'Failed query: select $1\nparams: [redacted]' };
+
+  it('keeps no values of a failed query', async () => {
+    const { writes, activities } = activitiesFor(smsRow(), async () => {
+      throw failedQuery;
+    });
+    await expect(activities.deliverOutboxMessage('r1')).rejects.toBe(failedQuery);
+    expect(writes.at(-1)).toEqual(withoutValues);
+  });
+
+  it('keeps no values of a failed query for an Instagram reply', async () => {
+    const { db, writes } = fakeDb({ ...smsRow(), channel: 'instagram' });
+    const marketing = {
+      get mode(): never {
+        throw failedQuery;
+      },
+    } as unknown as MarketingConfig;
+    const rest = { push: {} as PushSender, sms: {} as SmsSender, language: 'en' };
+    const { deliverOutboxMessage } = deliveryActivities({
+      db,
+      sender: {} as WhatsAppSender,
+      marketing,
+      ...rest,
+    });
+    await expect(deliverOutboxMessage('r1')).rejects.toBe(failedQuery);
+    expect(writes.at(-1)).toEqual(withoutValues);
   });
 });
 

@@ -1,4 +1,4 @@
-import { type Database, leads, marketingConversions, withoutQueryValues } from '@oneohm/database';
+import { type Database, leads, marketingConversions } from '@oneohm/database';
 import { AD_PROVIDERS, type AdProvider } from '@oneohm/domain';
 import {
   adPlatform,
@@ -9,6 +9,7 @@ import {
   PlatformError,
   plainError,
 } from '@oneohm/marketing';
+import { withoutQueryValues } from '@oneohm/shared';
 import { and, eq, inArray, lt } from 'drizzle-orm';
 import { afterFailedTry, bareLeadId, isSetupGap, MAX_ATTEMPTS } from './conversion-facts';
 import { markNeedsAttention } from './providers';
