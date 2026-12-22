@@ -1,4 +1,4 @@
-import { createDatabaseConnection } from '@oneohm/database';
+import { createDatabaseConnection, withoutQueryValues } from '@oneohm/database';
 import { marketingConfig } from '@oneohm/marketing';
 import { Client, Connection } from '@temporalio/client';
 import { NativeConnection, Runtime, Worker } from '@temporalio/worker';
@@ -7,6 +7,7 @@ import { createPushSender } from './channels/expo-push';
 import { createSmsSender } from './channels/sms';
 import { createWhatsAppSender } from './channels/whatsapp-cloud';
 import { loadConfig } from './config';
+import { log, TemporalLogger } from './log';
 import { JobRetryLoop } from './relay/job-retry';
 import { OutboxRelay } from './relay/outbox-relay';
 import { ensureDailyOperationsSchedule } from './schedules/daily-operations.schedule';
@@ -24,8 +25,7 @@ import { workflowSource } from './workflow-source';
  */
 async function main(): Promise<void> {
   const config = loadConfig();
-  const log = (line: string) => console.info(`${new Date().toISOString()} ${line}`);
-  Runtime.install({ shutdownSignals: [] });
+  Runtime.install({ shutdownSignals: [], logger: new TemporalLogger() });
 
   const database = createDatabaseConnection(config.DATABASE_URL, { max: 5 });
   const sender = createWhatsAppSender(config, log);
@@ -124,6 +124,9 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error('Worker failed:', error instanceof Error ? error.message : error);
+  console.error(
+    'Worker failed:',
+    withoutQueryValues(error instanceof Error ? error.message : String(error)),
+  );
   process.exit(1);
 });

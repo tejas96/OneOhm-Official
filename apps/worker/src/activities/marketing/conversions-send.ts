@@ -1,4 +1,4 @@
-import { type Database, leads, marketingConversions } from '@oneohm/database';
+import { type Database, leads, marketingConversions, withoutQueryValues } from '@oneohm/database';
 import { AD_PROVIDERS, type AdProvider } from '@oneohm/domain';
 import {
   adPlatform,
@@ -122,7 +122,7 @@ async function keepForLater(
   batch: readonly Pending[],
   error: unknown,
 ): Promise<boolean> {
-  console.error(`[marketing] ${provider} conversions: ${errorDetail(error)}`);
+  console.error(`[marketing] ${provider} conversions: ${withoutQueryValues(errorDetail(error))}`);
   const kind = error instanceof PlatformError ? error.kind : null;
   if (kind === 'auth') {
     await markNeedsAttention(db, config, provider, plainError(error));

@@ -2,6 +2,7 @@ import { travelAmountPaise, type WorkforcePolicy } from '@oneohm/domain';
 import { addDays } from '@oneohm/shared';
 import { and, eq, gt, gte, lt, lte, notExists, sql } from 'drizzle-orm';
 import type { Database, Transaction } from './client';
+import { errorForLog } from './error-for-log';
 import { travelClaims, travelDays } from './schema/site-activity.schema';
 import { settleDayClaim, tellNeedsPerson } from './travel-auto-claim';
 import { approveTravelClaim } from './travel-claim-approve';
@@ -44,7 +45,7 @@ export async function approveCleanAutoClaims(
     } catch (error) {
       failed += 1;
       firstError ??= error;
-      console.error('Automatic travel approval failed', id, error);
+      console.error('Automatic travel approval failed', id, errorForLog(error));
     }
   }
   return { approved, failed, firstError };
@@ -127,7 +128,7 @@ export async function settleMissedDays(
     } catch (error) {
       failed += 1;
       firstError ??= error;
-      console.error('Travel claim retry failed', day.userId, day.workDate, error);
+      console.error('Travel claim retry failed', day.userId, day.workDate, errorForLog(error));
     }
   }
   return { made, failed, firstError };

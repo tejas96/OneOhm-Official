@@ -25,6 +25,7 @@ export * from './duty-alert-store';
 export * from './duty-alert-sweep';
 export * from './duty-alerts';
 export * from './duty-tracking';
+export * from './error-for-log';
 export * from './job-alerts';
 export * from './job-runs';
 export * from './ledger';

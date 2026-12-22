@@ -3,6 +3,7 @@ import { todayIn } from '@oneohm/shared';
 import { and, eq } from 'drizzle-orm';
 import { businessTimeZone } from './business-calendar';
 import type { DatabaseExecutor } from './client';
+import { errorForLog } from './error-for-log';
 import { alertJobFailed } from './job-alerts';
 import { auditLog } from './schema/records.schema';
 import { travelDays } from './schema/site-activity.schema';
@@ -123,7 +124,12 @@ async function settleSafely(
   try {
     await db.transaction((inner) => settleDayClaim(inner, snapshot, policy));
   } catch (error) {
-    console.error('Travel claim step failed', snapshot.userId, snapshot.workDate, error);
+    console.error(
+      'Travel claim step failed',
+      snapshot.userId,
+      snapshot.workDate,
+      errorForLog(error),
+    );
     await reportSettleFailure(db, snapshot, error);
   }
 }
@@ -145,7 +151,7 @@ async function reportSettleFailure(
       await alertJobFailed(inner, 'travel_claim', error, todayIn(businessTimeZone()));
     });
   } catch (reporting) {
-    console.error('Travel claim failure could not be reported', reporting);
+    console.error('Travel claim failure could not be reported', errorForLog(reporting));
   }
 }
 

@@ -1,4 +1,4 @@
-import { brandName, type Database, marketingCampaigns } from '@oneohm/database';
+import { brandName, type Database, marketingCampaigns, withoutQueryValues } from '@oneohm/database';
 import { errorDetail, plainError, publishCampaignPosts } from '@oneohm/marketing';
 import { and, eq, isNotNull, lt, lte } from 'drizzle-orm';
 import type { MarketingDeps } from './deps';
@@ -51,7 +51,9 @@ export async function publishDueCampaigns(deps: MarketingDeps, now: Date): Promi
       });
       published += 1;
     } catch (error) {
-      console.error(`[marketing] campaign ${id} did not post: ${errorDetail(error)}`);
+      console.error(
+        `[marketing] campaign ${id} did not post: ${withoutQueryValues(errorDetail(error))}`,
+      );
       await db
         .update(marketingCampaigns)
         .set({ state: 'failed', lastError: plainError(error), updatedAt: new Date() })

@@ -1,4 +1,5 @@
 import { createDatabaseConnection } from '../client';
+import { withoutQueryValues } from '../error-for-log';
 import { runSeed } from './seed';
 
 const DEV_EMAIL = 'admin@oneohm.local';
@@ -26,7 +27,10 @@ runSeed(connection.db, { email, password, fullName: process.env.SEED_ADMIN_NAME 
     if (adminCreated) console.info(`Super Admin: ${email}${production ? '' : ` / ${password}`}`);
   })
   .catch((error: unknown) => {
-    console.error('Seed failed:', error instanceof Error ? error.message : error);
+    console.error(
+      'Seed failed:',
+      withoutQueryValues(error instanceof Error ? error.message : String(error)),
+    );
     process.exitCode = 1;
   })
   .finally(() => connection.close());

@@ -1,3 +1,4 @@
+import { format } from 'node:util';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const lib = vi.hoisted(() => ({
@@ -10,6 +11,7 @@ vi.mock('./travel-approvers', () => ({ tellClaimDeciders: lib.tellClaimDeciders 
 vi.mock('./travel-claim-approve', () => ({ approveTravelClaim: lib.approveTravelClaim }));
 
 import type { WorkforcePolicy } from '@oneohm/domain';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { travelClaims } from './schema/site-activity.schema';
 import { approveCleanAutoClaims, settleMissedDays } from './travel-auto-approve';
 import {
@@ -115,6 +117,17 @@ describe('the morning approval', () => {
     lib.approveTravelClaim.mockRejectedValueOnce(new Error('ledger'));
     const { result } = morning();
     expect(await result).toMatchObject({ approved: 0, failed: 1 });
+  });
+
+  it('logs a failing claim without the values of its query', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failure = new DrizzleQueryError('update x set y = $1', ['Asha\nPatil']);
+    lib.approveTravelClaim.mockRejectedValueOnce(failure);
+    await morning().result;
+    const text = logged.mock.calls.map((args) => format(...args)).join('\n');
+    logged.mockRestore();
+    expect(text).toContain('Failed query: update x');
+    expect(text).not.toMatch(/Asha|Patil/);
   });
 });
 
