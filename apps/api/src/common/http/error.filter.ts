@@ -5,6 +5,7 @@ import {
   HttpException,
   Logger,
 } from '@nestjs/common';
+import { withoutQueryValues } from '@oneohm/database';
 import { RequestValidationError } from '@ts-rest/nest';
 import type { Response } from 'express';
 import type { ZodError } from 'zod';
@@ -60,11 +61,12 @@ export class ErrorFilter implements ExceptionFilter {
       response.status(exception.getStatus()).json({ message: exception.message, code: 'http' });
       return;
     }
-    const detail =
-      exception instanceof Error
-        ? `${exception.name}: ${exception.message.replace(/params:[\s\S]*/i, 'params: [redacted]')}`
-        : 'Non-error thrown';
-    this.logger.error(detail, exception instanceof Error ? exception.stack : undefined);
+    if (exception instanceof Error) {
+      const stack = exception.stack && withoutQueryValues(exception.stack);
+      this.logger.error(withoutQueryValues(`${exception.name}: ${exception.message}`), stack);
+    } else {
+      this.logger.error('Non-error thrown');
+    }
     response
       .status(500)
       .json({ message: 'Something went wrong on our side. Please try again.', code: 'internal' });
