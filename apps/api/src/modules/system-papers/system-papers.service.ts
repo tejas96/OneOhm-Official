@@ -28,6 +28,14 @@ import {
 
 const EVERY_MINUTES = 2;
 
+/** A paper to print now, with the filed copy it replaces. */
+interface PaperToFile {
+  readonly paper: WantedPaper;
+  readonly existing: FiledPaper | null;
+}
+
+const paperId = (paper: WantedPaper) => `${paper.kind}:${paper.sourceId}`;
+
 /**
  * Files the papers OneOhm prints itself in the documents (PRD 3.14): the accepted
  * quotation, tax invoices, receipts and work orders, linked to the project, customer and
@@ -42,6 +50,8 @@ export class SystemPapersService implements OnApplicationBootstrap, OnModuleDest
   private timer: ReturnType<typeof setInterval> | null = null;
   /** One run at a time, so a paper is never filed twice. */
   private queue: Promise<unknown> = Promise.resolve();
+  /** Requests for one project, customer or contractor; a run over everything lets them in. */
+  private readonly asked: (() => Promise<unknown>)[] = [];
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
@@ -63,32 +73,77 @@ export class SystemPapersService implements OnApplicationBootstrap, OnModuleDest
     if (this.timer) clearInterval(this.timer);
   }
 
-  /** Files what is missing or changed in the scope ({} is everything); the count filed. */
+  /**
+   * Files what is missing or changed in the scope ({} is everything); the count filed.
+   * Someone waits for a request for one project, customer or contractor, so it goes next,
+   * after the paper that prints now, and not after a whole run over everything.
+   */
   file(scope: PaperScope): Promise<number> {
-    const run = this.queue.then(() => this.run(scope));
+    if (!(scope.projectId || scope.customerId || scope.contractorId)) {
+      return this.enqueue(() => this.run(scope, true));
+    }
+    const run = new Promise<number>((resolve) => {
+      this.asked.push(() => {
+        const filing = this.run(scope, false);
+        resolve(filing);
+        return filing;
+      });
+    });
+    void this.enqueue(() => this.runAsked());
+    return run;
+  }
+
+  private enqueue<T>(job: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(job);
     this.queue = run.catch(() => undefined);
     return run;
   }
 
-  private async run(scope: PaperScope): Promise<number> {
+  /** Runs every waiting request, oldest first; whether there was one. */
+  private async runAsked(): Promise<boolean> {
+    let ran = false;
+    for (let next = this.asked.shift(); next; next = this.asked.shift()) {
+      await next();
+      ran = true;
+    }
+    return ran;
+  }
+
+  private async run(scope: PaperScope, letOthersIn: boolean): Promise<number> {
+    const tried = new Set<string>();
     let filed = 0;
     try {
-      const wanted = await wantedPapers(this.db, scope);
-      const current = await filedPapers(this.db);
-      for (const paper of wanted) {
-        const existing = current.get(`${paper.kind}:${paper.sourceId}`) ?? null;
-        const action = systemPaperAction(existing?.key ?? null, paper.key);
-        if (action === 'keep') {
-          if (existing) await this.relink(existing, paper);
-          continue;
+      let papers = await this.papersToFile(scope);
+      for (let next = papers.shift(); next; next = papers.shift()) {
+        tried.add(paperId(next.paper));
+        if (await this.fileOne(next.paper, next.existing)) filed += 1;
+        if (letOthersIn && (await this.runAsked())) {
+          // Those requests filed papers too, so this list is old: read it again.
+          const now = await this.papersToFile(scope);
+          papers = now.filter(({ paper }) => !tried.has(paperId(paper)));
         }
-        if (await this.fileOne(paper, existing)) filed += 1;
       }
       if (filed > 0) this.log.log(`Filed ${filed} system papers.`);
     } catch (error) {
       this.log.error(`Filing system papers failed: ${String(error)}`);
     }
     return filed;
+  }
+
+  /** The papers in the scope that are missing or changed; links the filed ones on the way. */
+  private async papersToFile(scope: PaperScope): Promise<PaperToFile[]> {
+    const wanted = await wantedPapers(this.db, scope);
+    const current = await filedPapers(this.db);
+    const papers: PaperToFile[] = [];
+    for (const paper of wanted) {
+      const existing = current.get(paperId(paper)) ?? null;
+      if (systemPaperAction(existing?.key ?? null, paper.key) !== 'keep') {
+        papers.push({ paper, existing });
+      } else if (existing) {
+        await this.relink(existing, paper);
+      }
+    }
+    return papers;
   }
 
   /** A quotation filed before its project existed gets the project once there is one. */
