@@ -5,7 +5,7 @@
 #   3. Copy both to OCI Object Storage bucket "oneohm-backups" (instance principal: no keys on
 #      the VM; policy oneohm-prod-server-backups allows only this bucket).
 #   4. Post metric oneohm_backup/backup_success (1 ok, 0 failed). An OCI alarm emails when it
-#      is 0 or missing for 26 hours.
+#      is 0 or missing for about 25 hours.
 set -euo pipefail
 
 ROOT=/opt/oneohm
