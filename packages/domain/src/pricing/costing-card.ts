@@ -83,6 +83,8 @@ export interface RateLine {
   readonly unit: string;
   readonly pricePaise: number;
   readonly costPaise: number;
+  /** Other costs from a system size up; below the first row `costPaise` applies. */
+  readonly steps?: readonly { readonly fromWp: number; readonly costPaise: number }[] | undefined;
   readonly tax: 'goods' | 'service';
   /** The catalog product it is, when it is stock; its catalog price and cost then apply. */
   readonly productId: string | null;
@@ -95,6 +97,11 @@ export interface RateItem {
   readonly rate: string;
   readonly per: QuantityPer;
   readonly qty: number;
+}
+
+/** Something on every job, or only on jobs from a floor up (none or 0 means always). */
+export interface JobItem extends RateItem {
+  readonly fromFloor?: number | undefined;
 }
 
 /** A structure part; legs and posts can grow with the structure's height. */
@@ -166,7 +173,7 @@ export interface CostingCard {
   /** Every built-in kind, and any kind the card adds. */
   readonly sites: Readonly<Record<BuiltInStructureType, SiteSetup> & Record<string, SiteSetup>>;
   /** On every job: kits, per-kW installation, the DISCOM work. */
-  readonly jobItems: readonly RateItem[];
+  readonly jobItems: readonly JobItem[];
   /** Extra labour per kW for each floor above `freeFloors`. */
   readonly extraFloor: { readonly rate: string | null; readonly freeFloors: number };
   readonly travel: TravelSetup;
@@ -176,9 +183,16 @@ export interface CostingCard {
   readonly wastageBp: number;
   /** Office and running costs, on top of the direct cost. */
   readonly overheadBp: number;
-  readonly pricing: { readonly mode: PricingMode; readonly marginBp: number };
+  readonly pricing: {
+    readonly mode: PricingMode;
+    readonly marginBp: number;
+    /** Other margins from a size up; below the first row `marginBp` applies. */
+    readonly steps?: readonly { readonly fromWp: number; readonly marginBp: number }[] | undefined;
+  };
   readonly goodsTaxBp: number;
   readonly serviceTaxBp: number;
+  /** Tax the whole price by the solar rule (70% goods, 30% service) instead of line by line. */
+  readonly solarGst?: boolean | undefined;
   readonly contingencyBp: number;
   readonly toleranceBp: number;
   /** Discounts above this share of the price need approval; unset uses the server default. */

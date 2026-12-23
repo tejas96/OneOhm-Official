@@ -61,6 +61,7 @@ export function RateLineSheet({
   const formId = useId();
   const products = useAllProducts();
   const card = settings.rates;
+  const byCost = card.pricing.mode === 'margin';
   const { save, form, sheetError, dialog } = useCardSaver();
   const [draft, setDraft] = useState<LineDraft>(BLANK);
   const [noPrice, setNoPrice] = useState(false);
@@ -109,7 +110,7 @@ export function RateLineSheet({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const linked = stock && product !== undefined;
-    if (!linked && draft.pricePaise === null) {
+    if (!linked && !byCost && draft.pricePaise === null) {
       setNoPrice(true);
       return;
     }
@@ -119,6 +120,7 @@ export function RateLineSheet({
       // With a product its catalog price applies; these are never read.
       pricePaise: draft.pricePaise ?? 0,
       costPaise: draft.costPaise ?? 0,
+      steps: linked || !draft.steps?.length ? undefined : draft.steps,
     };
     if (line) {
       await persist(card.rateLines.map((entry) => (entry.key === line.key ? next : entry)));
@@ -187,7 +189,7 @@ export function RateLineSheet({
               label={t('unit')}
             />
           </Field>
-          <Field label={t('tax')}>
+          <Field label={t('tax')} hint={card.solarGst ? t('taxUnused') : undefined}>
             <SegmentedControl
               label={t('tax')}
               value={draft.tax}
@@ -206,6 +208,7 @@ export function RateLineSheet({
           stock={stock}
           product={product}
           products={products.data ?? []}
+          byCost={byCost}
           error={error}
         />
         {uses > 0 && <p className="type-body-sm text-ink-faint">{t('inUse', { count: uses })}</p>}

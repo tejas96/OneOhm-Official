@@ -2,15 +2,15 @@
 // Moves the accepted quotes and the latest sent quote of each site with no accepted one, each
 // with its latest version, its OWN stored totals and lines (never re-priced). Everything else
 // goes to the archive file. Needs the target schema from feat/quotation-notes (migration 0117)
-// and Steps 12–14 imported.
+// and Steps 12–14 imported, then 03c-new-products. Nothing is saved unless every total adds up.
 //   NEW_DATABASE_URL=… pnpm exec tsx src/04-quotations.ts [--undo]
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type pg from 'pg';
 import { claimRun, releaseRun } from './guard.js';
 import type { Product, Row } from './quote-map.js';
 import { AREA, type QuoteCtx, writeQuote } from './quote-write.js';
-import { connect, ensureShared, groupBy, Ledger, reportsDir } from './shared.js';
+import { commitIfComplete, connect, ensureShared, groupBy, Ledger, reportsDir } from './shared.js';
 
 async function readOld(old: pg.Client) {
   const all = (sql: string) => old.query<Row>(sql).then((r) => r.rows);
@@ -100,6 +100,11 @@ function popular(data: Old, products: Map<string, string>, catalog: readonly Pro
   };
 }
 
+const KEEP_PRODUCTS = new URL(
+  '../../../packages/database/migrations/0122_quotation_products.sql',
+  import.meta.url,
+);
+
 async function main(): Promise<void> {
   const { old, target } = connect();
   await old.connect();
@@ -116,16 +121,17 @@ async function main(): Promise<void> {
   try {
     await claimRun(target, AREA);
     await importAll(ctx, data, ledger);
-    await target.query('commit');
+    // Each quotation keeps its products as they are now, like every quotation before it.
+    await target.query(readFileSync(KEEP_PRODUCTS, 'utf8'));
+    await checkTotals(target, data, ledger);
+    await commitIfComplete(target, ledger);
   } catch (e) {
     await target.query('rollback');
     throw e;
+  } finally {
+    await close(old, target);
   }
-  await checkTotals(target, data, ledger);
   writeArchive(data);
-  const ok = ledger.finish();
-  await close(old, target);
-  process.exitCode = ok ? 0 : 1;
 }
 
 async function importAll(ctx: QuoteCtx, data: Old, ledger: Ledger) {

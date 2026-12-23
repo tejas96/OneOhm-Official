@@ -55,7 +55,9 @@ export function RateLinesView({ settings }: { readonly settings: RateCardSetting
     return t('sites', { count: new Set(uses.map((use) => use.site)).size });
   };
 
-  const columns: readonly TableColumn<RateLine>[] = [
+  // Cost plus margin never reads a typed price, so only the cost is shown.
+  const byCost = card.pricing.mode === 'margin';
+  const all: readonly TableColumn<RateLine>[] = [
     {
       key: 'rate',
       header: t('columns.rate'),
@@ -72,6 +74,9 @@ export function RateLinesView({ settings }: { readonly settings: RateCardSetting
           <span className="flex items-center gap-2 font-mono text-[0.75rem] text-ink-faint">
             {line.key}
             {line.productId && <Badge variant="outline">{t('fromCatalog')}</Badge>}
+            {!line.productId && line.steps?.length ? (
+              <Badge variant="outline">{t('bySize')}</Badge>
+            ) : null}
           </span>
         </span>
       ),
@@ -92,9 +97,12 @@ export function RateLinesView({ settings }: { readonly settings: RateCardSetting
       key: 'cost',
       header: t('columns.cost'),
       align: 'end',
-      hideOnPhone: true,
+      hideOnPhone: !byCost,
       cell: (line) => (
-        <span className="text-ink-muted tabular-nums">{formatInr(priceOf(line).costPaise)}</span>
+        <span className="whitespace-nowrap text-ink-muted tabular-nums">
+          {formatInr(priceOf(line).costPaise)}
+          {byCost && <span className="text-ink-faint"> / {line.unit}</span>}
+        </span>
       ),
     },
     {
@@ -106,6 +114,7 @@ export function RateLinesView({ settings }: { readonly settings: RateCardSetting
     },
     { key: 'used', header: t('columns.used'), cell: usedIn },
   ];
+  const columns = byCost ? all.filter(({ key }) => key !== 'price' && key !== 'margin') : all;
 
   return (
     <div className="flex flex-col gap-5">

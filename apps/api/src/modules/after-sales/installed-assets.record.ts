@@ -17,6 +17,7 @@ import {
 } from '@oneohm/domain';
 import { eq, inArray } from 'drizzle-orm';
 import { invertersOf } from '../quotations/quotation-inverters';
+import { asQuoted } from '../quotations/quoted-products';
 import { warrantyPolicyOf } from './commissioned-on';
 
 export { commissionedOn, warrantyPolicyOf } from './commissioned-on';
@@ -199,7 +200,7 @@ export async function recordInstalledAssets(
     ...picks.map((pick) => pick.productId),
     quotation.batteryProductId,
   ];
-  const items = await db
+  const catalog = await db
     .select({
       id: products.id,
       name: products.name,
@@ -216,6 +217,7 @@ export async function recordInstalledAssets(
         ids.filter((id): id is string => Boolean(id)),
       ),
     );
+  const items = catalog.map((item) => asQuoted(item, quotation.snapshot));
   const lines = await db
     .select({ key: quotationLines.key, description: quotationLines.description })
     .from(quotationLines)

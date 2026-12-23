@@ -8,6 +8,7 @@ import { CatalogService } from '../catalog/catalog.service';
 import { CompanyAssetsService } from '../documents/company-assets.service';
 import { planSteps } from '../payment-plans/payment-plans.service';
 import { QuotationsService } from '../quotations/quotations.service';
+import { quotedProducts } from '../quotations/quoted-products';
 import { readQuotedTerms } from '../quotations/quoted-terms';
 import { pdfFileName } from './pdf-file-name';
 import { PdfRendererService } from './pdf-renderer.service';
@@ -54,27 +55,9 @@ export class QuotationPdfService {
       ...(detail.input.batteryProductId ? [detail.input.batteryProductId] : []),
     ];
     const rows = await this.db.select().from(products).where(inArray(products.id, ids));
-    const label = (productId: string | null | undefined): ProductLabel | null => {
-      const product = rows.find((entry) => entry.id === productId);
-      if (!product) return null;
-      return {
-        name:
-          product.brand === 'Starter catalog' ? product.name : `${product.brand} ${product.name}`,
-        wattageWp: product.wattageWp,
-        ratedW: product.ratedW,
-        dcr: product.dcr,
-        efficiencyBp: product.efficiencyBp,
-        technology: product.technology,
-        warrantyYears: product.warrantyYears,
-        modelNumber: product.modelNumber,
-        minWattageWp: product.minWattageWp,
-        maxWattageWp: product.maxWattageWp,
-        performanceWarrantyYears: product.performanceWarrantyYears,
-        mpptCount: product.mpptCount,
-        voltage: product.voltage,
-        capacityWh: product.capacityWh,
-      };
-    };
+    const quoted = quotedProducts(row.snapshot, rows);
+    const label = (productId: string | null | undefined): ProductLabel | null =>
+      quoted.get(productId ?? '') ?? null;
     const panel = label(detail.input.panelProductId);
     const inverters = inverterPicks.flatMap((pick) => {
       const found = label(pick.productId);

@@ -1,3 +1,4 @@
+import { gstRateRows } from '../pricing/solar-gst';
 import { type SupplyType, splitGst } from './gst-states';
 import { financialYear } from './receivable-ageing';
 
@@ -83,21 +84,6 @@ function invoiceLine(input: InvoiceLineInput, supply: SupplyType): InvoiceLine {
 const add = (lines: readonly InvoiceLine[], pick: (line: InvoiceLine) => number) =>
   lines.reduce((sum, line) => sum + pick(line), 0);
 
-/** One row per GST rate, lowest first: the summary an accountant files from. */
-function rateSummary(lines: readonly InvoiceLine[]): InvoiceRateSummary[] {
-  const rates = [...new Set(lines.map((line) => line.taxRateBp))].sort((a, b) => a - b);
-  return rates.map((taxRateBp) => {
-    const at = lines.filter((line) => line.taxRateBp === taxRateBp);
-    return {
-      taxRateBp,
-      taxablePaise: add(at, (line) => line.taxablePaise),
-      cgstPaise: add(at, (line) => line.cgstPaise),
-      sgstPaise: add(at, (line) => line.sgstPaise),
-      igstPaise: add(at, (line) => line.igstPaise),
-    };
-  });
-}
-
 export function buildTaxInvoice(
   inputs: readonly InvoiceLineInput[],
   supply: SupplyType,
@@ -109,7 +95,7 @@ export function buildTaxInvoice(
   return {
     supply,
     lines,
-    rates: rateSummary(lines),
+    rates: gstRateRows(lines),
     totals: {
       valuePaise: add(lines, (line) => line.valuePaise),
       discountPaise: add(lines, (line) => line.discountPaise),

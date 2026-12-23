@@ -1,7 +1,8 @@
 import type { FactFieldInfo } from '@oneohm/api-contracts';
 import { type DatabaseExecutor, products, projects, quotations } from '@oneohm/database';
 import { panelWattageText } from '@oneohm/domain';
-import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
+import { asQuoted } from '../../modules/quotations/quoted-products';
 
 export interface PanelRange {
   readonly min: number | null;
@@ -21,28 +22,22 @@ export async function quotedPanelRanges(
   const rows = await db
     .select({
       projectId: projects.id,
+      id: products.id,
       wattageWp: products.wattageWp,
-      min: products.minWattageWp,
-      max: products.maxWattageWp,
+      minWattageWp: products.minWattageWp,
+      maxWattageWp: products.maxWattageWp,
+      products: sql<unknown>`${quotations.snapshot} -> 'products'`,
     })
     .from(projects)
     .innerJoin(quotations, eq(quotations.id, projects.quotationId))
     .innerJoin(products, eq(products.id, quotations.panelProductId))
-    .where(
-      and(
-        inArray(projects.id, [...projectIds]),
-        or(isNotNull(products.minWattageWp), isNotNull(products.maxWattageWp)),
-      ),
-    );
+    .where(inArray(projects.id, [...projectIds]));
   return new Map(
-    rows.map((row) => [
-      row.projectId,
-      {
-        min: row.min,
-        max: row.max,
-        text: panelWattageText({ ...row, minWattageWp: row.min, maxWattageWp: row.max }),
-      },
-    ]),
+    rows.flatMap((row) => {
+      const panel = asQuoted(row, row);
+      const { minWattageWp: min, maxWattageWp: max } = panel;
+      return min || max ? [[row.projectId, { min, max, text: panelWattageText(panel) }]] : [];
+    }),
   );
 }
 

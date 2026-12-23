@@ -48,13 +48,13 @@ export async function surveyRepricing(
     .where(and(eq(projectFacts.projectId, projectId), eq(projectFacts.key, SHADOW_FREE_AREA_FACT)))
     .limit(1);
   const today = await catalog.rateCard();
-  const panel = await catalog.product(input.panelProductId);
+  const panel = priced.products.find((product) => product.id === input.panelProductId);
   const capacityWp = priced.preview.totals.capacityWp;
   const roof = roofFit({
     capacityWp,
     areaSqm: areaOf(fact?.value),
     sqmPerKwp: today.sqmPerKwp ?? DEFAULT_SQM_PER_KWP,
-    panelWp: panel.wattageWp ?? 0,
+    panelWp: panel?.wattageWp ?? 0,
   });
   if (!roof || roof.fits) return { priced, roof, roofNote: null, revisionInput: input };
   const resized = roof.fitsWp >= SMALLEST_WP;

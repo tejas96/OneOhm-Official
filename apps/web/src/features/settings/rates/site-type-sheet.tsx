@@ -69,6 +69,7 @@ export function SiteTypeSheet({
   };
   const rates = card.rateLines;
   const fieldErrors = Object.values(form.fieldErrors);
+  const crewOnly = draft?.crew.length === 0 ? t('crewUnused') : undefined;
 
   return (
     <Sheet
@@ -114,7 +115,13 @@ export function SiteTypeSheet({
               ))}
             </ul>
           )}
-          <SiteTypeStructure type={type} site={draft} rates={rates} set={set} />
+          <SiteTypeStructure
+            type={type}
+            site={draft}
+            rates={rates}
+            fromCost={card.pricing.mode === 'margin'}
+            set={set}
+          />
           <Part title={t('routes')} hint={t('routesHint')}>
             <RoutesEditor
               routes={draft.routes}
@@ -125,14 +132,14 @@ export function SiteTypeSheet({
           <Part title={t('crew')} hint={t('crewHint')}>
             <CrewEditor crew={draft.crew} rates={rates} onChange={(crew) => set('crew', crew)} />
             <div className="grid grid-cols-2 gap-4">
-              <Field label={t('kwPerDay')} hint={t('kwPerDayHint')}>
+              <Field label={t('kwPerDay')} hint={crewOnly ?? t('kwPerDayHint')}>
                 <DecimalInput
                   suffix="kW"
                   value={draft.kwPerDay}
                   onValueChange={(value) => set('kwPerDay', value ?? 0)}
                 />
               </Field>
-              <Field label={t('minDays')}>
+              <Field label={t('minDays')} hint={crewOnly}>
                 <DecimalInput
                   value={draft.minDays}
                   onValueChange={(value) => set('minDays', value ?? 0)}

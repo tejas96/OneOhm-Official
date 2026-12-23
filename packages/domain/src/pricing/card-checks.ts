@@ -57,6 +57,7 @@ export function cardProblems(card: CostingCard): CardProblem[] {
       problems.push({ path: ['rateLines', index, 'key'], message: 'Another rate uses this name.' });
     }
     kinds.set(line.key, line.kind);
+    problems.push(...stepOrderProblems(line.steps, ['rateLines', index, 'steps']));
     if (line.productId && !MATERIAL_KINDS.includes(line.kind)) {
       problems.push({
         path: ['rateLines', index, 'productId'],
@@ -89,7 +90,32 @@ export function cardProblems(card: CostingCard): CardProblem[] {
   if (card.pricing.marginBp >= 9_000) {
     problems.push({ path: ['pricing', 'marginBp'], message: 'Use a margin below 90%.' });
   }
+  card.pricing.steps?.forEach((step, index) => {
+    if (step.marginBp >= 9_000)
+      problems.push({
+        path: ['pricing', 'steps', index, 'marginBp'],
+        message: 'Use a margin below 90%.',
+      });
+  });
+  problems.push(...stepOrderProblems(card.pricing.steps, ['pricing', 'steps']));
   return problems;
+}
+
+/** Rows by size start above 0 and go up, so every size has exactly one row. */
+function stepOrderProblems(
+  steps: readonly { readonly fromWp: number }[] | undefined,
+  path: CardProblem['path'],
+): CardProblem[] {
+  return (steps ?? []).flatMap((step, index, all) =>
+    step.fromWp > (all[index - 1]?.fromWp ?? 0)
+      ? []
+      : [
+          {
+            path: [...path, index, 'fromWp'],
+            message: index === 0 ? 'Use a size above 0.' : 'Use a size above the row before it.',
+          },
+        ],
+  );
 }
 
 type Need = (path: CardProblem['path'], key: string | null, allowed: readonly RateKind[]) => void;

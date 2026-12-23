@@ -196,6 +196,20 @@ describe('cardFromLegacy prices exactly as the old flat card did', () => {
     });
   });
 
+  it('says "the ground floor", not "floor 0", when every floor counts as extra', () => {
+    const card = cardFromLegacy(OLD);
+    const design = designSystem({
+      targetWp: 5_000,
+      panel,
+      inverters: [{ product: inverter, quantity: 1 }],
+      site: { floors: 1, structureType: 'tin_shed', distanceKm: 0 },
+      rates: { ...card, extraFloor: { ...card.extraFloor, freeFloors: 0 } },
+    });
+    expect(design.lines.find((line) => line.key === 'extra_floor')?.description).toBe(
+      'Extra effort above the ground floor',
+    );
+  });
+
   it('10 kW ground mount with battery and measured cables: ₹6,27,209', () => {
     const design = designSystem({
       targetWp: 10_000,

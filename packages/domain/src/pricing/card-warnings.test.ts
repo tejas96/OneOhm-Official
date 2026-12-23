@@ -45,7 +45,7 @@ describe('rate card warnings', () => {
   });
 
   it('warns about a structure at ₹0 per kW, when it is offered and has no parts', () => {
-    const free = { perKw: { pricePaise: 0, costPaise: 0 }, name: 'Shed', crew: [] };
+    const free = { perKw: { pricePaise: 0, costPaise: 0 }, name: 'Shed' };
     expect(codes(withSite('shed', free))).toEqual(['zero_structure: Shed']);
     expect(codes(withSite('shed', { ...free, archived: true }))).toEqual([]);
     expect(codes(withSite('shed', { ...free, parts: card.sites.rcc_elevated.parts }))).toEqual([]);
@@ -129,5 +129,30 @@ describe('rate card warnings', () => {
     expect(newCardWarnings(worse, cheap, NONE)).toMatchObject([
       { code: 'below_cost', label: 'rail' },
     ]);
+  });
+
+  it('warns when the first part ends the price per kW of a structure, once', () => {
+    const perKw = { pricePaise: rupees(900), costPaise: rupees(800) };
+    const before = withSite('shed', { name: 'Shed', perKw, parts: [] });
+    const after = withSite('shed', { name: 'Shed', perKw, parts: card.sites.rcc_elevated.parts });
+    const asked = (next: CostingCard, saved: CostingCard) =>
+      newCardWarnings(next, saved, NONE).map(({ code, label }) => `${code}: ${label}`);
+    expect(asked(after, before)).toEqual(['parts_take_over: Shed']);
+    expect(asked(after, after)).toEqual([]);
+    expect(asked(before, after)).toEqual([]);
+    // Nothing is lost when there was no price per kW.
+    const none = { pricePaise: 0, costPaise: 0 };
+    const free = (parts: CostingCard['sites'][string]['parts']) =>
+      withSite('shed', { name: 'Shed', perKw: none, parts });
+    expect(asked(free(card.sites.rcc_elevated.parts), free([]))).toEqual([]);
+  });
+
+  it('warns when nothing on a job charges for labour', () => {
+    const bare = {
+      ...card,
+      jobItems: card.jobItems.filter((item) => item.rate !== 'installation'),
+      sites: { ...card.sites, shed: { ...card.sites.custom, name: 'Shed', crew: [] } },
+    };
+    expect(codes(bare)).toContain('no_labour: Shed');
   });
 });

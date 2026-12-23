@@ -18,6 +18,7 @@ import {
   toCostingCard,
 } from '@oneohm/domain';
 import { and, eq, inArray } from 'drizzle-orm';
+import { hasOwnRates } from '../quotations/accepted-pricing';
 import { pricedLinesOnly } from '../quotations/quotation-rows';
 
 export interface ProjectInstallEstimate extends InstallEstimate {
@@ -33,15 +34,20 @@ type QuoteLine = {
   unit: string;
 };
 
-/** Labour lines of a quotation (installation work, not hired equipment) and their crew days. */
+/**
+ * Labour lines of a quotation (installation work, not hired equipment) and their crew days.
+ * One moved from the old app kept no rates: all its installation counts, with no crew days.
+ */
 function companyLabour(snapshot: unknown, lines: readonly QuoteLine[]) {
-  const card = toCostingCard((snapshot as { rates?: unknown }).rates);
+  const card = hasOwnRates(snapshot) ? toCostingCard((snapshot as { rates: unknown }).rates) : null;
   const labour = lines.filter(
-    (line) => line.category === 'installation' && rateLineOf(card, line.key)?.kind !== 'equipment',
+    (line) =>
+      line.category === 'installation' &&
+      (card ? rateLineOf(card, line.key)?.kind : null) !== 'equipment',
   );
   return {
     paise: labour.reduce((sum, line) => sum + line.costPaise, 0),
-    days: personDays(card, lines),
+    days: card ? personDays(card, lines) : 0,
   };
 }
 

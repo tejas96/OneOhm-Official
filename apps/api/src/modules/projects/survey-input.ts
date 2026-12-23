@@ -1,6 +1,13 @@
 import type { QuotationInput } from '@oneohm/api-contracts';
-import { CABLE_RUNS_FACT, parseCableRuns } from '@oneohm/domain';
+import {
+  CABLE_RUNS_FACT,
+  type CostingCard,
+  isBuiltInStructureType,
+  parseCableRuns,
+  structureFromChoice,
+} from '@oneohm/domain';
 
+/** Structures as surveys wrote them before they were picked from the rate card. */
 const STRUCTURES: readonly [RegExp, QuotationInput['structureType']][] = [
   [/ground/i, 'ground_mount'],
   [/tin|shed|sheet/i, 'tin_shed'],
@@ -19,6 +26,21 @@ const floorsOf = (value: string | undefined): number | null =>
   value?.trim() === '0' ? 0 : number(value);
 
 /**
+ * The surveyed structure: a kind on the rate card by its name. Older free words are read
+ * only for a quote with a built-in kind; they cannot name a kind the owner added.
+ */
+function structureOf(
+  text: string,
+  quoted: QuotationInput['structureType'],
+  card: CostingCard | null,
+): QuotationInput['structureType'] {
+  const picked = card ? structureFromChoice(card, text, quoted) : null;
+  if (picked) return picked;
+  if (!isBuiltInStructureType(quoted)) return quoted;
+  return STRUCTURES.find(([pattern]) => pattern.test(text))?.[1] ?? quoted;
+}
+
+/**
  * The accepted quotation's inputs with what the survey measured put in: floors,
  * structure, cable lengths and the cable runs floor by floor (PRD 3.4), which replace the
  * quote's runs of the same kind. Facts that are missing or unreadable keep the quote's value.
@@ -26,14 +48,12 @@ const floorsOf = (value: string | undefined): number | null =>
 export function surveyedInput(
   accepted: QuotationInput,
   facts: ReadonlyMap<string, string>,
+  card: CostingCard | null,
 ): QuotationInput {
-  const floors = floorsOf(facts.get('site_floors'));
-  const structureText = facts.get('structure_type') ?? '';
-  const structure = STRUCTURES.find(([pattern]) => pattern.test(structureText))?.[1];
   return {
     ...accepted,
-    floors: floors === null ? accepted.floors : Math.round(floors),
-    structureType: structure ?? accepted.structureType,
+    floors: floorsOf(facts.get('site_floors')) ?? accepted.floors,
+    structureType: structureOf(facts.get('structure_type') ?? '', accepted.structureType, card),
     dcCableMeters: number(facts.get('dc_cable_meters')) ?? accepted.dcCableMeters ?? null,
     acCableMeters: number(facts.get('ac_cable_meters')) ?? accepted.acCableMeters ?? null,
     costing: surveyedCosting(accepted.costing ?? null, facts.get(CABLE_RUNS_FACT)),

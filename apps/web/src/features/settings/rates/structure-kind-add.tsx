@@ -2,7 +2,12 @@
 
 import type { RateCardSettings } from '@oneohm/api-contracts';
 import { Button, Field, Input, Select, Sheet } from '@oneohm/design-system/web';
-import { isBuiltInStructureType, structureKinds, withStructureKind } from '@oneohm/domain';
+import {
+  isBuiltInStructureType,
+  offeredStructureKinds,
+  structureKinds,
+  withStructureKind,
+} from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
@@ -37,16 +42,17 @@ export function AddStructureKind({
   const formId = useId();
   const card = settings.rates;
   const { save, form, sheetError, dialog } = useCardSaver();
+  const first = offeredStructureKinds(card)[0]?.key ?? 'rcc_elevated';
   const [name, setName] = useState('');
-  const [from, setFrom] = useState('rcc_elevated');
+  const [from, setFrom] = useState(first);
   const { reset } = form;
 
   useEffect(() => {
     if (!open) return;
     setName('');
-    setFrom('rcc_elevated');
+    setFrom(first);
     reset();
-  }, [open, reset]);
+  }, [open, reset, first]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

@@ -7,6 +7,7 @@ import type {
 import { type DatabaseExecutor, products } from '@oneohm/database';
 import { inverterPicks, inverterSummary, type PriceSide, type ScopeChoices } from '@oneohm/domain';
 import { inArray } from 'drizzle-orm';
+import { quotedProducts } from '../quotations/quoted-products';
 
 /**
  * The accepted quotation's choices with the change applied. The site, category, discount
@@ -70,7 +71,7 @@ type ScopeView = ProjectChangeImpact['scope']['before'];
 /** Both systems in plain words: sizes, product names, DCR or not, hand-added lines. */
 export async function scopeViews(
   db: DatabaseExecutor,
-  sides: readonly { input: QuotationInput; totals: QuotationTotals }[],
+  sides: readonly { input: QuotationInput; totals: QuotationTotals; snapshot: unknown }[],
 ): Promise<ScopeView[]> {
   const ids = sides.flatMap(({ input }) =>
     [
@@ -80,21 +81,20 @@ export async function scopeViews(
     ].flatMap((id) => (id ? [id] : [])),
   );
   const rows = await db.select().from(products).where(inArray(products.id, ids));
-  const named = (id: string | null | undefined) => {
-    const row = rows.find((product) => product.id === id);
-    if (!row) return '';
-    return row.brand === 'Starter catalog' ? row.name : `${row.brand} ${row.name}`;
-  };
-  return sides.map(({ input, totals }) => ({
-    capacityWp: totals.capacityWp,
-    moduleCount: totals.moduleCount,
-    panel: {
-      name: named(input.panelProductId),
-      dcr: rows.find((row) => row.id === input.panelProductId)?.dcr ?? false,
-    },
-    inverter: inverterSummary(inverterPicks(input), named),
-    battery: input.batteryProductId ? named(input.batteryProductId) : null,
-    structureType: input.structureType,
-    extras: (input.extras ?? []).map((line) => line.description),
-  }));
+  return sides.map(({ input, totals, snapshot }) => {
+    const quoted = quotedProducts(snapshot, rows);
+    const named = (id: string) => quoted.get(id)?.name ?? '';
+    return {
+      capacityWp: totals.capacityWp,
+      moduleCount: totals.moduleCount,
+      panel: {
+        name: named(input.panelProductId),
+        dcr: quoted.get(input.panelProductId)?.dcr ?? false,
+      },
+      inverter: inverterSummary(inverterPicks(input), named),
+      battery: input.batteryProductId ? named(input.batteryProductId) : null,
+      structureType: input.structureType,
+      extras: (input.extras ?? []).map((line) => line.description),
+    };
+  });
 }

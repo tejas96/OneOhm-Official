@@ -103,11 +103,11 @@ export async function loadQuotationDetail(db: Database, id: string): Promise<Quo
     delivery: row.status === 'sent' ? await quoteDelivery(db, id) : null,
     rejectionReason: row.rejectionReason,
     notes: row.notes,
-    productNames: await productNamesOf(db, [
-      row.panelProductId,
-      row.batteryProductId,
-      ...inverters.map((pick) => pick.productId),
-    ]),
+    productNames: await productNamesOf(
+      db,
+      [row.panelProductId, row.batteryProductId, ...inverters.map((pick) => pick.productId)],
+      row.snapshot,
+    ),
     structureName: snapshot.rates
       ? structureNameIn(snapshot.rates, row.structureType)
       : await currentStructureName(db, row.structureType),

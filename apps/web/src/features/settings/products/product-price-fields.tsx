@@ -83,6 +83,7 @@ export function ProductPriceFields({
       </Field>
       <ChoiceBox
         label={t('taxRate')}
+        hint={t('taxHint')}
         error={errors.taxRateBp}
         placeholder={t('taxPick')}
         value={draft.taxRateBp === null ? null : String(draft.taxRateBp)}

@@ -370,8 +370,9 @@
           "unit": "Cost per {unit} (₹, before tax)"
         },
         "perWatt": "= ₹{perWatt} per watt",
-        "costHint": "Leave empty if you do not know it yet.",
+        "costHint": "Leave empty if you do not know it yet. With “cost plus target margin”, quotations use this cost; the selling price is then only for items added by hand.",
         "taxPick": "Choose the GST",
+        "taxHint": "Quotations use this only while the solar GST rule in the Rate card is off.",
         "stale": "Someone else changed this product while you had it open. Your change is not saved. Close this form, open the product again and enter it again.",
         "warnings": {
           "panel_price": "₹{perWatt} per watt is unusual for a panel (usual: ₹10 to ₹45). Type the price of 1 panel.",

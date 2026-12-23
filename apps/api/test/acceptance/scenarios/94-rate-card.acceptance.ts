@@ -1,8 +1,9 @@
-import type { RateCardSettings } from '@oneohm/api-contracts';
+import type { QuotationPreview, RateCardSettings } from '@oneohm/api-contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb, rows } from '../support/db';
 import { Session } from '../support/http';
 import { addProduct, goodsBody, retireProducts } from '../support/products';
+import { quoteInput } from '../support/sales';
 
 type Refusal = { code: string; fieldErrors?: Record<string, string> };
 
@@ -105,5 +106,52 @@ describe('The rate card', () => {
     expect((await link(linked.body, null)).status).toBe(200);
     const free = await admin.raw('PATCH', `/catalog/products/${cable.id}`, { unit: 'lot' });
     expect(free.status).toBe(200);
+  });
+
+  it('a rate can cost more from a size up, and an item can wait for a floor', async () => {
+    const opened = await open();
+    const steps = [
+      { fromWp: 7_000, costPaise: 17_800_00 },
+      { fromWp: 15_000, costPaise: 22_700_00 },
+    ];
+    const costs = (own: typeof steps) => ({
+      ...opened.rates,
+      rateLines: opened.rates.rateLines.map((line) =>
+        line.key === 'earthing' ? { ...line, costPaise: 8_500_00, steps: own } : line,
+      ),
+      jobItems: [
+        ...opened.rates.jobItems,
+        { rate: 'lifting', per: 'job' as const, qty: 1, fromFloor: 1 },
+      ],
+    });
+    const wrong = await save(costs([...steps].reverse()), opened.version);
+    expect(wrong.status).toBe(400);
+    const at = opened.rates.rateLines.findIndex((line) => line.key === 'earthing');
+    expect(wrong.body.fieldErrors).toHaveProperty([`rateLines.${at}.steps.1.fromWp`]);
+
+    const saved = await save(costs(steps), opened.version);
+    expect(saved.status).toBe(200);
+    const again = await open();
+    expect(again.rates.rateLines[at]?.steps).toEqual(steps);
+    expect(again.rates.jobItems.at(-1)?.fromFloor).toBe(1);
+
+    const lines = async (targetWp: number, floors: number) => {
+      const preview = await admin.post<QuotationPreview>('/quotations/preview', {
+        ...(await quoteInput(admin, { targetWp })),
+        propertyId: null,
+        floors,
+      });
+      return new Map(preview.lines.map((line) => [line.key, line.costPaise]));
+    };
+    const [small, middle, large] = await Promise.all([
+      lines(3_000, 0),
+      lines(8_000, 1),
+      lines(20_000, 1),
+    ]);
+    expect([small, middle, large].map((quote) => quote.get('earthing'))).toEqual([
+      8_500_00, 17_800_00, 22_700_00,
+    ]);
+    expect(small.has('lifting')).toBe(false);
+    expect(middle.has('lifting')).toBe(true);
   });
 });

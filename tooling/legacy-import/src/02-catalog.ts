@@ -8,28 +8,18 @@ import type pg from 'pg';
 import { restoreBefore, saveBefore } from './catalog-before.js';
 import { type OldProduct, productExtras, productRow, structurePerKwPaise } from './catalog-map.js';
 import { importOffices, importStore, importStructures, importVendors } from './catalog-others.js';
+import { importProduct, isStructure, readProducts } from './catalog-products.js';
 import { claimRun, releaseRun } from './guard.js';
-import { connect, ensureShared, Ledger, mapped, one, remember, reportsDir } from './shared.js';
+import { connect, ensureShared, Ledger, mapped, reportsDir } from './shared.js';
 
 const AREA = 'catalog';
-/** productRow key → products column (wattageWp → wattage_wp). */
-const column = (key: string) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
-const isStructure = (p: OldProduct) => p.type_code === 'mounting_structure';
 
 type Old = Awaited<ReturnType<typeof readOld>>;
 
 /** Everything Step 13 reads. The price is the active row with the latest start. */
 async function readOld(old: pg.Client) {
   const all = (sql: string) => old.query(sql).then((r) => r.rows);
-  const products: OldProduct[] = await all(`
-    select p.id, p.name, p.code, p.description, p.model_number, p.unit_of_measure, p.product_warranty_years,
-           p.performance_warranty_years, p.status, t.code as type_code, b.name as brand, p.specifications as spec,
-           pp.id as price_id, pp.unit_price::text as price, pp.gst_rate::text as gst,
-           pp.cost_multiplier::text as multiplier
-    from products p join product_types t on t.id = p.product_type_id join brands b on b.id = p.brand_id
-    left join lateral (select * from product_prices x where x.product_id = p.id and x.is_active
-                       order by x.effective_from desc limit 1) pp on true
-    order by p.code`);
+  const products = await readProducts(old);
   return {
     products,
     product_prices: await all('select * from product_prices order by product_id, effective_from'),
@@ -80,7 +70,7 @@ async function main(): Promise<void> {
 async function importAll(target: pg.Client, data: Old, ledger: Ledger) {
   for (const p of data.products.filter((x) => !isStructure(x))) {
     if (p.price === null) await skipUnpriced(target, p, ledger);
-    else await importProduct(target, p, ledger);
+    else await importProduct(target, AREA, p, ledger);
   }
   await importStructures(target, data.products.filter(isStructure), ledger);
   const used = new Set(data.products.map((p) => p.price_id));
@@ -127,30 +117,6 @@ async function skipUnpriced(target: pg.Client, p: OldProduct, ledger: Ledger) {
     );
   }
   ledger.note('products', p.id, 'skipped', 'no price in the old app (owner: not imported)');
-}
-
-async function importProduct(target: pg.Client, p: OldProduct, ledger: Ledger) {
-  const row = productRow(p);
-  const columns = Object.keys(row).map(column);
-  const values = Object.values(row);
-  let id = await mapped(target, 'products', p.id, 'products');
-  if (id) {
-    const sets = columns.map((c, i) => `${c}=$${i + 2}`).join(', ');
-    await target.query(`update products set ${sets}, updated_at = now() where id = $1`, [
-      id,
-      ...values,
-    ]);
-  } else {
-    const marks = values.map((_, i) => `$${i + 1}`).join(',');
-    const inserted = await target.query<{ id: string }>(
-      `insert into products (${columns.join(', ')}) values (${marks}) returning id`,
-      values,
-    );
-    id = one(inserted.rows, 'the new product id').id;
-    await remember(target, AREA, 'products', p.id, 'products', id);
-  }
-  const reason = row.active ? row.category : `${row.category} (off new quotations)`;
-  ledger.note('products', p.id, 'moved', reason, id);
 }
 
 /** Owner: remove the 10 starter products; one a quotation already uses is archived instead. */

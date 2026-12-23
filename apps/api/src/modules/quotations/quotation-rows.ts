@@ -7,8 +7,8 @@ type QuotationRow = typeof quotations.$inferInsert;
 type LineRow = typeof quotationLines.$inferInsert;
 
 /**
- * A quotation as saved: inputs, totals and the snapshot of rates and rule it was priced
- * with, so later changes never alter it (PRD 3.5, 3.9).
+ * A quotation as saved: inputs, totals and the snapshot of rates, rule and products it was
+ * priced with, so later changes never alter it (PRD 3.5, 3.9).
  */
 export function quotationRow(
   input: QuotationInput,
@@ -66,6 +66,7 @@ export function quotationRow(
       households: input.households ?? null,
       discountNeedsApproval: priced.preview.discountNeedsApproval,
       comparison: priced.preview.comparison,
+      products: priced.products,
     },
   };
 }

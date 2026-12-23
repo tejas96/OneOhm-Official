@@ -2,6 +2,7 @@ import { type Database, projects, type projectTasks } from '@oneohm/database';
 import { factApplies, factLabel, factProblems, measurementsFor } from '@oneohm/domain';
 import { eq } from 'drizzle-orm';
 import { invalid } from '../../common/http/errors';
+import { projectFactChoices } from '../../common/read-models/structure-choices';
 import { disagreements, knownFactKeys } from './project-facts';
 import { serialProblems } from './serial-check';
 import { purchaseOrderProblem } from './store-task-link';
@@ -29,7 +30,7 @@ export async function checkCompletion(
   // A number box holding words or a date in another form would print wrong on the reports.
   const misfits = {
     ...(await disagreements(db, task.projectId, facts)),
-    ...factProblems(facts),
+    ...factProblems(facts, await projectFactChoices(db, task.projectId)),
     ...(await serialProblems(db, task.projectId, facts, fields)),
     ...(fields.includes('purchase_order_number')
       ? await purchaseOrderProblem(db, task.projectId, facts)

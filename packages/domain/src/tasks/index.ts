@@ -9,6 +9,7 @@ export * from './generate-tasks';
 export * from './project-assignment';
 export * from './secret-facts';
 export * from './staleness';
+export * from './structure-choices';
 export * from './task-checklists';
 export * from './task-descriptions';
 export * from './task-library';

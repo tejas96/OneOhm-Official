@@ -72,17 +72,19 @@ export function JobTravelView({
           blank={() => ({ rate: card.rateLines[0]?.key ?? '', per: 'job', qty: 1 })}
           addLabel={t('addJobItem')}
           emptyLabel={t('noJobItems')}
-          columns="sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_6rem]"
+          columns="sm:grid-cols-3"
         >
           {(item, update) => (
             <>
-              <RateSelect
-                rates={card.rateLines}
-                kinds={RATE_KINDS}
-                value={item.rate}
-                onChange={(rate) => update({ ...item, rate })}
-                label={editorT('rate')}
-              />
+              <div className="col-span-full">
+                <RateSelect
+                  rates={card.rateLines}
+                  kinds={RATE_KINDS}
+                  value={item.rate}
+                  onChange={(rate) => update({ ...item, rate })}
+                  label={editorT('rate')}
+                />
+              </div>
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="type-label text-ink-faint">{editorT('per')}</span>
                 <Select
@@ -99,6 +101,11 @@ export function JobTravelView({
                 label={editorT('qty')}
                 value={item.qty}
                 onChange={(qty) => update({ ...item, qty })}
+              />
+              <SmallNumber
+                label={editorT('fromFloor')}
+                value={item.fromFloor ?? 0}
+                onChange={(floor) => update({ ...item, fromFloor: Math.round(floor) || undefined })}
               />
             </>
           )}

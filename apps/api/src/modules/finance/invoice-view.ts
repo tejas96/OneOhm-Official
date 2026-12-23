@@ -1,4 +1,5 @@
 import type { customerInvoiceLines, customerInvoices } from '@oneohm/database';
+import { gstRateRows } from '@oneohm/domain';
 import { amountInWords, formatInr } from '@oneohm/shared';
 import type { InvoiceParties } from './invoice-parties';
 
@@ -44,19 +45,14 @@ function lineView(line: Line, index: number) {
 
 /** One row per GST rate: taxable value and each tax, as GSTR-1 reports them. */
 function rateRows(lines: readonly Line[]) {
-  const rates = [...new Set(lines.map((line) => line.taxRateBp))].sort((a, b) => a - b);
-  return rates.map((rate) => {
-    const at = lines.filter((line) => line.taxRateBp === rate);
-    const sum = (pick: (line: Line) => number) => at.reduce((total, line) => total + pick(line), 0);
-    return {
-      rate: percent(rate),
-      taxable: amount(sum((line) => line.taxablePaise)),
-      cgst: amount(sum((line) => line.cgstPaise)),
-      sgst: amount(sum((line) => line.sgstPaise)),
-      igst: amount(sum((line) => line.igstPaise)),
-      tax: amount(sum((line) => line.cgstPaise + line.sgstPaise + line.igstPaise)),
-    };
-  });
+  return gstRateRows(lines).map((row) => ({
+    rate: percent(row.taxRateBp),
+    taxable: amount(row.taxablePaise),
+    cgst: amount(row.cgstPaise),
+    sgst: amount(row.sgstPaise),
+    igst: amount(row.igstPaise),
+    tax: amount(row.cgstPaise + row.sgstPaise + row.igstPaise),
+  }));
 }
 
 function notes(invoice: Invoice, parties: InvoiceParties, links: InvoiceLinks) {

@@ -11,10 +11,12 @@ import {
   type InverterPick,
   type PanelProduct,
   type PricedProduct,
+  panelArray,
   type RateCard,
   ruleInForce,
   type StateTopUpRule,
   type SubsidyRule,
+  withSizeMargin,
   zeroCostLines,
 } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
@@ -30,6 +32,7 @@ import { resolveExtras } from './quotation-extras';
 import { requiredInverterPicks } from './quotation-inverters';
 import { costingView, type QuotedLine, quoteTotals } from './quotation-totals';
 import { assertCostsKnown, assertPriceable, assertQuotable } from './quote-checks';
+import { asQuoted, productTitle, type QuotedProduct, quotedProduct } from './quoted-products';
 import { type SiteFacts, siteFactsWithoutProperty } from './site-facts';
 import { stateRuleToday } from './state-support-line';
 import { subsidyTakenBy } from './subsidy-claim';
@@ -45,6 +48,8 @@ export interface PricedQuotation {
   readonly stateRule: StateTopUpRule | null;
   /** The inverters priced, one row per model, in the order picked. */
   readonly inverters: readonly InverterPick[];
+  /** The panel, inverters and battery as priced, kept with the quotation. */
+  readonly products: readonly QuotedProduct[];
 }
 
 export interface PriceOptions {
@@ -56,7 +61,7 @@ export interface PriceOptions {
 
 const asPriced = (row: ProductRow): PricedProduct => ({
   id: row.id,
-  name: row.brand === 'Starter catalog' ? row.name : `${row.brand} ${row.name}`,
+  name: productTitle(row),
   unit: row.unit,
   pricePaise: row.pricePaise,
   costPaise: row.costPaise,
@@ -82,17 +87,21 @@ export class QuotationPricingService {
   async price(input: QuotationPreviewInput, options: PriceOptions = {}): Promise<PricedQuotation> {
     const against = options.against;
     const site = await this.siteFacts(input, !against);
-    const panel = await this.product(input.panelProductId, 'panel', 'panelProductId', !against);
+    const panel = await this.product(input.panelProductId, 'panel', 'panelProductId', against);
     const picks = requiredInverterPicks(input);
     const inverterProducts = await Promise.all(
       picks.map((pick, index) =>
-        this.product(pick.productId, 'inverter', `inverters.${index}.productId`, !against),
+        this.product(pick.productId, 'inverter', `inverters.${index}.productId`, against),
       ),
     );
     const battery = input.batteryProductId
-      ? await this.product(input.batteryProductId, 'battery', 'batteryProductId', !against)
+      ? await this.product(input.batteryProductId, 'battery', 'batteryProductId', against)
       : undefined;
-    const rates = against?.rates ?? (await this.catalog.pricedRateCard());
+    // One margin for the whole quotation, picked by its real size and saved with it.
+    const card = against?.rates ?? (await this.catalog.pricedRateCard());
+    const ratesWith = (row: ProductRow) =>
+      withSizeMargin(card, panelArray(input.targetWp, row.wattageWp ?? 0).capacityWp);
+    const rates = ratesWith(panel);
     assertPriceable(rates, input, options.newQuote === true);
     const rule = against ? against.rule : await this.ruleToday(input);
     const stateRule = against ? against.stateRule : await stateRuleToday(this.db, site);
@@ -112,7 +121,6 @@ export class QuotationPricingService {
         ? atAcceptedPrice(asPriced(battery), savedFor(against, 'battery', battery.id), 'battery')
         : undefined,
       extras,
-      rates,
       rule,
       stateRule,
     };
@@ -120,6 +128,8 @@ export class QuotationPricingService {
       quoteTotals(
         {
           ...parts,
+          // Panels of another wattage can make a size that sells at another margin.
+          rates: ratesWith(panelRow),
           panel: atAcceptedPrice(
             asPanel(panelRow),
             savedFor(against, 'panel', panelRow.id),
@@ -162,6 +172,7 @@ export class QuotationPricingService {
       rule,
       stateRule,
       inverters: picks,
+      products: [panel, ...inverterProducts, ...(battery ? [battery] : [])].map(quotedProduct),
     };
   }
 
@@ -238,11 +249,11 @@ export class QuotationPricingService {
     id: string,
     category: ProductRow['category'],
     field: string,
-    fresh: boolean,
+    against: AcceptedPricing | undefined,
   ): Promise<ProductRow> {
-    const row = await this.catalog.product(id);
-    // A survey revision keeps the accepted quote's products, even if archived since.
-    if (fresh) assertQuotable(row, field);
+    // A survey revision keeps the accepted quote's products as quoted, even if archived since.
+    const row = asQuoted(await this.catalog.product(id), against?.snapshot);
+    if (!against) assertQuotable(row, field);
     if (row.category !== category || (category === 'panel' && !row.wattageWp)) {
       throw invalid(`Choose a ${category} for this line.`, {
         [field]: `This is not a ${category}.`,

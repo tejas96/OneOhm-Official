@@ -3,6 +3,8 @@ import {
   CABLE_ROUTES,
   type CostingCard,
   cardProblems,
+  MAX_COST_STEPS,
+  MAX_MARGIN_STEPS,
   PRICING_MODES,
   QUANTITY_PER,
   RATE_KINDS,
@@ -11,12 +13,17 @@ import {
 import { z } from 'zod';
 import { gstRateSchema } from '../common/gst-rate';
 import { idSchema, paiseSchema, unitSchema } from '../common/primitives';
+import { costBuildupSchema } from './cost-buildup.schema';
+
+export * from './cost-buildup.schema';
 
 const amountSchema = z.number().int().nonnegative('Use zero or more.').max(10_00_00_000);
 /** Basis points: 100 = 1%. */
 const basisPointsSchema = z.number().int().min(0).max(10_000, 'Use at most 100%.');
 const metresSchema = z.number().min(0, 'Use zero or more.').max(2_000);
 const countSchema = z.number().min(0, 'Use zero or more.').max(10_000);
+/** A system size in Wp, up to 2 MW. */
+const sizeSchema = z.number().int().max(2_000_000);
 const rateKeySchema = z.string().trim().min(2).max(40);
 
 export const rateLineSchema = z.object({
@@ -26,6 +33,11 @@ export const rateLineSchema = z.object({
   unit: unitSchema,
   pricePaise: amountSchema,
   costPaise: amountSchema,
+  /** Other costs from a system size up. */
+  steps: z
+    .array(z.object({ fromWp: sizeSchema, costPaise: amountSchema }))
+    .max(MAX_COST_STEPS)
+    .optional(),
   tax: z.enum(['goods', 'service']),
   productId: idSchema.nullable(),
   /** Filled from the linked product when priced; never typed. */
@@ -36,6 +48,11 @@ const rateItemSchema = z.object({
   rate: rateKeySchema,
   per: z.enum(QUANTITY_PER),
   qty: countSchema,
+});
+
+/** On every job, or only on jobs from a floor up. */
+const jobItemSchema = rateItemSchema.extend({
+  fromFloor: z.number().int().min(0).max(40).optional(),
 });
 
 export const structurePartSchema = rateItemSchema.extend({ perHeightM: z.boolean().optional() });
@@ -89,7 +106,7 @@ export const costingCardSchema = z
     rateLines: z.array(rateLineSchema).max(200),
     // Every built-in kind, and any kind the card adds; card checks vet the added keys.
     sites: z.object(sitesShape).catchall(siteSetupSchema),
-    jobItems: z.array(rateItemSchema).max(30),
+    jobItems: z.array(jobItemSchema).max(30),
     extraFloor: z.object({
       rate: rateKeySchema.nullable(),
       freeFloors: z.number().int().min(0).max(40),
@@ -113,9 +130,17 @@ export const costingCardSchema = z
     ),
     wastageBp: z.number().int().min(0).max(5_000, 'Use at most 50%.'),
     overheadBp: z.number().int().min(0).max(5_000, 'Use at most 50%.'),
-    pricing: z.object({ mode: z.enum(PRICING_MODES), marginBp: basisPointsSchema }),
+    pricing: z.object({
+      mode: z.enum(PRICING_MODES),
+      marginBp: basisPointsSchema,
+      steps: z
+        .array(z.object({ fromWp: sizeSchema, marginBp: basisPointsSchema }))
+        .max(MAX_MARGIN_STEPS)
+        .optional(),
+    }),
     goodsTaxBp: gstRateSchema,
     serviceTaxBp: gstRateSchema,
+    solarGst: z.boolean().optional(),
     contingencyBp: basisPointsSchema,
     toleranceBp: basisPointsSchema,
     discountApprovalBp: basisPointsSchema.optional(),
@@ -199,22 +224,6 @@ export const usedDetailSchema = z.object({
   tripPaise: paiseSchema,
 });
 export type UsedDetailView = z.infer<typeof usedDetailSchema>;
-
-/** Material + labour + equipment + travel + services → cost; overhead; margin (PRD 3.9 D). */
-export const costBuildupSchema = z.object({
-  materialPaise: paiseSchema,
-  labourPaise: paiseSchema,
-  equipmentPaise: paiseSchema,
-  travelPaise: paiseSchema,
-  servicesPaise: paiseSchema,
-  directCostPaise: paiseSchema,
-  overheadPaise: paiseSchema,
-  fullCostPaise: paiseSchema,
-  netPricePaise: paiseSchema,
-  marginPaise: paiseSchema,
-  marginBp: z.number().int(),
-});
-export type CostBuildupView = z.infer<typeof costBuildupSchema>;
 
 /** How a quotation's price was reached, with the rate lines it named (labels and units). */
 export const quotationCostingSchema = z.object({

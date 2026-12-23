@@ -29,10 +29,8 @@ export class CatalogController {
           assertCan(actor, 'settings.manage');
           return { status: 200, body: await this.products.allProducts() };
         }
-        return {
-          status: 200,
-          body: productsFor(actor, await this.catalog.products(query.category)),
-        };
+        const products = await this.catalog.products(query.category);
+        return { status: 200, body: productsFor(actor, products) };
       },
       createProduct: async ({ body }) => {
         assertCan(actor, 'settings.manage');
@@ -56,7 +54,7 @@ export class CatalogController {
         body: structureKindViews((await this.admin.rateCard()).rates),
       }),
       getRateCard: async () => {
-        // Costs, overhead and margin: only for the people who set them.
+        // It holds every cost and the margins, so only the people who set them read it.
         assertCan(actor, 'settings.manage');
         return { status: 200, body: await this.admin.rateCard() };
       },

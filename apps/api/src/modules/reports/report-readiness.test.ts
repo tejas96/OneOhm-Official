@@ -55,6 +55,14 @@ describe('reportStatus', () => {
     expect(status).toMatchObject({ status: 'ready', missing: [] });
   });
 
+  it("offers the project's own structures for a format that prints the structure", () => {
+    const format = { ...definition('meter-test-letter'), required: ['structure_type'] };
+    const structures = ['Elevated 6x9', 'Aluminium rail on RCC roof'];
+    const own = context({}, { choices: { structure_type: structures } });
+    expect(reportStatus(format, own, vendor).missing[0]?.options).toEqual(structures);
+    expect(reportStatus(format, context({}), vendor).missing[0]).not.toHaveProperty('options');
+  });
+
   it('lists each missing fact with its label and the task that captures it', () => {
     const { meter_serial_number: _skip, sanction_number: _blank, ...facts } = METER_FACTS;
     const status = reportStatus(

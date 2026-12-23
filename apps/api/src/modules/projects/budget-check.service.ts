@@ -9,11 +9,12 @@ import {
   quotations,
 } from '@oneohm/database';
 import { compareWithSurvey, SURVEY_FACT_KEYS } from '@oneohm/domain';
-import { formatInr } from '@oneohm/shared';
-import { and, arrayOverlaps, eq } from 'drizzle-orm';
+import { formatInr, formatKwp } from '@oneohm/shared';
+import { and, arrayOverlaps, eq, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, notFound } from '../../common/http/errors';
+import { projectStructure } from '../../common/read-models/structure-choices';
 import { DATABASE, type Database } from '../../config/core.module';
 import { QuotationPricingService } from '../quotations/quotation-pricing.service';
 import { QuotationsService } from '../quotations/quotations.service';
@@ -89,12 +90,24 @@ export class BudgetCheckService {
         quotationId: projects.quotationId,
         budgetStatus: projects.budgetStatus,
         toleranceBp: quotations.toleranceBp,
+        ownRates: sql<boolean>`${quotations.snapshot} ? 'rates'`,
+        capacityWp: quotations.capacityWp,
       })
       .from(projects)
       .innerJoin(quotations, eq(quotations.id, projects.quotationId))
       .where(eq(projects.id, projectId))
       .limit(1);
     if (project?.budgetStatus !== 'awaiting_survey') return;
+    if (!project.ownRates) {
+      // Moved from the old app, which kept no rates: there is nothing to price it again with.
+      await this.record(projectId, actor, {
+        budgetStatus: 'locked',
+        budgetLockedAt: new Date(),
+        variance: { variancePaise: 0, varianceBp: 0 },
+        message: `Survey done. This quotation came from the old app, so its agreed price stays. Check that the roof holds ${formatKwp(project.capacityWp)}. Budget locked.`,
+      });
+      return;
+    }
     const accepted = await this.quotes.get(project.quotationId);
     const facts = await this.db
       .select({ key: projectFacts.key, value: projectFacts.value })
@@ -103,6 +116,7 @@ export class BudgetCheckService {
     const input: QuotationInput = surveyedInput(
       accepted.input,
       new Map(facts.map((f) => [f.key, f.value])),
+      (await projectStructure(this.db, projectId))?.card ?? null,
     );
     // Accepted snapshot prices and the roof check (PRD 3.5): only measurements count.
     const survey = await this.pricing.priceAfterSurvey(accepted, input, projectId);

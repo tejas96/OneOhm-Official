@@ -58,7 +58,13 @@ export function SiteTypesView({ settings }: { readonly settings: RateCardSetting
       cell: (row) =>
         row.site.parts.length > 0
           ? t('parts', { count: row.site.parts.length })
-          : t('perKw', { price: formatInr(row.site.perKw.pricePaise) }),
+          : t('perKw', {
+              price: formatInr(
+                card.pricing.mode === 'margin'
+                  ? row.site.perKw.costPaise
+                  : row.site.perKw.pricePaise,
+              ),
+            }),
     },
     {
       key: 'routes',

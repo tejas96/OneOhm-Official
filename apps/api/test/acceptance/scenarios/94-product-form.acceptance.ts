@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Product } from '@oneohm/api-contracts';
+import type { Product, QuotationDetail } from '@oneohm/api-contracts';
 import { MIGRATIONS_FOLDER } from '@oneohm/database';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb, rows } from '../support/db';
@@ -242,5 +242,28 @@ describe('The product form', () => {
     }
     const free = await addProduct(admin, goodsBody('other', 'm'));
     expect((await patch(free.id, cable)).status).toBe(200);
+  });
+
+  it('a later change never alters what a saved quotation says of its panel', async () => {
+    const panel = await addProduct(admin, panelBody());
+    const customer = await newCustomer(admin, { name: 'Kept Paper Customer (test)' });
+    const extra = { panelProductId: panel.id };
+    const before = await createQuotation(admin, customer, { extra });
+    await admin.post(`/quotations/${before.id}/send`);
+
+    const change = { name: 'Another panel (test)', wattageWp: 640, warrantyYears: 5 };
+    const range = { minWattageWp: 630, maxWattageWp: 650 };
+    expect((await patch(panel.id, { ...change, ...range })).status).toBe(200);
+
+    const after = await admin.get<QuotationDetail>(`/quotations/${before.id}`);
+    expect(after.productNames?.[panel.id]).toBe(`${panel.brand} ${panel.name}`);
+    const [kept] = await rows<{ products: Record<string, unknown>[] }>(
+      "SELECT snapshot->'products' AS products FROM quotations WHERE id = $1",
+      [before.id],
+    );
+    expect(kept?.products[0]).toMatchObject({ id: panel.id, wattageWp: 550, warrantyYears: 12 });
+    // Its paper still renders from what was kept.
+    const paper = await admin.raw('GET', `/quotations/${before.id}/pdf`);
+    expect(paper.status).toBe(200);
   });
 });

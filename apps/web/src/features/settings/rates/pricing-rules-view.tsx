@@ -1,12 +1,13 @@
 'use client';
 
 import type { RateCardSettings } from '@oneohm/api-contracts';
-import { SegmentedControl } from '@oneohm/design-system/web';
+import { SegmentedControl, Switch } from '@oneohm/design-system/web';
 import { DEFAULT_SQM_PER_KWP, PRICING_MODES } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { hasUnsaved } from '@/lib/forms/unsaved';
 import { SettingsSection } from '../settings-section';
+import { MarginSteps } from './margin-steps';
 import { RowGroup, ValueRow } from './rate-rows';
 import { SaveBar } from './save-bar';
 import { useCardDraft } from './use-card-draft';
@@ -42,6 +43,7 @@ export function PricingRulesView({
   const { draft, setDraft, base, rebase, restart } = useCardDraft(settings);
   useEffect(() => onUnsaved?.(hasUnsaved(draft, base.rates)), [draft, base, onUnsaved]);
   const errors = form.fieldErrors;
+  const byCost = draft.pricing.mode === 'margin';
   const share = (key: ShareKey) => (
     <ValueRow
       key={key}
@@ -74,16 +76,27 @@ export function PricingRulesView({
         />
         <p className="type-body-sm text-ink-muted">{t(`modeHints.${draft.pricing.mode}`)}</p>
         <RowGroup>
-          <ValueRow
-            label={t('fields.marginBp')}
-            hint={t('hints.marginBp')}
-            unit="basisPoints"
-            value={draft.pricing.marginBp}
-            onChange={(marginBp) => setDraft({ ...draft, pricing: { ...draft.pricing, marginBp } })}
-            error={errors['pricing.marginBp']}
-          />
+          {byCost && (
+            <ValueRow
+              label={t('fields.marginBp')}
+              hint={t('hints.marginBp')}
+              unit="basisPoints"
+              value={draft.pricing.marginBp}
+              onChange={(marginBp) =>
+                setDraft({ ...draft, pricing: { ...draft.pricing, marginBp } })
+              }
+              error={errors['pricing.marginBp']}
+            />
+          )}
           {share('overheadBp')}
         </RowGroup>
+        {byCost && (
+          <MarginSteps
+            steps={draft.pricing.steps ?? []}
+            onChange={(steps) => setDraft({ ...draft, pricing: { ...draft.pricing, steps } })}
+            errors={errors}
+          />
+        )}
       </SettingsSection>
 
       <SettingsSection title={t('allowances')} description={t('allowancesHint')}>
@@ -101,6 +114,14 @@ export function PricingRulesView({
       </SettingsSection>
 
       <SettingsSection title={t('taxes')}>
+        <div className="flex flex-col gap-1">
+          <Switch
+            checked={draft.solarGst === true}
+            onCheckedChange={(solarGst) => setDraft({ ...draft, solarGst })}
+            label={t('fields.solarGst')}
+          />
+          <p className="type-body-sm text-ink-faint">{t('hints.solarGst')}</p>
+        </div>
         <RowGroup>{TAXES.map(share)}</RowGroup>
       </SettingsSection>
 

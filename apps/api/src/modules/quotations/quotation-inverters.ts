@@ -2,6 +2,7 @@ import { type DatabaseExecutor, products, quotationInverters, quotations } from 
 import { type InverterPick, inverterPicks, MAX_INVERTER_MODELS } from '@oneohm/domain';
 import { asc, inArray } from 'drizzle-orm';
 import { invalid } from '../../common/http/errors';
+import { asQuoted } from './quoted-products';
 
 /**
  * The inverters an input asks for, one row per model. Older clients send one
@@ -79,10 +80,11 @@ export async function invertersOf(
 
 export type ProductRow = typeof products.$inferSelect;
 
-/** Each picked inverter's catalog row with how many, in the order picked. */
+/** Each picked inverter as its quotation had it, with how many, in the order picked. */
 export async function inverterProducts(
   db: DatabaseExecutor,
   picks: readonly InverterPick[],
+  snapshot: unknown,
 ): Promise<{ readonly product: ProductRow; readonly quantity: number }[]> {
   if (picks.length === 0) return [];
   const rows = await db
@@ -96,6 +98,6 @@ export async function inverterProducts(
     );
   return picks.flatMap((pick) => {
     const product = rows.find((row) => row.id === pick.productId);
-    return product ? [{ product, quantity: pick.quantity }] : [];
+    return product ? [{ product: asQuoted(product, snapshot), quantity: pick.quantity }] : [];
   });
 }
