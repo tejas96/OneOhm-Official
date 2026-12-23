@@ -14,7 +14,7 @@
     "notBuilt": "Not built yet",
     "collapse": "Hide the sidebar labels",
     "expand": "Show the sidebar labels",
-    "leadsBadge": "{count} leads to follow up today",
+    "leadsBadge": "{count} leads to follow up, today or late",
     "groups": {
       "sales": "Sales",
       "delivery": "Delivery",
@@ -178,7 +178,13 @@
   "maps": {
     "label": "Satellite map with the site pin",
     "hint": "Click the map to drop the pin, or drag the pin onto the roof.",
-    "typeCoordinates": "Type coordinates"
+    "typeCoordinates": "Type coordinates",
+    "search": {
+      "placeholder": "Search a building, road, area or village",
+      "searching": "Searching",
+      "list": "Matching addresses",
+      "off": "Address search is not working now. Type the address by hand."
+    }
   },
   "tabAccess": {
     "title": "You can't open {tab}",

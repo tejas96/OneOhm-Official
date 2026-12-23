@@ -226,6 +226,7 @@ export const apiRouterDefinition: ApiRouterDefinition = {
   track: trackContract,
 };
 
+export type { AddressPlace, AddressSuggestion } from './maps.contract';
 export * from './shared-exports';
 export {
   authContract,

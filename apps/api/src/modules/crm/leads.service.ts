@@ -3,7 +3,7 @@ import type { Lead, LeadDetail, LeadInterestInput, LeadTemperature } from '@oneo
 import { type DatabaseExecutor, leads } from '@oneohm/database';
 import type { LeadSource, LeadStage, SubsidyCategory } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
-import { and, asc, desc, eq, ilike, or, type SQL } from 'drizzle-orm';
+import { and, eq, ilike, or, type SQL } from 'drizzle-orm';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
 import { definedOnly } from '../../common/patch';
@@ -13,10 +13,16 @@ import { cancelAllAsks } from '../send-to-customer/send-cancel-all';
 import { followAssignee, lockVisitTarget } from '../visits/follow-assignee';
 import { assertNoOpenLead } from './lead-duplicate';
 import { autoMoveLead, logLead, logLeadChanges, tellLeadOwner } from './lead-history';
-import { hotFirst, interestColumns } from './lead-interest';
+import { interestColumns } from './lead-interest';
 import { alertNobodyFree, assertCanOwnLeads, newLeadOwner, ownerByRule } from './lead-owner';
 import { presentLeads } from './lead-present';
-import { leadVisibility, needsFollowUp, readLeadDetail, unownedLeads } from './lead-read';
+import {
+  followUpOrder,
+  leadVisibility,
+  needsFollowUp,
+  readLeadDetail,
+  unownedLeads,
+} from './lead-read';
 import { pickStep, stepColumns } from './lead-steps-read';
 import {
   assertFollowUpAhead,
@@ -78,7 +84,7 @@ export class LeadsService {
       .select()
       .from(leads)
       .where(and(...conditions))
-      .orderBy(asc(leads.nextActionOn), asc(leads.nextActionTime), hotFirst, desc(leads.createdAt));
+      .orderBy(...followUpOrder(todayIn()));
     return presentLeads(this.db, rows);
   }
 

@@ -34,7 +34,7 @@ import { leadKeys } from './lead-labels';
 import { LeadsTable } from './leads-table';
 
 type Filter = LeadListFilter;
-const FILTERS: readonly Filter[] = ['open', 'due', 'unowned', ...LEAD_STAGES, 'all'];
+const FILTERS: readonly Filter[] = ['open', 'today', 'due', 'unowned', ...LEAD_STAGES, 'all'];
 
 /** Leads per page; more load as the person scrolls. */
 const PAGE = 30;

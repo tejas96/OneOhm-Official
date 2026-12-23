@@ -48,6 +48,8 @@ export function LeadTimeline({ activities }: { readonly activities: readonly Act
       {activities.map((activity, index) => {
         const Icon = KIND_ICON[activity.kind];
         const when = new Date(activity.createdAt);
+        // A follow-up moved over from the old app sits on the day it is planned for.
+        const planned = when > new Date();
         return (
           <motion.li
             key={activity.id}
@@ -64,7 +66,9 @@ export function LeadTimeline({ activities }: { readonly activities: readonly Act
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
               <p className="flex flex-wrap items-baseline gap-x-2 type-label text-ink-faint">
-                <span className="font-medium text-ink-muted">{t(`kind.${activity.kind}`)}</span>
+                <span className="font-medium text-ink-muted">
+                  {planned ? t('planned') : t(`kind.${activity.kind}`)}
+                </span>
                 <span>·</span>
                 <time dateTime={activity.createdAt}>
                   {format.dateTime(when, {

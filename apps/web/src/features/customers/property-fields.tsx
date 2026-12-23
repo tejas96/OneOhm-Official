@@ -4,9 +4,12 @@ import type { Property, PropertyInput } from '@oneohm/api-contracts';
 import { Checkbox, Field, Input, SegmentedControl } from '@oneohm/design-system/web';
 import { SUBSIDY_CATEGORIES, type SubsidyCategory } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useState } from 'react';
+import { AddressInput } from '@/features/maps/address-input';
 import { DiscomOfficeFields, NO_DISCOM, readOffice } from './discom-office-fields';
 import { GpsFields, readCoordinate, readLocationSource } from './gps-fields';
+import { type AddressText, withPickedAddress } from './picked-address';
+import { useSitePoint } from './use-site-point';
 
 type Phase = 'single' | 'three' | 'unknown';
 
@@ -46,6 +49,20 @@ export function PropertyFields({
     const value = initial?.[name];
     return value === null || value === undefined ? undefined : String(value);
   };
+  const [address, setAddress] = useState<AddressText>({
+    addressLine: text('addressLine') ?? '',
+    city: text('city') ?? defaultCity ?? '',
+    district: text('district') ?? defaultCity ?? '',
+    state: text('state') ?? 'Maharashtra',
+    pincode: text('pincode') ?? '',
+  });
+  const point = useSitePoint(initial, defaultPoint);
+  const box = (name: keyof AddressText) => ({
+    name,
+    value: address[name],
+    onChange: (event: ChangeEvent<HTMLInputElement>) =>
+      setAddress((current) => ({ ...current, [name]: event.target.value })),
+  });
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -74,26 +91,36 @@ export function PropertyFields({
           defaultValue={text('floors') ?? String(defaultFloors ?? 1)}
         />
       </Field>
-      <Field label={t('address')} required error={errors('addressLine')} className="sm:col-span-2">
-        <Input
+      <Field
+        label={t('address')}
+        hint={t('addressHint')}
+        required
+        error={errors('addressLine')}
+        className="sm:col-span-2"
+      >
+        <AddressInput
           name="addressLine"
-          autoComplete="street-address"
-          defaultValue={text('addressLine')}
+          value={address.addressLine}
+          onChange={(addressLine) => setAddress((current) => ({ ...current, addressLine }))}
+          onPick={(picked, place) => {
+            setAddress((current) => withPickedAddress(current, picked, place));
+            if (place?.point) point.offer(place.point);
+          }}
         />
       </Field>
       <Field label={t('city')} required error={errors('city')}>
-        <Input name="city" defaultValue={text('city') ?? defaultCity} />
+        <Input {...box('city')} />
       </Field>
       <Field label={t('district')} required error={errors('district')}>
-        <Input name="district" defaultValue={text('district') ?? defaultCity} />
+        <Input {...box('district')} />
       </Field>
       <Field label={t('state')} required error={errors('state')}>
-        <Input name="state" defaultValue={text('state') ?? 'Maharashtra'} />
+        <Input {...box('state')} />
       </Field>
       <Field label={t('pincode')} error={errors('pincode')}>
-        <Input name="pincode" inputMode="numeric" maxLength={6} defaultValue={text('pincode')} />
+        <Input {...box('pincode')} inputMode="numeric" maxLength={6} />
       </Field>
-      <GpsFields initial={initial} defaultPoint={defaultPoint} errors={errors} />
+      <GpsFields point={point} errors={errors} />
       {category === 'society' && (
         <Field label={t('households')} hint={t('householdsHint')} error={errors('households')}>
           <Input name="households" type="number" min={1} defaultValue={text('households')} />

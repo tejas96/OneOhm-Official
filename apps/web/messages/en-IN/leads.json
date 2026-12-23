@@ -3,7 +3,7 @@
     "eyebrow": "Sales",
     "title": "Leads",
     "detailTitle": "Lead",
-    "description": "Every enquiry with an owner and a next step. Overdue follow-ups come first.",
+    "description": "Every enquiry with an owner and a next step. Today's follow-ups come first, then the missed ones.",
     "new": "New lead",
     "loading": "Loading leads",
     "back": "All leads",
@@ -19,6 +19,7 @@
     "searchPlaceholder": "Name, phone or city",
     "filters": {
       "open": "Open",
+      "today": "Today",
       "due": "Follow-up due",
       "unowned": "No owner",
       "new": "New",
@@ -38,9 +39,9 @@
       "lead": "Lead",
       "stage": "Stage",
       "next": "Next follow-up",
+      "added": "Added on",
       "owner": "Owner",
-      "size": "Size",
-      "source": "Source"
+      "size": "Size"
     },
     "empty": {
       "title": "No leads here",
@@ -131,6 +132,7 @@
     "timeline": {
       "title": "History",
       "empty": "Nothing logged yet.",
+      "planned": "Planned",
       "kind": {
         "note": "Note",
         "call": "Call",

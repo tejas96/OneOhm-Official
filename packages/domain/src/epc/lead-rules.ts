@@ -1,3 +1,4 @@
+import { addDays } from '@oneohm/shared';
 import type { LeadAssignmentRules } from '../settings/lead-assignment';
 
 /** Why a lead was lost, from a short list; "other" needs a few words (PRD 3.3). */
@@ -47,6 +48,41 @@ export function isRevisitDue(
   today: string,
 ): boolean {
   return lead.stage === 'lost' && lead.revisitOn !== null && lead.revisitOn <= today;
+}
+
+/**
+ * Follow-ups in the order to work them: today's first, then the missed ones from the
+ * newest back, then the days ahead, and those with no day last. A long tail of old misses
+ * must never hide the calls of today.
+ */
+export function compareFollowUpDays(
+  left: string | null,
+  right: string | null,
+  today: string,
+): number {
+  const group = (day: string | null) =>
+    day === null ? 3 : day === today ? 0 : day < today ? 1 : 2;
+  const apart = group(left) - group(right);
+  if (apart !== 0 || left === null || right === null) return apart;
+  return left < today ? right.localeCompare(left) : left.localeCompare(right);
+}
+
+/**
+ * The next follow-up day a form starts with, once something happened on a lead. A day
+ * gone by moves to tomorrow. Today's does too when the customer was contacted, or the
+ * lead would stay on today's list as if nobody called; it stays when its set time is
+ * still ahead, or when only a note was written.
+ */
+export function nextFollowUpDay(
+  lead: { readonly nextActionOn: string | null; readonly nextActionTime: string | null },
+  contacted: boolean,
+  now: { readonly today: string; readonly clock: string },
+): string | null {
+  const { nextActionOn: day, nextActionTime: time } = lead;
+  if (!day || day > now.today) return day;
+  const stillAhead = time !== null && time > now.clock;
+  if (day === now.today && (!contacted || stillAhead)) return day;
+  return addDays(now.today, 1);
 }
 
 export interface OwnerCandidate {

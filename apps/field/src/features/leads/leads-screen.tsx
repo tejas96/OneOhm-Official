@@ -1,4 +1,5 @@
 import { LEAD_TEMPERATURES, type Lead, type LeadTemperature } from '@oneohm/api-contracts';
+import { compareFollowUpDays } from '@oneohm/domain';
 import {
   Button,
   ChoiceChips,
@@ -33,6 +34,9 @@ const HEATS: readonly Heat[] = ['any', ...LEAD_TEMPERATURES];
 const isDue = (lead: Lead, today: string) =>
   lead.revisitDue || (lead.stage !== 'lost' && (lead.overdue || lead.nextActionOn === today));
 
+/** The day a lead is next worked on; a lost one whose revisit day has come is for today. */
+const dayOf = (lead: Lead, today: string) => (lead.revisitDue ? today : lead.nextActionOn);
+
 function matches(lead: Lead, filter: Filter, search: string, today: string): boolean {
   const term = search.trim().toLowerCase();
   if (
@@ -65,7 +69,7 @@ export function LeadsScreen() {
     // Hot leads first among those due the same day.
     .sort(
       (left, right) =>
-        (left.nextActionOn ?? '9999').localeCompare(right.nextActionOn ?? '9999') ||
+        compareFollowUpDays(dayOf(left, today), dayOf(right, today), today) ||
         Number(right.temperature === 'hot') - Number(left.temperature === 'hot'),
     );
   const due = (query.data ?? []).filter((lead) => isDue(lead, today)).length;
