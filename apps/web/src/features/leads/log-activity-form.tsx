@@ -11,12 +11,13 @@ import {
   Textarea,
   useToast,
 } from '@oneohm/design-system/web';
-import { addDays, todayIn } from '@oneohm/shared';
+import { nextFollowUpDay } from '@oneohm/domain';
+import { todayIn } from '@oneohm/shared';
 import { MapPin, MessageCircle, NotebookPen, PhoneCall } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { ApiError, describeError } from '@/lib/api/api-error';
-import { type CheckKey, followUpProblem } from '@/lib/forms/checks';
+import { type CheckKey, followUpProblem, nowTimeIn } from '@/lib/forms/checks';
 import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { useCurrentUser } from '@/providers/current-user';
 import { isOpenLead } from './lead-labels';
@@ -54,10 +55,11 @@ function planActivity(
   const problems: Record<string, CheckKey> = {};
   if (!note.trim()) problems.note = 'required';
   if (!open || !next.nextActionOn) return { problems, followUp: null };
-  const problem = followUpProblem(next.nextActionOn, next.nextActionTime);
-  if (problem) problems[problem.field === 'date' ? 'nextActionOn' : 'nextActionTime'] = problem.key;
   const changed =
     next.nextActionOn !== lead.nextActionOn || next.nextActionTime !== lead.nextActionTime;
+  // One left as it was is not checked: today's time may have passed before the call was made.
+  const problem = changed ? followUpProblem(next.nextActionOn, next.nextActionTime) : null;
+  if (problem) problems[problem.field === 'date' ? 'nextActionOn' : 'nextActionTime'] = problem.key;
   return { problems, followUp: changed || next.nextActionNote ? next : null };
 }
 
@@ -78,9 +80,9 @@ export function LogActivityForm({ lead }: { readonly lead: LeadDetail }) {
   const open = isOpenLead(lead);
   const canKeepFromReseller = useCurrentUser().kind !== 'reseller';
   const today = todayIn();
-  // An overdue follow-up should move on: offer tomorrow instead of a day already gone.
-  const defaultNextOn =
-    lead.nextActionOn && lead.nextActionOn < today ? addDays(today, 1) : (lead.nextActionOn ?? '');
+  /** The day someone chose; null while the form offers one. */
+  const [chosenOn, setChosenOn] = useState<string | null>(null);
+  const offeredOn = nextFollowUpDay(lead, kind !== 'note', { today, clock: nowTimeIn() }) ?? '';
   const fieldError = (key: string) => checks[key] ?? error?.fieldErrors[key];
 
   /** Moves the follow-up first: if it is refused nothing is saved, so a retry cannot log twice. */
@@ -107,6 +109,7 @@ export function LogActivityForm({ lead }: { readonly lead: LeadDetail }) {
     try {
       await save(plan.followUp);
       setNote('');
+      setChosenOn(null);
       form.reset();
       toast({ tone: 'success', title: t('saved') });
     } catch (caught) {
@@ -148,11 +151,11 @@ export function LogActivityForm({ lead }: { readonly lead: LeadDetail }) {
           <div className="grid gap-3 sm:grid-cols-[11rem_8rem_1fr]">
             <Field label={t('nextOn')} error={fieldError('nextActionOn')}>
               <Input
-                key={defaultNextOn || 'none'}
                 name="nextActionOn"
                 type="date"
                 min={today}
-                defaultValue={defaultNextOn}
+                value={chosenOn ?? offeredOn}
+                onChange={(event) => setChosenOn(event.target.value)}
               />
             </Field>
             <Field label={t('nextTime')} error={fieldError('nextActionTime')}>

@@ -47,6 +47,6 @@ export const propertyInputSchema = z.object({
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
   /** How a changed point was set on the web; typed numbers when left out. */
-  locationSource: z.enum(['map_pin', 'typed']).optional(),
+  locationSource: z.enum(['map_pin', 'typed', 'address']).optional(),
 });
 export type PropertyInput = z.infer<typeof propertyInputSchema>;

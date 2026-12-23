@@ -71,19 +71,15 @@ export function NavList({ variant, onNavigate, collapsed = false, className }: N
   );
 }
 
-/** Leads whose next action is due: the one number worth a badge in the menu. */
+/** Leads to follow up today or late: the one number worth a badge, counted by the API. */
 function useLeadsToFollowUp(enabled: boolean): number {
   const { data } = useQuery({
-    queryKey: ['leads', 'open'],
-    queryFn: () => expectStatus(api.crm.listLeads({ query: { open: true } }), 200),
+    queryKey: ['leads', 'due-count'],
+    queryFn: () => expectStatus(api.lists.leads({ query: { filter: 'due', limit: 1 } }), 200),
     enabled,
     staleTime: 60_000,
   });
-  return (
-    data?.filter(
-      (lead) => lead.overdue || lead.nextActionOn === new Date().toISOString().slice(0, 10),
-    ).length ?? 0
-  );
+  return data?.total ?? 0;
 }
 
 interface NavLinkProps {

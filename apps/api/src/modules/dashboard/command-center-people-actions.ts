@@ -1,18 +1,16 @@
 import type { ActionItem } from '@oneohm/api-contracts';
 import { chatsWaitingSince, type Database, leads, users, waConversations } from '@oneohm/database';
 import { chatWaitStage } from '@oneohm/domain';
-import { and, eq, isNull, lte, ne, notInArray, or } from 'drizzle-orm';
+import { and, eq, isNull, ne, notInArray, or } from 'drizzle-orm';
 import { loadCalendar } from '../../common/calendar';
+import { dueNow } from '../crm/lead-read';
 import { businessZone } from './business-days';
 import { plural } from './command-center-plural';
 
 /** Late chats are counted on the business clock (the same default the API uses). */
 
 export async function leadFollowUps(db: Database, today: string): Promise<ActionItem[]> {
-  const rows = await db
-    .select({ id: leads.id })
-    .from(leads)
-    .where(and(notInArray(leads.stage, ['won', 'lost']), lte(leads.nextActionOn, today)));
+  const rows = await db.select({ id: leads.id }).from(leads).where(dueNow(today));
   if (rows.length === 0) return [];
   return [
     {

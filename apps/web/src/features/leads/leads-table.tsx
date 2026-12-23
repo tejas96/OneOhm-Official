@@ -20,13 +20,14 @@ export function LeadsTable({
   readonly today: string;
 }) {
   const t = useTranslations('leads');
+  const format = useFormatter();
   const columns: TableColumn<Lead>[] = [
     {
       key: 'lead',
       header: t('columns.lead'),
       primary: true,
       cell: (lead) => (
-        <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-0.5 md:max-w-52 2xl:max-w-80">
           <Link
             href={`/leads/${lead.id}`}
             className="oh-stretched-link truncate type-title-md text-ink [font-family:var(--font-display)] hover:text-accent"
@@ -57,6 +58,22 @@ export function LeadsTable({
       cell: (lead) => <NextAction lead={lead} today={today} />,
     },
     {
+      key: 'added',
+      header: t('columns.added'),
+      cell: (lead) => (
+        <div className="flex flex-col items-end gap-0.5 md:items-start">
+          <time dateTime={lead.createdAt} className="type-body-sm whitespace-nowrap text-ink-muted">
+            {format.dateTime(new Date(lead.createdAt), {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })}
+          </time>
+          <span className="type-body-sm text-ink-faint">{t(`source.${lead.source}`)}</span>
+        </div>
+      ),
+    },
+    {
       key: 'owner',
       header: t('columns.owner'),
       cell: (lead) =>
@@ -73,19 +90,12 @@ export function LeadsTable({
       key: 'size',
       header: t('columns.size'),
       hideOnPhone: true,
+      className: 'hidden min-[1280px]:table-cell',
       align: 'end',
       cell: (lead) => (
         <span className="font-mono text-[0.8125rem] text-ink-muted">
           {lead.estimatedWp ? formatKwp(lead.estimatedWp) : '—'}
         </span>
-      ),
-    },
-    {
-      key: 'source',
-      header: t('columns.source'),
-      hideOnPhone: true,
-      cell: (lead) => (
-        <span className="type-body-sm text-ink-muted">{t(`source.${lead.source}`)}</span>
       ),
     },
   ];
@@ -142,7 +152,7 @@ export function NextAction({ lead, today }: { readonly lead: Lead; readonly toda
         {lead.nextActionTime && ` · ${clockLabel(lead.nextActionTime)}`}
       </span>
       {lead.nextActionNote && (
-        <span className="max-w-[16rem] truncate type-body-sm text-ink-faint">
+        <span className="max-w-64 truncate md:max-w-36 xl:max-w-48 2xl:max-w-64 type-body-sm text-ink-faint">
           {lead.nextActionNote}
         </span>
       )}

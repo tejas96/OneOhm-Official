@@ -48,7 +48,14 @@ export const projectPageSchema = pageOf(projectSummarySchema).extend({
 });
 export type ProjectPage = z.infer<typeof projectPageSchema>;
 
-export const LEAD_LIST_FILTERS = ['open', 'due', 'unowned', ...LEAD_STAGES, 'all'] as const;
+export const LEAD_LIST_FILTERS = [
+  'open',
+  'today',
+  'due',
+  'unowned',
+  ...LEAD_STAGES,
+  'all',
+] as const;
 export type LeadListFilter = (typeof LEAD_LIST_FILTERS)[number];
 
 export const leadPageQuerySchema = pageQuerySchema.extend({

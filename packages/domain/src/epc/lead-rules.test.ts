@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LEAD_ASSIGNMENT, type LeadAssignmentRules } from '../settings/lead-assignment';
-import { isRevisitDue, lostLeadProblem, pickLeadOwner } from './lead-rules';
+import {
+  compareFollowUpDays,
+  isRevisitDue,
+  lostLeadProblem,
+  nextFollowUpDay,
+  pickLeadOwner,
+} from './lead-rules';
 
 const today = '2026-11-01';
 
@@ -111,5 +117,39 @@ describe('pickLeadOwner', () => {
     };
     const people = [person('a', 'Asha', 0), person('b', 'Priya', 4), person('c', 'Zoya', 1)];
     expect(pickLeadOwner(people, rules, 'Pune')).toBe('c');
+  });
+});
+
+describe('compareFollowUpDays', () => {
+  it("puts today's first, then the newest misses, then the days ahead, then no day", () => {
+    const days = ['2026-12-24', null, '2026-08-19', '2026-12-23', '2026-12-22', '2027-01-02'];
+    expect([...days].sort((a, b) => compareFollowUpDays(a, b, '2026-12-23'))).toEqual([
+      '2026-12-23',
+      '2026-12-22',
+      '2026-08-19',
+      '2026-12-24',
+      '2027-01-02',
+      null,
+    ]);
+  });
+});
+
+describe('nextFollowUpDay', () => {
+  const now = { today: '2026-12-23', clock: '11:00' };
+  const next = (nextActionOn: string | null, nextActionTime: string | null, contacted = true) =>
+    nextFollowUpDay({ nextActionOn, nextActionTime }, contacted, now);
+  it('moves a missed day to tomorrow', () => {
+    expect(next('2026-12-20', null)).toBe('2026-12-24');
+    expect(next('2026-12-20', null, false)).toBe('2026-12-24');
+  });
+  it("moves today's on after a contact, but not after a note", () => {
+    expect(next('2026-12-23', null)).toBe('2026-12-24');
+    expect(next('2026-12-23', '09:00')).toBe('2026-12-24');
+    expect(next('2026-12-23', null, false)).toBe('2026-12-23');
+  });
+  it('keeps a time still ahead today, a later day and no day', () => {
+    expect(next('2026-12-23', '17:00')).toBe('2026-12-23');
+    expect(next('2026-12-28', null)).toBe('2026-12-28');
+    expect(next(null, null)).toBeNull();
   });
 });

@@ -50,6 +50,14 @@
       "labelDefault": "Home",
       "floors": "Floors",
       "address": "Address",
+      "addressHint": "Pick from the list to fill the boxes below and the map. Then add the flat or house number in front.",
+      "movePin": {
+        "question": "This address is {far} from the pin on the map. Move the pin there?",
+        "metres": "{distance, number} m",
+        "kilometres": "{distance, number} km",
+        "move": "Move the pin",
+        "keep": "Keep the pin"
+      },
       "city": "City or village",
       "district": "District",
       "state": "State",

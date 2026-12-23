@@ -1,4 +1,5 @@
 import type { LeadDetail } from '@oneohm/api-contracts';
+import { nextFollowUpDay } from '@oneohm/domain';
 import {
   Button,
   ChoiceChips,
@@ -45,12 +46,12 @@ export function FollowUpSheet({
   const leadId = lead.id;
   const [kind, setKind] = useState<Kind>('call');
   const [note, setNote] = useState('');
-  // An overdue follow-up starts at tomorrow: the server refuses a day in the past.
-  const [next, setNext] = useState(() =>
-    lead.nextActionOn && lead.nextActionOn >= businessToday()
-      ? lead.nextActionOn
-      : defaultFollowUp(),
-  );
+  /** The day someone chose; null while the sheet offers one. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  const next =
+    chosen ??
+    nextFollowUpDay(lead, kind !== 'note', { today: businessToday(), clock: businessClock() }) ??
+    defaultFollowUp();
   const [time, setTime] = useState<string | null>(lead.nextActionTime);
   const [nextNote, setNextNote] = useState('');
   const canHide = lead.fromReseller && user.kind !== 'reseller';
@@ -85,6 +86,7 @@ export function FollowUpSheet({
       await client.invalidateQueries({ queryKey: keys.leads });
       toast(LEAD.logged);
       setNote('');
+      setChosen(null);
       setNextNote('');
       onClose();
     },
@@ -164,7 +166,7 @@ export function FollowUpSheet({
           label={LEAD.sheet.next}
           value={next}
           onChange={(value) => {
-            setNext(value);
+            setChosen(value);
             setChecks((current) => withoutKeys(current, 'nextActionOn', 'nextActionTime'));
           }}
         />

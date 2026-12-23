@@ -1,7 +1,7 @@
 'use client';
 
 import type { Property } from '@oneohm/api-contracts';
-import { Field, Input } from '@oneohm/design-system/web';
+import { Button, Field, Input } from '@oneohm/design-system/web';
 import { ArrowUpRight, LocateFixed } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import { KOLHAPUR, pinMapValue } from '@/features/maps/pin-map-value';
 import { useMapsKey } from '@/features/maps/use-maps-config';
 import { useCompany } from '@/features/settings/use-settings';
 import { LocationFlag } from './location-flag';
+import type { PointSource, SitePoint } from './use-site-point';
 
 const mapHref = (latitude: number, longitude: number) =>
   `https://www.google.com/maps?q=${latitude},${longitude}`;
@@ -55,11 +56,6 @@ export function GpsLine({ property }: { readonly property: Property }) {
   );
 }
 
-type Source = '' | 'map_pin' | 'typed';
-
-const text = (number: number | null | undefined) =>
-  number === null || number === undefined ? '' : String(number);
-
 /**
  * Latitude and longitude for `PropertyFields`; blank means not known. With a maps key the
  * site is pinned on a satellite map and the numbers travel in hidden inputs ("Type
@@ -67,22 +63,17 @@ const text = (number: number | null | undefined) =>
  * `locationSource` tells the API how the point was set.
  */
 export function GpsFields({
-  initial,
-  defaultPoint,
+  point,
   errors,
 }: {
-  readonly initial?: Property | undefined;
-  /** A point to start from when there is no saved site, e.g. the customer's WhatsApp pin. */
-  readonly defaultPoint?: { readonly latitude: number; readonly longitude: number } | undefined;
+  readonly point: SitePoint;
   readonly errors: (field: string) => string | undefined;
 }) {
   const t = useTranslations('customers.property');
   const mapsT = useTranslations('maps');
   const mapsKey = useMapsKey();
   const company = useCompany();
-  const [latitude, setLatitude] = useState(text(initial?.latitude ?? defaultPoint?.latitude));
-  const [longitude, setLongitude] = useState(text(initial?.longitude ?? defaultPoint?.longitude));
-  const [source, setSource] = useState<Source>('');
+  const { latitude, longitude, source } = point;
   const [typing, setTyping] = useState(false);
   const withMap = mapsKey !== null && !company.isPending;
   const showInputs = !withMap || typing || Boolean(errors('latitude') || errors('longitude'));
@@ -90,8 +81,7 @@ export function GpsFields({
     pinMapValue.fromNumbers(company.data?.baseLatitude, company.data?.baseLongitude) ?? KOLHAPUR;
 
   const typed = (name: 'latitude' | 'longitude', next: string) => {
-    (name === 'latitude' ? setLatitude : setLongitude)(next);
-    setSource('typed');
+    point.type(name, next);
     // Someone typing keeps the inputs, even if the map loads meanwhile.
     setTyping(true);
   };
@@ -99,18 +89,14 @@ export function GpsFields({
   return (
     <>
       <input type="hidden" name="locationSource" value={source} />
+      {point.asked && <MovePin point={point} asked={point.asked} />}
       {withMap && (
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <span className="type-label text-ink-muted">{t('pinLabel')}</span>
           <PinMap
             value={pinMapValue.parse(latitude, longitude)}
             fallbackCenter={fallbackCenter}
-            onChange={(point) => {
-              const next = pinMapValue.format(point);
-              setLatitude(next.latitude);
-              setLongitude(next.longitude);
-              setSource('map_pin');
-            }}
+            onChange={(pin) => point.place({ latitude: pin.lat, longitude: pin.lng }, 'map_pin')}
           />
           {!showInputs && (
             <button
@@ -162,6 +148,37 @@ export function GpsFields({
   );
 }
 
+/** The picked address is somewhere else than the pin: the person says which is right. */
+function MovePin({
+  point,
+  asked,
+}: {
+  readonly point: SitePoint;
+  readonly asked: NonNullable<SitePoint['asked']>;
+}) {
+  const t = useTranslations('customers.property.movePin');
+  const far =
+    asked.distanceM < 1000
+      ? t('metres', { distance: asked.distanceM })
+      : t('kilometres', { distance: Math.round(asked.distanceM / 100) / 10 });
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-waiting-tint px-3.5 py-3 sm:col-span-2"
+    >
+      <p className="type-body-sm text-ink">{t('question', { far })}</p>
+      <span className="flex gap-2">
+        <Button size="sm" variant="quiet" onClick={point.keep}>
+          {t('keep')}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => point.place(asked.point, 'address')}>
+          {t('move')}
+        </Button>
+      </span>
+    </div>
+  );
+}
+
 /** A coordinate typed in the form; blank (or not a number) is null. */
 export function readCoordinate(data: FormData, name: 'latitude' | 'longitude'): number | null {
   const text = String(data.get(name) ?? '').trim();
@@ -170,7 +187,7 @@ export function readCoordinate(data: FormData, name: 'latitude' | 'longitude'): 
 }
 
 /** How the form says the point was set; nothing when it was not touched. */
-export function readLocationSource(data: FormData): 'map_pin' | 'typed' | undefined {
+export function readLocationSource(data: FormData): Exclude<PointSource, ''> | undefined {
   const source = String(data.get('locationSource') ?? '');
-  return source === 'map_pin' || source === 'typed' ? source : undefined;
+  return source === 'map_pin' || source === 'typed' || source === 'address' ? source : undefined;
 }

@@ -13,6 +13,7 @@ import {
 import { adPlaceOf } from '@oneohm/domain';
 import {
   and,
+  asc,
   desc,
   eq,
   inArray,
@@ -23,11 +24,13 @@ import {
   notInArray,
   or,
   type SQL,
+  sql,
 } from 'drizzle-orm';
 import { type Actor, can } from '../../common/auth/actor';
 import { forbidden, notFound } from '../../common/http/errors';
 import { userRefOf } from '../../common/photo-url';
 import { quotationScope } from '../quotations/quotation-access';
+import { hotFirst } from './lead-interest';
 import { leadNoteWords } from './lead-note-words';
 import { presentLeads } from './lead-present';
 
@@ -55,6 +58,37 @@ function activityScope(actor: Actor, leadId: string): SQL | undefined {
 export function needsFollowUp(today: string): SQL {
   const open = notInArray(leads.stage, ['won', 'lost']);
   return or(open, and(eq(leads.stage, 'lost'), lte(leads.revisitOn, today))) ?? open;
+}
+
+/**
+ * The day a lead is next worked on: its follow-up day; for a lost lead its revisit day,
+ * which is today from the moment it comes; none once it is won.
+ */
+const followUpDay = (today: string) => sql`(case ${leads.stage}
+  when 'won' then null
+  when 'lost' then case when ${leads.revisitOn} <= ${today}::date then ${today}::date
+    else ${leads.revisitOn} end
+  else ${leads.nextActionOn} end)`;
+
+/** Leads to follow up today or late, with the lost ones whose revisit day has come. */
+export const dueNow = (today: string): SQL => sql`${followUpDay(today)} <= ${today}::date`;
+
+/** The follow-ups of today only. */
+export const dueToday = (today: string): SQL => sql`${followUpDay(today)} = ${today}::date`;
+
+/** The order of `compareFollowUpDays`, then by time, hot leads and the newest. */
+export function followUpOrder(today: string): SQL[] {
+  const day = followUpDay(today);
+  return [
+    sql`case when ${day} = ${today}::date then 0 when ${day} < ${today}::date then 1
+      when ${day} is null then 3 else 2 end`,
+    sql`case when ${day} < ${today}::date then ${day} end desc nulls last`,
+    asc(day),
+    asc(leads.nextActionTime),
+    hotFirst,
+    desc(leads.createdAt),
+    asc(leads.id),
+  ];
 }
 
 /** Open leads with no owner, or an owner who has left (status inactive). */
