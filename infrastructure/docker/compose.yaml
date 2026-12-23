@@ -46,6 +46,10 @@ services:
       RUSTFS_VOLUMES: /data
       RUSTFS_CONSOLE_ENABLE: "true"
       RUSTFS_OBS_LOGGER_LEVEL: warn
+      # Throttle the background scanner: the full walk of /data (~31G, ~191k files)
+      # on the slow Docker-on-Mac disk pegged the CPU. "slowest" = 100x sleep, 30min cycle.
+      RUSTFS_SCANNER_SPEED: slowest
+      RUSTFS_SCANNER_WALKERS_PER_DISK: "1"
     ports:
       - "127.0.0.1:${ONEOHM_STORAGE_PORT:-9120}:9000"
       - "127.0.0.1:${ONEOHM_STORAGE_CONSOLE_PORT:-9121}:9001"
