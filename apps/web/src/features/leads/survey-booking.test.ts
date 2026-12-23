@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { hasOpenSurvey, needsSurveyBooking } from './survey-booking';
+import { hasOpenSurvey, needsSurveyBooking, openSurvey } from './survey-booking';
+
+describe('openSurvey', () => {
+  it('finds the visit that is waiting, not one that is over', () => {
+    const waiting = { status: 'confirmed', day: '2026-12-28' } as const;
+    expect(openSurvey([{ status: 'cancelled', day: '2026-12-24' }, waiting])).toBe(waiting);
+    expect(openSurvey([{ status: 'done' }])).toBeUndefined();
+  });
+});
 
 describe('needsSurveyBooking', () => {
   it('asks for a day when a lead moves to Survey booked with no visit', () => {

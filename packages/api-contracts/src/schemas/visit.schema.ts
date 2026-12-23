@@ -50,6 +50,8 @@ export const visitsOfSchema = z.object({
    * no chat is open, so booking a day does not reach the customer on WhatsApp.
    */
   bookedMessageOff: z.boolean().optional(),
+  /** The customer's WhatsApp chat is open now: only then does a cancelled visit reach them there. */
+  chatOpen: z.boolean().optional(),
   visits: z.array(visitSchema),
   /** The task's own start day, so the card can show when the visit and the task differ. */
   taskStartDate: calendarDateSchema.nullable(),

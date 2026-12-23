@@ -147,7 +147,8 @@
       "title": "Next follow-up",
       "today": "Today",
       "none": "No follow-up set",
-      "overdue": "This follow-up is overdue."
+      "overdue": "This follow-up is overdue.",
+      "alsoSurvey": "Site survey booked: {when}"
     },
     "stageCard": {
       "title": "Stage",

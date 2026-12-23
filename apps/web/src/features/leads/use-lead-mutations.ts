@@ -31,9 +31,14 @@ export function useUpdateLead(id: string) {
 
 export function useLogActivity(id: string) {
   const refresh = useRefresh(id);
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: ActivityInput) =>
       expectStatus(api.crm.addLeadActivity({ params: { id }, body }), 201),
-    onSuccess: refresh,
+    onSuccess: async (lead, { kind }) => {
+      await refresh(lead);
+      // A visit logged on the day of the booked survey marks that survey done.
+      if (kind === 'visit') await queryClient.invalidateQueries({ queryKey: ['visits'] });
+    },
   });
 }

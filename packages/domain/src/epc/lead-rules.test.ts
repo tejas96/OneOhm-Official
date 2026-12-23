@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_LEAD_ASSIGNMENT, type LeadAssignmentRules } from '../settings/lead-assignment';
 import {
   compareFollowUpDays,
+  followUpTimeFor,
   isRevisitDue,
   lostLeadProblem,
   nextFollowUpDay,
@@ -131,6 +132,16 @@ describe('compareFollowUpDays', () => {
       '2027-01-02',
       null,
     ]);
+  });
+});
+
+describe('followUpTimeFor', () => {
+  const lead = { nextActionOn: today, nextActionTime: '10:00' };
+
+  it("keeps the lead's time on its own day and starts another day with none", () => {
+    expect(followUpTimeFor(lead, today)).toBe('10:00');
+    expect(followUpTimeFor(lead, '2026-11-02')).toBeNull();
+    expect(followUpTimeFor({ nextActionOn: null, nextActionTime: null }, today)).toBeNull();
   });
 });
 

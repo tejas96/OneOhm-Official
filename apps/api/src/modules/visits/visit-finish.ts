@@ -1,18 +1,21 @@
-import { type DatabaseExecutor, visits } from '@oneohm/database';
+import { type DatabaseExecutor, leads, visits } from '@oneohm/database';
 import { VISIT_NOT_NEEDED } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { eq } from 'drizzle-orm';
 import { currentCalendar } from '../../common/calendar';
-import { updateLeadFromChat } from '../crm/lead-from-chat';
-import { logVisit, settleVisitActions, type VisitRow } from './visit-effects';
+import { isSurveyPlan, logVisit, settleVisitActions, type VisitRow } from './visit-effects';
 import { visitWhen as say } from './visit-when';
 
-/** The visit happened. */
+/**
+ * The visit happened. `keepPlan` leaves a follow-up someone set by hand on the lead: the one
+ * they chose in the same step as logging the visit.
+ */
 export async function finishVisit(
   tx: DatabaseExecutor,
   row: VisitRow,
   userId: string | null,
   title: string,
+  { keepPlan = false }: { readonly keepPlan?: boolean } = {},
 ): Promise<VisitRow> {
   const now = new Date();
   const [updated] = await tx
@@ -21,19 +24,8 @@ export async function finishVisit(
     .where(eq(visits.id, row.id))
     .returning();
   await settleVisitActions(tx, row, 'closed', ['presence', 'visit_pick']);
-  // A lead's site visit is done: the next step is the quotation, today.
   if (row.leadId && row.kind === 'survey' && !row.taskId && !row.serviceRequestId)
-    await updateLeadFromChat(
-      tx,
-      row.leadId,
-      {
-        nextAction: {
-          on: todayIn(currentCalendar().timeZone, now),
-          note: 'Send the quotation — site visit done',
-        },
-      },
-      'Site visit done.',
-    );
+    await quotationNext(tx, row.leadId, keepPlan, now);
   await logVisit(
     tx,
     row,
@@ -42,6 +34,29 @@ export async function finishVisit(
     `${title}: visit on ${say(row.day, row.slot, row.startMin, row.endMin)} done`,
   );
   return updated ?? row;
+}
+
+/**
+ * A lead's site visit is done: the next step is the quotation, today. With `keepPlan` a day set by
+ * hand stays, and only gets these words when it has none of its own.
+ */
+async function quotationNext(tx: DatabaseExecutor, leadId: string, keepPlan: boolean, now: Date) {
+  const [lead] = await tx
+    .select({ on: leads.nextActionOn, note: leads.nextActionNote })
+    .from(leads)
+    .where(eq(leads.id, leadId));
+  const planned = keepPlan && lead?.on && !isSurveyPlan(lead.note);
+  if (planned && lead.note) return;
+  await tx
+    .update(leads)
+    .set({
+      ...(planned
+        ? {}
+        : { nextActionOn: todayIn(currentCalendar().timeZone, now), nextActionTime: null }),
+      nextActionNote: 'Send the quotation — site visit done',
+      updatedAt: now,
+    })
+    .where(eq(leads.id, leadId));
 }
 
 /**

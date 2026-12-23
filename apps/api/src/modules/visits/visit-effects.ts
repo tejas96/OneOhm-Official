@@ -9,10 +9,12 @@ import {
   serviceRequests,
   type visits,
 } from '@oneohm/database';
-import { clockString, parseClock, slotHalf } from '@oneohm/domain';
+import { clockString, isOpenLeadStage, parseClock, slotHalf } from '@oneohm/domain';
+import { todayIn } from '@oneohm/shared';
 import { and, desc, eq, inArray, like } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
-import { logLead } from '../crm/lead-history';
+import { currentCalendar } from '../../common/calendar';
+import { logLead, setLeadNextAction } from '../crm/lead-history';
 
 export type VisitRow = typeof visits.$inferSelect;
 
@@ -93,6 +95,11 @@ async function surveyTime(
 }
 
 const SURVEY_MOVE = 'Moved to Survey scheduled (visit booked).';
+const SURVEY_PLAN = 'Site survey';
+
+/** True when the lead's next action is the one a booked survey set, not a plan made by hand. */
+export const isSurveyPlan = (note: string | null): boolean =>
+  note?.startsWith(SURVEY_PLAN) ?? false;
 
 /** A survey picked or confirmed on a lead: the lead is "Survey scheduled" with that day as its next action. */
 export async function surveyOnLead(
@@ -112,7 +119,7 @@ export async function surveyOnLead(
       ...(early ? { stage: 'survey_scheduled' as const } : {}),
       nextActionOn: day,
       nextActionTime: await surveyTime(tx, slot, startMin),
-      nextActionNote: `Site survey (${slot})`,
+      nextActionNote: `${SURVEY_PLAN} (${slot})`,
       updatedAt: new Date(),
     })
     .where(eq(leads.id, leadId));
@@ -168,7 +175,8 @@ export async function settleVisitActions(
 
 /**
  * A cancelled survey: a lead the visit moved to "Survey scheduled" goes back to the stage it was
- * in, and the next action the visit set is cleared (a plan made by hand is left alone).
+ * in. The next action the visit set becomes "book a new time", today: an open lead always has a
+ * follow-up day, or it would drop out of its owner's list. A plan made by hand is left alone.
  */
 export async function revertSurveyOnLead(
   tx: DatabaseExecutor,
@@ -179,7 +187,17 @@ export async function revertSurveyOnLead(
     .select({ stage: leads.stage, note: leads.nextActionNote })
     .from(leads)
     .where(eq(leads.id, leadId));
-  if (lead?.stage !== 'survey_scheduled') return;
+  if (!lead || !isOpenLeadStage(lead.stage)) return;
+  if (lead.stage === 'survey_scheduled') await backFromSurvey(tx, leadId, userId);
+  if (isSurveyPlan(lead.note))
+    await setLeadNextAction(tx, leadId, userId, {
+      on: todayIn(currentCalendar().timeZone),
+      note: 'Site visit cancelled — book a new time',
+    });
+}
+
+/** Back to the stage the lead was in before the visit moved it; one set by hand stays. */
+async function backFromSurvey(tx: DatabaseExecutor, leadId: string, userId: string | null) {
   const [moved] = await tx
     .select({ note: leadActivities.note })
     .from(leadActivities)
@@ -187,22 +205,13 @@ export async function revertSurveyOnLead(
     .orderBy(desc(leadActivities.createdAt))
     .limit(1);
   const was = /Was: (\w+)\./.exec(moved?.note ?? '')?.[1];
-  const back = was === 'new' || was === 'contacted' ? was : null;
-  const own = lead.note?.startsWith('Site survey') ?? false;
-  await tx
-    .update(leads)
-    .set({
-      ...(back ? { stage: back } : {}),
-      ...(own ? { nextActionOn: null, nextActionTime: null, nextActionNote: null } : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(leads.id, leadId));
-  if (back)
-    await logLead(
-      tx,
-      leadId,
-      userId,
-      'stage_change',
-      `Back to ${back}: the survey visit was cancelled.`,
-    );
+  if (was !== 'new' && was !== 'contacted') return;
+  await tx.update(leads).set({ stage: was, updatedAt: new Date() }).where(eq(leads.id, leadId));
+  await logLead(
+    tx,
+    leadId,
+    userId,
+    'stage_change',
+    `Back to ${was}: the survey visit was cancelled.`,
+  );
 }

@@ -83,12 +83,8 @@ function VisitBody({
   const days = data.freeDays.map((value) => ({ value, label: label(value) }));
   return (
     // Compact sits inside the ticket's own visit section, under its heading (QA F4).
-    <section className={cn('flex flex-col gap-3', !compact && 'border-t border-hairline pt-5')}>
-      {!compact && (
-        <h3 className="type-overline text-ink-faint uppercase">
-          {t(`title.${data.kind ?? 'service'}`)}
-        </h3>
-      )}
+    <section className={cn('flex flex-col gap-3', frameOf(scope, compact))}>
+      {!compact && <VisitTitle kind={data.kind ?? 'service'} onLead={Boolean(scope.leadId)} />}
       {visit && <VisitLine visit={visit} label={label(visit.day)} />}
       {open && data.taskStartDate && showsTaskDifference(open, data.taskStartDate) && (
         <p className="type-body-sm text-at-risk">
@@ -186,13 +182,32 @@ function VisitBody({
         )}
         {open && (
           <CancelVisitButton
-            told={data.customerMessages}
+            told={data.customerMessages && Boolean(data.chatOpen)}
             pending={mutations.cancel.isPending}
             onCancel={() => mutations.cancel.mutate(open.id)}
           />
         )}
       </div>
     </section>
+  );
+}
+
+/** On a lead the visit is a card of its own, next to "Log what happened"; on a task it is a part. */
+const frameOf = (scope: VisitScope, compact: boolean) => {
+  if (scope.leadId) return 'rounded-[28px] border border-hairline bg-raised p-5 shadow-e1';
+  return compact ? undefined : 'border-t border-hairline pt-5';
+};
+
+/** The card's title; on a lead also what a booking changes there: its stage and next follow-up. */
+function VisitTitle({ kind, onLead }: { readonly kind: Visit['kind']; readonly onLead: boolean }) {
+  const t = useTranslations('visits');
+  if (!onLead)
+    return <h3 className="type-overline text-ink-faint uppercase">{t(`title.${kind}`)}</h3>;
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 className="type-title-md text-ink">{t(`title.${kind}`)}</h2>
+      <p className="type-body-sm text-ink-muted">{t('leadHint')}</p>
+    </div>
   );
 }
 

@@ -11,7 +11,7 @@ import {
   Textarea,
   useToast,
 } from '@oneohm/design-system/web';
-import { nextFollowUpDay } from '@oneohm/domain';
+import { followUpTimeFor, nextFollowUpDay } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { MapPin, MessageCircle, NotebookPen, PhoneCall } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -83,6 +83,9 @@ export function LogActivityForm({ lead }: { readonly lead: LeadDetail }) {
   /** The day someone chose; null while the form offers one. */
   const [chosenOn, setChosenOn] = useState<string | null>(null);
   const offeredOn = nextFollowUpDay(lead, kind !== 'note', { today, clock: nowTimeIn() }) ?? '';
+  const dayOn = chosenOn ?? offeredOn;
+  /** The time someone typed; null while the form offers the lead's own, which goes with its day. */
+  const [chosenTime, setChosenTime] = useState<string | null>(null);
   const fieldError = (key: string) => checks[key] ?? error?.fieldErrors[key];
 
   /** Moves the follow-up first: if it is refused nothing is saved, so a retry cannot log twice. */
@@ -110,6 +113,7 @@ export function LogActivityForm({ lead }: { readonly lead: LeadDetail }) {
       await save(plan.followUp);
       setNote('');
       setChosenOn(null);
+      setChosenTime(null);
       form.reset();
       toast({ tone: 'success', title: t('saved') });
     } catch (caught) {
@@ -154,17 +158,17 @@ export function LogActivityForm({ lead }: { readonly lead: LeadDetail }) {
                 name="nextActionOn"
                 type="date"
                 min={today}
-                value={chosenOn ?? offeredOn}
+                value={dayOn}
                 onChange={(event) => setChosenOn(event.target.value)}
               />
             </Field>
             <Field label={t('nextTime')} error={fieldError('nextActionTime')}>
               <Input
-                key={`${lead.nextActionOn}-${lead.nextActionTime ?? 'none'}`}
                 name="nextActionTime"
                 type="time"
                 step={300}
-                defaultValue={lead.nextActionTime ?? ''}
+                value={chosenTime ?? followUpTimeFor(lead, dayOn) ?? ''}
+                onChange={(event) => setChosenTime(event.target.value)}
               />
             </Field>
             <Field label={t('nextNote')} error={fieldError('nextActionNote')}>

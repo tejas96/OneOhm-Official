@@ -85,6 +85,16 @@ export function nextFollowUpDay(
   return addDays(now.today, 1);
 }
 
+/**
+ * The time a form starts with for a follow-up day: the lead's own while the day stays. It
+ * belongs to its old day, so another day starts with none ("10:00" of a survey must not
+ * turn into a call at 10:00 next week).
+ */
+export const followUpTimeFor = (
+  lead: { readonly nextActionOn: string | null; readonly nextActionTime: string | null },
+  day: string,
+): string | null => (day === lead.nextActionOn ? lead.nextActionTime : null);
+
 export interface OwnerCandidate {
   readonly userId: string;
   readonly name: string;

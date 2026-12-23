@@ -48,6 +48,8 @@ export function SurveyBookingDialog({
   });
   const pending = book.isPending || update.isPending;
 
+  // No message goes when this work never messages, or the "Visit booked" message is off.
+  const quiet = data !== undefined && (!data.customerMessages || Boolean(data.bookedMessageOff));
   const freeDays = data?.freeDays ?? [];
   const chosenDay = freeDays.includes(day) ? day : (freeDays[0] ?? '');
   const times = (data?.freeTimes[chosenDay] ?? []).map((one) => ({
@@ -116,14 +118,16 @@ export function SurveyBookingDialog({
             {t('cancel')}
           </Button>
           <Button onClick={submit} disabled={!chosenDay || !chosen} pending={pending}>
-            {tv('book')}
+            {tv(quiet ? 'bookQuiet' : 'book')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4 py-1">
-        {!data?.customerMessages && data && (
-          <p className="type-body-sm text-ink-muted">{tv('noMessages')}</p>
+        {quiet && (
+          <p className="type-body-sm text-at-risk">
+            {tv(data?.customerMessages ? 'bookedMessageOff' : 'noMessages')}
+          </p>
         )}
         <Field label={tv('day')}>
           <Select
