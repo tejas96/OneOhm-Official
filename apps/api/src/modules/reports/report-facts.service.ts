@@ -1,21 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ReportStatus } from '@oneohm/api-contracts';
 import { projectActivities, projectFacts, projects } from '@oneohm/database';
-import { factLabel, factProblems, KNOWN_FACT_KEYS } from '@oneohm/domain';
+import { factLabel, factProblems, KNOWN_FACT_KEYS, shownFact, withoutMasked } from '@oneohm/domain';
 import { and, eq, inArray } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, assertCan } from '../../common/auth/actor';
 import { invalid, notFound } from '../../common/http/errors';
-import { DATABASE, type Database } from '../../config/core.module';
+import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
+import type { Environment } from '../../config/environment';
+import { type FieldCipher, peopleCipher } from '../people/identity/field-cipher';
+import { disagreements, openFact, saveFact } from '../projects/project-facts';
 import { serialProblems } from '../projects/serial-check';
 import { ReportArchiveService } from './report-archive.service';
 import { ReportFormatsStore } from './report-formats.store';
 import { ReportStatusService } from './report-status.service';
 
-/** Details too personal to copy into the audit trail in full. */
-const MASKED = new Set(['consumer_aadhaar_number']);
-const mask = (key: string, value: string | null) =>
-  value && MASKED.has(key) ? `•••• ${value.replace(/\D/g, '').slice(-4)}` : value;
+/** The audit trail keeps a secret (Aadhaar) masked, like every screen. */
+const mask = (key: string, value: string | null) => (value ? shownFact(key, value) : value);
 
 /**
  * Report details recorded from the reports card (PRD 3.18): what a task finished before
@@ -24,12 +25,17 @@ const mask = (key: string, value: string | null) =>
  */
 @Injectable()
 export class ReportFactsService {
+  private readonly cipher: FieldCipher;
+
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly statuses: ReportStatusService,
     private readonly archive: ReportArchiveService,
     private readonly formats: ReportFormatsStore,
-  ) {}
+    @Inject(ENVIRONMENT) env: Environment,
+  ) {
+    this.cipher = peopleCipher(env);
+  }
 
   async record(
     actor: Actor,
@@ -42,7 +48,7 @@ export class ReportFactsService {
       .from(projects)
       .where(eq(projects.id, projectId));
     if (!project) throw notFound('That project');
-    const entries = Object.entries(input)
+    const entries = Object.entries(withoutMasked(input))
       .map(([key, value]) => [key, value.trim()] as const)
       .filter(([, value]) => value !== '');
     // Any detail a recorded fact or some DISCOM's format prints (Settings → DISCOMs).
@@ -59,6 +65,7 @@ export class ReportFactsService {
     if (entries.length === 0) throw invalid('Fill in at least one detail.');
     const typed = Object.fromEntries(entries);
     const misfits = {
+      ...(await disagreements(this.db, projectId, typed)),
       ...factProblems(typed),
       ...(await serialProblems(this.db, projectId, typed)),
     };
@@ -66,10 +73,14 @@ export class ReportFactsService {
       throw invalid('Some details are not in the right form.', misfits);
     const keys = entries.map(([key]) => key);
     const before = await this.db
-      .select({ key: projectFacts.key, value: projectFacts.value })
+      .select({
+        key: projectFacts.key,
+        value: projectFacts.value,
+        valueEnc: projectFacts.valueEnc,
+      })
       .from(projectFacts)
       .where(and(eq(projectFacts.projectId, projectId), inArray(projectFacts.key, keys)));
-    const old = new Map(before.map((row) => [row.key, row.value]));
+    const old = new Map(before.map((row) => [row.key, openFact(row, this.cipher)]));
     const changed = entries.filter(([key, value]) => old.get(key) !== value);
     if (changed.length > 0) await this.save(actor, projectId, changed, old);
     this.archive.refreshLater(projectId, actor.userId);
@@ -82,16 +93,9 @@ export class ReportFactsService {
     changed: readonly (readonly [string, string])[],
     old: ReadonlyMap<string, string>,
   ) {
-    const now = new Date();
     await this.db.transaction(async (tx) => {
       for (const [key, value] of changed) {
-        await tx
-          .insert(projectFacts)
-          .values({ projectId, key, value, capturedByTaskId: null })
-          .onConflictDoUpdate({
-            target: [projectFacts.projectId, projectFacts.key],
-            set: { value, updatedAt: now },
-          });
+        await saveFact(tx, { projectId, key, value }, this.cipher);
       }
       const labels = changed.map(([key]) => factLabel(key));
       await tx.insert(projectActivities).values({

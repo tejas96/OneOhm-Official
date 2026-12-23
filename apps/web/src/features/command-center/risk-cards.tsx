@@ -4,9 +4,10 @@ import type { RiskItem } from '@oneohm/api-contracts';
 import { type PillTone, StatusPill } from '@oneohm/design-system/web';
 import { ArrowRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
 import { hrefWithTask } from '@/features/projects/task-panel/task-panel-url';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { InfoButton } from './info-button';
 
 const TONE: Readonly<Record<RiskItem['kind'], PillTone>> = {

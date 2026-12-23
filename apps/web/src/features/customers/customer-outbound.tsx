@@ -10,9 +10,10 @@ import {
   MessageSquareText,
   MessagesSquare,
 } from 'lucide-react';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { DeliveryMark } from '@/features/service/whatsapp/message-bubble';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const CHANNEL_ICONS: Readonly<Record<Outbound['channel'], LucideIcon>> = {
   whatsapp: MessageCircle,

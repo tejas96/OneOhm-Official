@@ -1,27 +1,13 @@
-import {
-  customerActions,
-  type DatabaseExecutor,
-  messageTemplates,
-  queueCustomerMessage,
-} from '@oneohm/database';
-import { factLabel, isPresenceKind, templateIsOn } from '@oneohm/domain';
-import { eq } from 'drizzle-orm';
+import { customerActions, type DatabaseExecutor, queueCustomerMessage } from '@oneohm/database';
+import { isPresenceKind } from '@oneohm/domain';
 import { daySpan } from '../../common/notices';
+import { templateOn } from '../send-to-customer/send-deliver';
 import { contactOf } from './visit-capacity';
 import type { VisitRow } from './visit-effects';
 import { bookedMessage, presenceMessage } from './visit-messages';
 import type { VisitTarget } from './visit-reads';
 import { tellVisit, visitContext } from './visit-tell';
 import { VISIT_WORDS } from './visit-words';
-
-export async function templateOn(db: DatabaseExecutor, key: string): Promise<boolean> {
-  const [row] = await db
-    .select({ active: messageTemplates.active })
-    .from(messageTemplates)
-    .where(eq(messageTemplates.key, key))
-    .limit(1);
-  return templateIsOn(key, row);
-}
 
 /**
  * True when booking a day would not reach the customer on WhatsApp: no chat is open and the
@@ -41,6 +27,7 @@ export async function bookedMessageOff(
  * Tells the customer the day the team set: "Booked ✅ …" with [Okay] [Change day] (or the DISCOM
  * date with [I'll be there] [Change day], and its presence ask). Outside the 24-hour window the
  * approved template goes; until it is switched on a service visit keeps its older message.
+ * Answers whether the customer hears of it.
  */
 export async function tellBooked(
   tx: DatabaseExecutor,
@@ -48,7 +35,7 @@ export async function tellBooked(
   row: VisitRow,
   moved: boolean,
   userId: string | null,
-): Promise<void> {
+): Promise<boolean> {
   const ctx = await visitContext(tx, target);
   const key = `visit:${row.id}:${row.day}:${row.slot}:${Date.now()}`;
   // A DISCOM date is always for a project's customer; a lead's survey has no customer yet.
@@ -64,7 +51,7 @@ export async function tellBooked(
       payload: { visitId: row.id, visitKind: row.kind },
       requestedByUserId: userId,
     });
-    await tellVisit(
+    return tellVisit(
       tx,
       ctx,
       () =>
@@ -78,24 +65,23 @@ export async function tellBooked(
       key,
       userId,
     );
-    return;
   }
   if (!ctx.chatOpen && target.serviceRequestId && !(await templateOn(tx, 'visit_booked'))) {
-    await queueCustomerMessage(
+    const queued = await queueCustomerMessage(
       tx,
       target.phone,
       'service_visit_booked',
       {
         customer: target.customerName,
-        topic: factLabel(target.title),
+        topic: target.customerTitle ?? target.title,
         date: daySpan(row.day, row.day),
       },
       `service_visit_booked:${target.serviceRequestId}:${row.day}`,
     );
-    return;
+    return queued && (await templateOn(tx, 'service_visit_booked'));
   }
   const who = await contactOf(tx, row.crewUserIds[0]);
-  await tellVisit(
+  return tellVisit(
     tx,
     ctx,
     () =>

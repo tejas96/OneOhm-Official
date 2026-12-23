@@ -3,10 +3,11 @@
 import type { DocumentRecord } from '@oneohm/api-contracts';
 import { History } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { PersonAvatar } from '@/components/person-avatar';
 import { PhotoGeotagDetail } from '@/features/site-activity/photo-geotag-detail';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { FOLDER_ICONS, folderOf } from './document-kinds';
 import { useFolderLabel, useRelativeTime } from './use-labels';
 

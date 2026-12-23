@@ -2,6 +2,7 @@ import type { QuotationSummary } from '@oneohm/api-contracts';
 import {
   customers,
   type DatabaseExecutor,
+  priceCutWaitsOn,
   projects,
   properties,
   quotations,
@@ -42,20 +43,9 @@ export async function quotationSummaries(
     totalPaise: quotation.totalPaise,
     subsidyPaise: quotation.subsidyPaise,
     effectivePaise: quotation.effectivePaise,
-    discountPendingApproval:
-      quotation.discountPaise > 0 &&
-      quotation.discountApprovedByUserId === null &&
-      needsApproval(quotation.snapshot),
+    discountPendingApproval: priceCutWaitsOn(quotation),
     validUntil: quotation.validUntil,
     createdAt: quotation.createdAt.toISOString(),
     projectId: linked.find((project) => project.quotationId === quotation.id)?.id ?? null,
   }));
-}
-
-function needsApproval(snapshot: unknown): boolean {
-  return (
-    typeof snapshot === 'object' &&
-    snapshot !== null &&
-    (snapshot as { discountNeedsApproval?: boolean }).discountNeedsApproval === true
-  );
 }

@@ -3,8 +3,9 @@
 import type { MoneyDeposit } from '@oneohm/api-contracts';
 import { Card, CardHeader, ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { ListSkeleton } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { matchesSearch, useSearchParam } from '@/lib/use-search-param';
 import { FinanceSearch } from '../finance-search';
 import { useDeposits } from './use-cash';

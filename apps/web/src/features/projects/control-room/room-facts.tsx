@@ -4,11 +4,12 @@ import type { ProjectDetail } from '@oneohm/api-contracts';
 import { cn } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { Phone } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { PersonAvatar } from '@/components/person-avatar';
 import { OfficeName } from '@/features/discom/office-name';
 import { formatPhone } from '@/lib/format/contact';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 function Cell({
   label,

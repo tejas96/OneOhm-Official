@@ -10,7 +10,7 @@ import {
   Textarea,
   useToast,
 } from '@oneohm/design-system/web';
-import { formatKwp } from '@oneohm/shared';
+import { formatKwp, todayIn } from '@oneohm/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -108,7 +108,12 @@ export function IssueWorkOrderDialog({
           />
         </Field>
         <Field label={t('dueDate')} hint={t('dueHint')} error={form.fieldErrors.dueDate}>
-          <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+          <Input
+            type="date"
+            min={todayIn()}
+            value={dueDate}
+            onChange={(event) => setDueDate(event.target.value)}
+          />
         </Field>
         <Field label={t('scope')} error={form.fieldErrors.scope}>
           <Textarea value={scope} rows={3} onChange={(event) => setScope(event.target.value)} />

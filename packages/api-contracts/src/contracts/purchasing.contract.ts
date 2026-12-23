@@ -8,13 +8,16 @@ import {
   requestDecisionSchema,
   requestOrderInputSchema,
   requestRejectionSchema,
-  vendorAdvanceInputSchema,
-  vendorAdvancePaySchema,
-  vendorAdvanceSchema,
-  vendorAdvanceStatusSchema,
   vendorProfileSchema,
   vendorScorecardSchema,
 } from '../schemas/purchasing.schema';
+import {
+  vendorAdvanceInputSchema,
+  vendorAdvancePaySchema,
+  vendorAdvanceRefundSchema,
+  vendorAdvanceSchema,
+  vendorAdvanceStatusSchema,
+} from '../schemas/vendor-advance.schema';
 
 const c = initContract();
 const idParams = z.object({ id: idSchema });
@@ -113,6 +116,22 @@ const advances = c.router({
     pathParams: idParams,
     body: c.noBody(),
     responses: { 200: vendorAdvanceSchema },
+  },
+  refund: {
+    method: 'POST',
+    path: '/finance/vendor-advances/:id/refund',
+    pathParams: idParams,
+    body: vendorAdvanceRefundSchema,
+    responses: { 200: vendorAdvanceSchema },
+    summary: 'The vendor sent advance money back: all that is open, or a part.',
+  },
+  move: {
+    method: 'POST',
+    path: '/finance/vendor-advances/:id/move',
+    pathParams: idParams,
+    body: z.object({ purchaseOrderId: idSchema }),
+    responses: { 200: vendorAdvanceSchema },
+    summary: 'The open money goes to another order of the same vendor.',
   },
 });
 

@@ -27,7 +27,8 @@
       "confirmed": "Confirmed",
       "done": "Done",
       "cancelled": "Cancelled",
-      "missed": "Missed"
+      "missed": "Missed",
+      "notNeeded": "Not needed"
     },
     "proposedHint": "The customer picked this day. Confirm it, or set another day.",
     "customerConfirmed": "Customer confirmed",
@@ -39,6 +40,12 @@
     "confirm": "Confirm",
     "done": "Mark done",
     "cancel": "Cancel visit",
+    "cancelAsk": {
+      "title": "Cancel this visit?",
+      "told": "The customer is told that nobody comes.",
+      "quiet": "The customer is not told on WhatsApp. Tell them yourself.",
+      "keep": "Keep visit"
+    },
     "taskDiffers": "Task starts {task}, visit is {visit}",
     "bookAgain": "Book again and tell the customer",
     "bookQuiet": "Book",
@@ -57,6 +64,8 @@
       "failed": "Visits could not be loaded. Try again.",
       "empty": "No visits in these days.",
       "call": "Call {name}"
-    }
+    },
+    "savedQuiet": "Visit saved. The customer is not told on WhatsApp. Tell them yourself.",
+    "cancelledQuiet": "Visit cancelled. The customer is not told on WhatsApp. Tell them yourself."
   }
 }

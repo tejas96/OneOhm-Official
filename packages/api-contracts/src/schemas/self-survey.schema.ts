@@ -26,6 +26,8 @@ export const selfSurveyViewSchema = z.object({
   askAgain: z.array(surveyItemSchema),
   /** Which choices the team has: ask again and book a visit only while the survey waits for the check. */
   canCheck: z.boolean(),
+  /** After asking again: the customer hears of it on WhatsApp (false: in the app only). */
+  told: z.boolean().optional(),
 });
 export type SelfSurveyView = z.infer<typeof selfSurveyViewSchema>;
 

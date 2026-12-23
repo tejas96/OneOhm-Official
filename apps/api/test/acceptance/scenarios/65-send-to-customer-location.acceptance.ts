@@ -45,7 +45,7 @@ describe('Send to customer: ask location', () => {
       buttons: ['📍 Send location'],
     });
     expect(offer?.preview?.body).toMatch(
-      /^Please share the location of your \*.+\* home so our team finds it easily\.$/,
+      /^Please share the location of your \*.+ home\* so our team finds it easily\.$/,
     );
     if (!offer?.request) throw new Error('no offer');
     const sent = await sendTo(admin, scope, offer.request);
@@ -184,7 +184,7 @@ describe('Send to customer: ask location', () => {
     const scope = { projectId: sale.project.id };
     await sendTo(admin, scope, { action: 'ask_location', propertyId: customer.propertyId });
     expect((await lastOf(customer.phone, 'location_request'))?.body).toMatch(
-      /^कृपया तुमच्या \*.+\* घराचे लोकेशन पाठवा/,
+      /^कृपया तुमच्या \*.+ घराचे\* लोकेशन पाठवा/,
     );
     const [action] = await actionsOf(customer.customerId, 'location');
     await admin.post(`/document-requests/${action?.id}/cancel`);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatValue, readableAction, readableKey, summarise, viewEntry } from './audit-format';
+import { readableAction, readableKey, summarise, viewEntry } from './audit-format';
+import { valueText } from './audit-value';
 
 describe('readableAction', () => {
   it('turns a code into a sentence', () => {
@@ -8,31 +9,62 @@ describe('readableAction', () => {
 });
 
 describe('readableKey', () => {
-  it('splits camelCase and drops the Paise suffix', () => {
-    expect(readableKey('flagDistanceM')).toBe('Flag distance m');
+  it('splits camelCase and drops the unit', () => {
+    expect(readableKey('flagDistanceM')).toBe('Flag distance');
     expect(readableKey('discountPaise')).toBe('Discount');
+    expect(readableKey('startMin')).toBe('Start time');
+    expect(readableKey('taxRateBp')).toBe('Tax rate');
+    expect(readableKey('dcr')).toBe('DCR');
     expect(readableKey('city')).toBe('City');
   });
 });
 
-describe('formatValue', () => {
+describe('valueText', () => {
   it('shows empty values as a dash and nested data as JSON', () => {
-    expect(formatValue('x', null)).toBe('—');
-    expect(formatValue('x', { a: 1 })).toBe('{\n  "a": 1\n}');
-    expect(formatValue('flagged', true)).toBe('true');
+    expect(valueText('x', null)).toBe('—');
+    expect(valueText('x', { a: 1 })).toBe('{\n  "a": 1\n}');
   });
 
-  it('shows Paise as rupees', () => {
-    expect(formatValue('discountPaise', 150000)).toContain('1,500');
+  it('gives a number its unit', () => {
+    expect(valueText('discountPaise', 150000)).toContain('1,500');
+    expect(valueText('startMin', 690)).toBe('11:30 am');
+    expect(valueText('taxRateBp', 500)).toBe('5 %');
+    expect(valueText('systemWp', 5500)).toBe('5.5 kW');
+    expect(valueText('wattageWp', 600)).toBe('600 W');
+    expect(valueText('flagDistanceM', 200)).toBe('200 m');
+    expect(valueText('floors', 2)).toBe('2');
+  });
+
+  it('says yes, no, a day and a stored key in words', () => {
+    expect(valueText('dcr', false)).toBe('No');
+    expect(valueText('flagged', true)).toBe('Yes');
+    expect(valueText('day', '2026-12-23')).toBe('23 Dec 2026');
+    expect(valueText('method', 'bank_transfer')).toBe('Bank transfer');
+    expect(valueText('note', 'ask Ravi first')).toBe('ask Ravi first');
+  });
+
+  it('names a right with the words from Settings', () => {
+    const words = (value: string) => (value === 'finance.view' ? 'See finance' : undefined);
+    expect(valueText('rightsAdded', ['finance.view'], words)).toBe('See finance');
   });
 });
 
 describe('summarise', () => {
-  it('joins simple values and skips nested ones', () => {
-    expect(summarise({ city: 'Sangli', floors: 1, extra: { a: 1 }, none: null })).toBe(
-      'city: Sangli · floors: 1',
-    );
+  it('joins simple values and skips nested ones, blanks and codes', () => {
+    expect(
+      summarise({
+        city: 'Sangli',
+        taxRateBp: 500,
+        extra: { a: 1 },
+        none: null,
+        taskId: '0dfb2213-ca09-4d76-82ba-98b1d46f283c',
+      }),
+    ).toBe('City: Sangli · Tax rate: 5 %');
     expect(summarise(null)).toBe('');
+  });
+
+  it('says what a value was before', () => {
+    expect(summarise({ before: { name: 'A' }, after: { name: 'B' } })).toBe('Name: A → B');
   });
 });
 

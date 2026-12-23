@@ -13,9 +13,10 @@ import {
 import { formatInr } from '@oneohm/shared';
 import { ArrowRight, Check, ChevronRight, Undo2 } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan, useCurrentUser } from '@/providers/current-user';
 import { ChangeImpactView } from './change-impact-view';
 import { useChangeActions, useProjectChanges } from './use-project-changes';

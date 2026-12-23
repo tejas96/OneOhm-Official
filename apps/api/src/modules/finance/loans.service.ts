@@ -16,6 +16,7 @@ import { conflict, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { tellLoanNews } from '../journey/loan-news';
 import { FinanceService } from '../projects/finance.service';
+import { assertNotCancelled } from '../projects/project-open';
 import { readLoans } from './loan-read';
 import { type LoanInput, syncTranches } from './loan-tranches';
 
@@ -104,6 +105,7 @@ export class LoansService {
     projectId: string,
     input: DisbursementInput,
   ): Promise<ProjectLoan> {
+    await assertNotCancelled(this.db, projectId);
     const loan = await this.one(projectId);
     if (!loan.bankMilestoneId) {
       throw conflict('This project has no bank share in its payment schedule.');

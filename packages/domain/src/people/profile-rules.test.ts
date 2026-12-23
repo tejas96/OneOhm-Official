@@ -42,6 +42,17 @@ describe('profileProblems', () => {
     });
   });
 
+  it('refuses a joining day before the person was 16', () => {
+    const born = { dateOfBirth: '2005-06-15' };
+    expect(profileProblems({ ...born, joinedOn: '1950-01-01' }, today)).toEqual({
+      joinedOn: 'joined_too_young',
+    });
+    expect(profileProblems({ ...born, joinedOn: '2021-06-14' }, today)).toEqual({
+      joinedOn: 'joined_too_young',
+    });
+    expect(profileProblems({ ...born, joinedOn: '2021-06-15' }, today)).toEqual({});
+  });
+
   it('refuses a future joining day, odd experience, a bad pincode and the same phone', () => {
     expect(
       profileProblems(

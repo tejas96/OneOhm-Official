@@ -17,12 +17,17 @@ import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { parseNumber } from '@/lib/forms/checks';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
+import { CashSourceField, useCashSource } from '../cash-source';
 import { useInvalidateFinance } from '../use-finance';
 
 type Milestone = ProjectDetail['milestones'][number];
 const METHODS = ['bank_transfer', 'upi', 'razorpay', 'cheque', 'cash'] as const;
 type Method = (typeof METHODS)[number];
 const CREDIT = 'credit';
+
+/** TDS the customer kept never reached OneOhm, so it cannot be sent back. */
+const receivedOf = (milestone: Milestone) => milestone.paidPaise - (milestone.tdsPaise ?? 0);
 
 const rupees = (paise: number) => (paise > 0 ? String(paise / 100) : '');
 
@@ -50,15 +55,16 @@ export function RefundDialog({
   const invalidate = useInvalidateFinance();
   const form = useApiForm();
   const checkT = useTranslations('checks');
-  const [checks, setChecks] = useState<Record<string, string>>({});
+  const [checks, setChecks] = useFoundChecks();
   const fieldError = (key: string) => checks[key] ?? form.fieldErrors[key];
-  const paidTowards = milestones.filter((m) => m.payer === 'customer' && m.paidPaise > 0);
+  const paidTowards = milestones.filter((m) => m.payer === 'customer' && receivedOf(m) > 0);
   const [source, setSource] = useState(creditPaise > 0 ? CREDIT : (paidTowards[0]?.id ?? CREDIT));
   const [amount, setAmount] = useState(creditPaise > 0 ? rupees(creditPaise) : '');
   const [method, setMethod] = useState<Method>('bank_transfer');
   const [paidOn, setPaidOn] = useState(todayIn());
   const [reference, setReference] = useState('');
   const [reason, setReason] = useState('');
+  const cash = useCashSource(method, form);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -87,6 +93,7 @@ export function RefundDialog({
               paidOn,
               reference: reference.trim() || null,
               reason: reason.trim(),
+              ...cash.body,
             },
           }),
           201,
@@ -101,7 +108,7 @@ export function RefundDialog({
 
   const sources = [
     ...(creditPaise > 0 ? [{ value: CREDIT, label: t('fromCredit'), paise: creditPaise }] : []),
-    ...paidTowards.map((m) => ({ value: m.id, label: m.label, paise: m.paidPaise })),
+    ...paidTowards.map((m) => ({ value: m.id, label: m.label, paise: receivedOf(m) })),
   ];
 
   return (
@@ -180,6 +187,7 @@ export function RefundDialog({
         >
           <Textarea value={reason} rows={2} onChange={(event) => setReason(event.target.value)} />
         </Field>
+        <CashSourceField cash={cash} className="sm:col-span-2" />
         <div className="sm:col-span-2">
           <FormError message={form.error} />
         </div>

@@ -105,6 +105,9 @@ describe('The instant estimate after onboarding', () => {
     // No tap yet: the owner calls today.
     const [lead] = await leadsOf(phone);
     expect(lead?.next_action_on).toBe(today());
+    // "Ground only" is 0 floors, as on the office form.
+    expect(lead?.floors).toBe(0);
+    expect(notes).toContain('Roof: RCC, ground floor only');
     expect(lead?.next_action_note).toBe(`Call — estimate sent (${kw}, ${price})`);
     expect((await chatOf(phone)).state).toBe('onboard:done');
   });

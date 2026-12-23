@@ -7,11 +7,13 @@ import { AssignmentConfirmService } from './assignment-confirm.service';
 import { BudgetCheckService } from './budget-check.service';
 import { EscalationPolicyService } from './escalation-policy.service';
 import { FinanceService } from './finance.service';
+import { ProjectCancelService } from './project-cancel.service';
 import { ProjectCreationService } from './project-creation.service';
 import { ProjectReadService } from './project-read.service';
 import { ProjectTeamController } from './project-team.controller';
 import { ProjectTeamService } from './project-team.service';
 import { ProjectsController, TasksController } from './projects.controller';
+import { SealFactsService } from './seal-facts.service';
 import { TaskFlowService } from './task-flow.service';
 import { TasksService } from './tasks.service';
 
@@ -21,6 +23,7 @@ import { TasksService } from './tasks.service';
   providers: [
     BudgetCheckService,
     ProjectCreationService,
+    ProjectCancelService,
     ProjectReadService,
     FinanceService,
     TasksService,
@@ -30,6 +33,7 @@ import { TasksService } from './tasks.service';
     ProjectTeamService,
     AssignmentConfirmService,
     EscalationPolicyService,
+    SealFactsService,
   ],
   exports: [FinanceService, TasksService],
 })

@@ -7,11 +7,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
+import { FormError } from '@/components/form-error';
 import { AUTO_CONTRACTOR } from '@/features/projects/team/contractor-field';
 import { useTeamOptions } from '@/features/projects/team/use-team-options';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { ApiError, describeError } from '@/lib/api/api-error';
 import { parseNumber } from '@/lib/forms/checks';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { useDiscoms, useProperty } from '../builder/property-summary';
 import { CreateTeamSection } from './create-team-section';
 import { LoanFields, leadLoanChoice, lenderFields } from './loan-fields';
@@ -19,9 +21,8 @@ import { DEFAULT_PLAN, PaymentPlanField } from './payment-plan-field';
 import { ProjectFactsSummary } from './project-facts-summary';
 
 /**
- * Accepted quotation → project (PRD 3.8, Flow A step 7): confirm the type and subsidy,
- * DISCOM, loan, options, team and contractor; the API then generates the tasks, assigns
- * them within that team and activates the payments.
+ * Accepted quotation → project (PRD 3.8, Flow A step 7): confirm type, DISCOM, loan and
+ * team; the API then makes the tasks and the payments.
  */
 export function CreateProjectDialog({
   quotation,
@@ -56,8 +57,7 @@ export function CreateProjectDialog({
   const [contractor, setContractor] = useState<string>(AUTO_CONTRACTOR);
   const [team, setTeam] = useState<string[]>([]);
   const [plan, setPlan] = useState<string>(DEFAULT_PLAN);
-  const [checks, setChecks] = useState<Record<string, string>>({});
-
+  const [checks, setChecks] = useFoundChecks();
   const site = property.data;
   useEffect(() => {
     if (!site) return;
@@ -96,7 +96,11 @@ export function CreateProjectDialog({
         tone: 'success',
         title: t('created', { code: project.code }),
         description: [
-          t('createdDetail', { tasks: project.tasks, unassigned: project.unassigned }),
+          // A proposed person is not the owner until a manager confirms (QA A-39).
+          t('createdDetail', {
+            tasks: project.tasks,
+            noOwner: project.unassigned + project.toConfirm,
+          }),
           project.toConfirm > 0 ? teamT('toConfirm', { count: project.toConfirm }) : '',
         ].join(' '),
       });
@@ -120,8 +124,7 @@ export function CreateProjectDialog({
       if (amount === null || amount <= 0) found.loanPaise = checkT('positiveAmount');
     }
     setChecks(found);
-    if (Object.keys(found).length > 0) return;
-    create.mutate();
+    if (Object.keys(found).length === 0) create.mutate();
   };
 
   return (
@@ -236,14 +239,7 @@ export function CreateProjectDialog({
             description={t('nameChangeHint')}
           />
         </div>
-        {create.isError && (
-          <p
-            role="alert"
-            className="rounded-lg bg-overdue-tint px-3 py-2.5 type-body-sm text-overdue"
-          >
-            {describeError(create.error)}
-          </p>
-        )}
+        <FormError message={create.isError ? describeError(create.error) : null} />
       </form>
     </Dialog>
   );

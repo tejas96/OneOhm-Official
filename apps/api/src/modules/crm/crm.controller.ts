@@ -1,15 +1,18 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Inject } from '@nestjs/common';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
 import { type Actor, assertCan } from '../../common/auth/actor';
 import { CurrentActor } from '../../common/auth/auth.decorators';
+import { DATABASE, type Database } from '../../config/core.module';
 import { apiContract } from '../../contract';
 import { CustomerActivityService } from './customer-activity.service';
 import { CustomersService } from './customers.service';
 import { LeadsService } from './leads.service';
+import { assertSiteAccess } from './site-access';
 
 @Controller()
 export class CrmController {
   constructor(
+    @Inject(DATABASE) private readonly db: Database,
     private readonly leads: LeadsService,
     private readonly customers: CustomersService,
     private readonly activity: CustomerActivityService,
@@ -67,6 +70,7 @@ export class CrmController {
       },
       getProperty: async ({ params }) => {
         assertCan(actor, 'customers.view', 'quotations.create');
+        await assertSiteAccess(this.db, actor, params.id);
         return { status: 200, body: await this.customers.propertyWithCustomer(params.id) };
       },
       addProperty: async ({ params, body }) => {

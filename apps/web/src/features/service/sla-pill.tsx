@@ -2,7 +2,8 @@
 
 import type { SlaStateValue } from '@oneohm/api-contracts';
 import { type PillTone, StatusPill } from '@oneohm/design-system/web';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const TONE: Readonly<Record<SlaStateValue, PillTone>> = {
   on_track: 'onTrack',

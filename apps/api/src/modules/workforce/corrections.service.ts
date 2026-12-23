@@ -116,6 +116,8 @@ export class CorrectionsService {
     approve: boolean,
     note?: string | null,
   ): Promise<AttendanceCorrection> {
+    if (!approve && !note?.trim())
+      throw invalid('Say why the correction is not approved.', { note: 'Needed to decline.' });
     await this.db.transaction(async (tx) => {
       const [row] = await tx
         .update(attendanceCorrections)
@@ -140,7 +142,7 @@ export class CorrectionsService {
       await notify(
         tx,
         { userId: row.userId },
-        STAFF_NOTICES.correctionDecided(id, approve, row.workDate),
+        STAFF_NOTICES.correctionDecided(id, approve, row.workDate, note),
       );
       await recordAudit(
         tx,
@@ -148,6 +150,7 @@ export class CorrectionsService {
         `attendance.correction_${approve ? 'approved' : 'rejected'}`,
         'attendance_correction',
         id,
+        note?.trim() ? { note: note.trim() } : undefined,
       );
     });
     const [decided] = await this.list(eq(attendanceCorrections.id, id));

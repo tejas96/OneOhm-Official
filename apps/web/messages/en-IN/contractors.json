@@ -56,7 +56,8 @@
       "keepAccount": "Saved: {account}. Leave empty to keep it.",
       "terms": "Payment terms",
       "skills": "Kinds of work their crews take",
-      "serviceAreasHint": "Separate places with commas, for example Sangli, Miraj, Kupwad."
+      "serviceAreasHint": "Separate places with commas, for example Sangli, Miraj, Kupwad.",
+      "bankHint": "Used to pay this contractor's approved bills straight from Finance."
     },
     "create": {
       "title": "Add a contractor",
@@ -193,14 +194,15 @@
       "rework": "Less rework",
       "retention": "Less retention",
       "tds": "Less TDS",
-      "advances": "Less advances paid",
+      "advances": "Less advances",
       "payableNet": "Work order payment",
       "payableRetention": "Retention release",
       "dueOn": "Due {date}",
       "payable": {
         "pending": "Pending",
         "approved": "Approved",
-        "paid": "Paid"
+        "paid": "Paid",
+        "cancelled": "Cancelled"
       },
       "reworkLog": "Rework",
       "advanceLog": "Advances",

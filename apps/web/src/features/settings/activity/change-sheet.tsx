@@ -3,9 +3,11 @@
 import type { AuditEntry } from '@oneohm/api-contracts';
 import { Badge, Sheet } from '@oneohm/design-system/web';
 import { ArrowRight } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { readableAction, viewEntry } from './audit-format';
+import { useAuditWords } from './use-audit-words';
 
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
@@ -35,7 +37,7 @@ export function ChangeSheet({
 }) {
   const t = useTranslations('settings.activity');
   const format = useFormatter();
-  const view = viewEntry(entry?.data ?? null);
+  const view = viewEntry(entry?.data ?? null, useAuditWords());
   return (
     <Sheet
       open={entry !== null}
@@ -55,7 +57,10 @@ export function ChangeSheet({
             <dl className="flex flex-col gap-2">
               <Row label={t('columns.who')}>{entry.actor?.name ?? t('system')}</Row>
               <Row label={t('columns.record')}>
-                <Badge variant="outline">{entry.entity.replace(/_/g, ' ')}</Badge>
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">{entry.entity.replace(/_/g, ' ')}</Badge>
+                  {entry.recordName}
+                </span>
               </Row>
               <Row label={t('sheet.recordId')}>
                 <span className="select-all font-mono text-[0.8125rem]">{entry.entityId}</span>

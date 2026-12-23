@@ -1,7 +1,13 @@
 'use client';
 
 import { DELIVERY_STATES, type Delivery } from '@oneohm/api-contracts';
-import { EmptyState, ResponsiveTable, Select, type TableColumn } from '@oneohm/design-system/web';
+import {
+  cn,
+  EmptyState,
+  ResponsiveTable,
+  Select,
+  type TableColumn,
+} from '@oneohm/design-system/web';
 import { Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ListPager } from '@/components/list-pager';
@@ -23,13 +29,23 @@ const PAGING: PagingMode = 'more';
 
 const emptyKey = (filter: Filter) => (filter === ALL ? 'empty.all' : 'empty.filtered');
 
-/** WhatsApp numbers read as phone numbers; app alerts go to a person's id. */
-function useRecipient() {
+/** Who it went to: their name, and the number when it went to one. */
+function Recipient({ delivery }: { readonly delivery: Delivery }) {
   const t = useTranslations('service.log');
-  return (delivery: Delivery) =>
-    delivery.recipient.startsWith('+')
-      ? formatPhone(delivery.recipient)
-      : t('appUser', { id: delivery.recipient.slice(0, 8) });
+  const phone = delivery.recipient.startsWith('+') ? formatPhone(delivery.recipient) : null;
+  const name = delivery.recipientName ?? (phone ? null : t('someone'));
+  return (
+    <span className="flex flex-col gap-0.5">
+      {name && <span className="text-ink [overflow-wrap:anywhere]">{name}</span>}
+      {phone && (
+        <span
+          className={cn('whitespace-nowrap tabular-nums', name && 'type-body-sm text-ink-muted')}
+        >
+          {phone}
+        </span>
+      )}
+    </span>
+  );
 }
 
 /**
@@ -39,12 +55,11 @@ function useRecipient() {
  */
 export function MessageLogPanel() {
   const t = useTranslations('service.log');
-  const recipient = useRecipient();
   const [filter, setFilter] = useChoiceParam<Filter>('state', FILTERS, ALL);
   const { draft, setDraft, search } = useSearchParam();
   const log = useDeliveryLog(filter === ALL ? undefined : filter, search, PAGING);
   // The state is checked again here, so an older API that ignores it still shows the right
-  // rows. The search is not: it also matches customer names the rows do not carry.
+  // rows. The search is not: it matches in more ways than a row can be checked for here.
   const rows = log.items.filter((row) => filter === ALL || row.state === filter);
 
   const columns: readonly TableColumn<Delivery>[] = [
@@ -64,9 +79,7 @@ export function MessageLogPanel() {
     {
       key: 'recipient',
       header: t('columns.recipient'),
-      cell: (delivery) => (
-        <span className="whitespace-nowrap tabular-nums">{recipient(delivery)}</span>
-      ),
+      cell: (delivery) => <Recipient delivery={delivery} />,
     },
     {
       key: 'state',

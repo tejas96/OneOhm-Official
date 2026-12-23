@@ -1,10 +1,11 @@
+import { otherYear, todayIn } from '@oneohm/shared';
 import { BUSINESS_TIME_ZONE } from '@/lib/dates';
 
-const day = new Intl.DateTimeFormat('en-IN', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: BUSINESS_TIME_ZONE,
-});
-
-/** "12 Oct" in India time for an instant. */
-export const dayOf = (instant: string) => day.format(new Date(instant));
+/** "12 Oct" in India time for an instant; "12 Oct 2025" in another year. */
+export const dayOf = (instant: string) =>
+  new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    ...otherYear(todayIn(BUSINESS_TIME_ZONE, new Date(instant))),
+    timeZone: BUSINESS_TIME_ZONE,
+  }).format(new Date(instant));

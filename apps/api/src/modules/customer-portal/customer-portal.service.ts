@@ -20,6 +20,7 @@ import {
 import { announceServiceRequest } from '../../common/service-request-notice';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
+import { commissionedOn } from '../after-sales/commissioned-on';
 import { CatalogService } from '../catalog/catalog.service';
 import { LeadIntakeService } from '../crm/lead-intake.service';
 import { customerReferrals } from '../referrals/customer-referrals.read';
@@ -173,6 +174,9 @@ export class CustomerPortalService {
     input: { projectId: string; rating: number; comment?: string | undefined },
   ): Promise<void> {
     await this.ownProject(customerId, input.projectId);
+    // "From the first visit to switch-on": before that the stars would judge work not done.
+    if (!(await commissionedOn(this.db, input.projectId)))
+      throw conflict('You can rate us once your system is switched on.', 'not_switched_on');
     const comment = input.comment?.trim() || null;
     await this.db.transaction(async (tx) => {
       const kept = await tx

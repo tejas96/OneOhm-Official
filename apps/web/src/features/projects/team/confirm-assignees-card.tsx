@@ -2,7 +2,8 @@
 
 import type { ProjectDetail, ProjectTask } from '@oneohm/api-contracts';
 import { Card, CardHeader } from '@oneohm/design-system/web';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { isProposed, ProposalActions } from './proposal-actions';
 

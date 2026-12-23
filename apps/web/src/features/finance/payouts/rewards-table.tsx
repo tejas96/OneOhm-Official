@@ -3,8 +3,9 @@
 import type { ReferralReward } from '@oneohm/api-contracts';
 import { ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import { formatInr, formatKwp } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { formatPhone } from '@/lib/format/contact';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { type PayoutActions, PayoutStatus } from './payout-status';
 import { RewardUpi } from './reward-upi';
 import type { PayoutTarget } from './use-payouts';

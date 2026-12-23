@@ -5,6 +5,7 @@ import { type Actor, can } from '../../common/auth/actor';
 import { forbidden, invalid, notFound } from '../../common/http/errors';
 import { leadVisibility } from '../crm/lead-read';
 import { canUploadDocuments, canViewAllDocuments } from './document-access';
+import { visiblePapers } from './document-reach';
 import { currentProjectFiles, presentDocuments } from './document-read';
 
 interface LeadSite {
@@ -75,7 +76,10 @@ export async function leadFilesScope(
   const onLead = eq(documents.leadId, leadId);
   const mine = lead.customerId ? or(onLead, eq(documents.customerId, lead.customerId)) : onLead;
   const conditions: SQL[] = [mine as SQL, isNull(documents.projectId), isNull(documents.taskId)];
-  if (!canViewAllDocuments(actor)) conditions.push(eq(documents.uploadedByUserId, actor.userId));
+  const visible = canViewAllDocuments(actor)
+    ? visiblePapers(actor)
+    : eq(documents.uploadedByUserId, actor.userId);
+  if (visible) conditions.push(visible);
   return and(...conditions) as SQL;
 }
 

@@ -1,4 +1,5 @@
 import type { LeadDetail } from '@oneohm/api-contracts';
+import { dayText } from '@oneohm/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb } from '../support/db';
 import { Session } from '../support/http';
@@ -67,7 +68,7 @@ describe('Lead history', () => {
     const day = addDays(today(), 2);
     await sales.patch(`/leads/${created.id}`, { nextActionOn: day, nextActionTime: '11:00' });
     expect((await lead(created.id)).nextActionTime).toBe('11:00');
-    expect(await notes(created.id)).toContain(`Next action on ${day} at 11:00.`);
+    expect(await notes(created.id)).toContain(`Next action on ${dayText(day)} at 11:00.`);
 
     await sales.patch(`/leads/${created.id}`, { nextActionOn: addDays(today(), 3) });
     expect((await lead(created.id)).nextActionTime).toBeNull();

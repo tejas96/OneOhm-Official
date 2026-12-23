@@ -1,52 +1,10 @@
 'use client';
 
-import type { Person, Role } from '@oneohm/api-contracts';
+import type { Role } from '@oneohm/api-contracts';
 import { Field, Input } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
+import type { PersonDraft } from './person-draft';
 import { RolePicker } from './role-picker';
-
-export interface PersonDraft {
-  readonly fullName: string;
-  readonly email: string;
-  readonly phone: string;
-  readonly employeeCode: string;
-  readonly designation: string;
-  readonly roleIds: readonly string[];
-}
-
-export const EMPTY_PERSON: PersonDraft = {
-  fullName: '',
-  email: '',
-  phone: '',
-  employeeCode: '',
-  designation: '',
-  roleIds: [],
-};
-
-export function draftFrom(person: Person): PersonDraft {
-  return {
-    fullName: person.fullName,
-    email: person.email ?? '',
-    phone: person.phone ?? '',
-    employeeCode: person.employeeCode ?? '',
-    designation: person.designation ?? '',
-    roleIds: person.roles.map((role) => role.id),
-  };
-}
-
-const orNull = (value: string) => (value.trim() === '' ? null : value.trim());
-
-/** The request body both forms send; blanks become "not set". */
-export function bodyFrom(draft: PersonDraft) {
-  return {
-    fullName: draft.fullName,
-    email: orNull(draft.email),
-    phone: orNull(draft.phone),
-    employeeCode: orNull(draft.employeeCode),
-    designation: orNull(draft.designation),
-    roleIds: [...draft.roleIds],
-  };
-}
 
 /** Name, sign-in details and roles: the same fields to add or edit a person. */
 export function PersonFields({
@@ -55,6 +13,7 @@ export function PersonFields({
   roles,
   errors,
   phoneRequired = false,
+  signInLocked = false,
 }: {
   readonly draft: PersonDraft;
   readonly onChange: (next: PersonDraft) => void;
@@ -62,6 +21,8 @@ export function PersonFields({
   readonly errors: Readonly<Record<string, string>>;
   /** New people need a mobile number: it is how they sign in and set a password. */
   readonly phoneRequired?: boolean;
+  /** Their role is beyond the editor's own permissions: how they sign in stays as it is. */
+  readonly signInLocked?: boolean;
 }) {
   const t = useTranslations('team.form');
   const set = (key: keyof Omit<PersonDraft, 'roleIds'>) => (value: string) =>
@@ -75,11 +36,13 @@ export function PersonFields({
           autoComplete="off"
         />
       </Field>
+      {signInLocked && <p className="type-body-sm text-ink-muted">{t('signInLocked')}</p>}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t('email')} hint={t('emailHint')} error={errors.email}>
           <Input
             type="email"
             value={draft.email}
+            disabled={signInLocked}
             onChange={(event) => set('email')(event.target.value)}
             autoComplete="off"
           />
@@ -94,6 +57,7 @@ export function PersonFields({
             type="tel"
             inputMode="tel"
             value={draft.phone}
+            disabled={signInLocked}
             onChange={(event) => set('phone')(event.target.value)}
             autoComplete="off"
           />
@@ -101,6 +65,7 @@ export function PersonFields({
         <Field label={t('employeeCode')} error={errors.employeeCode}>
           <Input
             value={draft.employeeCode}
+            disabled={signInLocked}
             onChange={(event) => set('employeeCode')(event.target.value)}
             className="font-mono"
           />

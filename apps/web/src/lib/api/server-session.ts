@@ -2,6 +2,7 @@ import 'server-only';
 import type { CurrentUser } from '@oneohm/api-contracts';
 import { cookies, headers } from 'next/headers';
 import { SESSION_COOKIE } from './contract';
+import { signInAgainPath } from './session-ended';
 
 const API = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4200';
 
@@ -41,10 +42,10 @@ export async function currentUser(): Promise<CurrentUser | null> {
   return session.kind === 'user' ? session.user : null;
 }
 
-/** Sign-in, coming back to the page that was asked for (only a path on this site). */
+/**
+ * Sign-in for someone whose session the API refuses (someone with none is sent there by the
+ * proxy): it says the session ended, and comes back to the page that was asked for.
+ */
 export async function signInPath(): Promise<string> {
-  const path = (await headers()).get(PATH_HEADER);
-  return path?.startsWith('/') && !path.startsWith('//') && path !== '/'
-    ? `/sign-in?next=${encodeURIComponent(path)}`
-    : '/sign-in';
+  return signInAgainPath((await headers()).get(PATH_HEADER) ?? '/');
 }

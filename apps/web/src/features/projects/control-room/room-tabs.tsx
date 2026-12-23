@@ -50,7 +50,7 @@ export function RoomTabs({
         return (
           <div className="flex max-w-4xl flex-col gap-8">
             <ReportReadiness projectId={project.id} reports={project.reports} />
-            <RecordedDetails facts={project.facts} />
+            <RecordedDetails facts={project.facts} tasks={project.tasks} />
           </div>
         );
       case 'activity':

@@ -8,6 +8,7 @@ import { type FormEvent, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { CashSourceField, useCashSource } from '../../finance/cash-source';
 import { useRefreshPurchasing } from '../use-purchasing';
 
 const METHODS = ['bank_transfer', 'upi', 'cheque', 'cash'] as const;
@@ -30,10 +31,12 @@ export function PayAdvanceDialog({
   const [method, setMethod] = useState<Method>('bank_transfer');
   const [paidOn, setPaidOn] = useState(todayIn());
   const [reference, setReference] = useState('');
+  const cash = useCashSource(method, form);
 
   const close = () => {
     setReference('');
     setPaidOn(todayIn());
+    cash.clear();
     form.reset();
     onClose();
   };
@@ -46,7 +49,7 @@ export function PayAdvanceDialog({
         expectStatus(
           api.purchasing.advances.pay({
             params: { id: advance.id },
-            body: { method, paidOn, reference },
+            body: { method, paidOn, reference, ...cash.body },
           }),
           200,
         ),
@@ -112,6 +115,7 @@ export function PayAdvanceDialog({
         >
           <Input value={reference} onChange={(event) => setReference(event.target.value)} />
         </Field>
+        <CashSourceField cash={cash} className="sm:col-span-2" />
         <div className="sm:col-span-2">
           <FormError message={form.error} />
         </div>

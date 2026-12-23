@@ -13,8 +13,9 @@ import {
 import { formatInrCompact, formatKwp } from '@oneohm/shared';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { MetroLine, ProjectStatus } from '@/features/projects/project-journey';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { ProjectLink, useCanOpenProject } from './project-link';
 
 const QUOTATION_TONE: Readonly<Record<QuotationSummary['status'], PillTone>> = {

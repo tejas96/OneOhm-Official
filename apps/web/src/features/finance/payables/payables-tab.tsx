@@ -9,24 +9,26 @@ import {
   SegmentedControl,
   type TableColumn,
 } from '@oneohm/design-system/web';
-import { ClipboardCheck, Plus, ReceiptIndianRupee, Search, Wallet } from 'lucide-react';
+import { Plus, ReceiptIndianRupee, Search } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { useMayDecide } from '@/features/today/approvals/use-my-approvals';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useFocusRow } from '@/lib/use-focus-row';
 import { matchesSearch, useSearchParam } from '@/lib/use-search-param';
 import { useCan } from '@/providers/current-user';
 import { type PayableFilter, usePayables } from '../use-finance';
 import { AddBillDialog } from './add-bill-dialog';
-import { BillStatusPill } from './bank/bill-status-pill';
 import { LowBalanceBanner } from './bank/low-balance-banner';
 import { latestByBill } from './bank/payout-status';
 import { useRecentPayouts } from './bank/use-payouts';
 import { BillAmount } from './bill-amount';
 import { BillPaymentsDialog } from './bill-payments-dialog';
+import { CancelBillDialog } from './cancel-bill-dialog';
 import { PayBillDialog } from './pay-bill-dialog';
+import { PayableActions } from './payable-actions';
 import { PayableNarrowChip, usePayableNarrow } from './payable-narrow';
 import { ReviewBillSheet } from './review-bill-sheet';
 
@@ -64,6 +66,7 @@ export function PayablesTab() {
   const [paying, setPaying] = useState<Payable | null>(null);
   const [viewing, setViewing] = useState<Payable | null>(null);
   const [reviewing, setReviewing] = useState<Payable | null>(null);
+  const [cancelling, setCancelling] = useState<Payable | null>(null);
   const query = usePayables(filter);
   const payouts = latestByBill(useRecentPayouts().data ?? []);
   const { draft, setDraft, search } = useSearchParam();
@@ -140,6 +143,10 @@ export function PayablesTab() {
                 .join(' · ')}
             </span>
           </span>
+        ) : bill.status === 'cancelled' ? (
+          <span className="type-body-sm text-ink-muted">
+            {t('cancelledFor', { reason: bill.cancelReason ?? '—' })}
+          </span>
         ) : (
           <span className={bill.overdue ? 'type-body-sm text-overdue' : 'type-body-sm text-ink'}>
             {bill.overdue ? t('overdueSince', { date: date(bill.dueOn) }) : date(bill.dueOn)}
@@ -150,34 +157,16 @@ export function PayablesTab() {
       key: 'status',
       header: t('columns.status'),
       cell: (bill) => (
-        <span className="flex flex-wrap items-center gap-2">
-          <BillStatusPill bill={bill} latest={payouts.get(bill.id)} />
-          {bill.status === 'pending' && (mayApprove(bill) || canAdd) && (
-            <Button
-              size="sm"
-              variant="secondary"
-              leadingIcon={<ClipboardCheck />}
-              onClick={() => setReviewing(bill)}
-            >
-              {mayApprove(bill) ? t('approve') : t('review.title')}
-            </Button>
-          )}
-          {bill.paidPaise > 0 && (
-            <Button size="sm" variant="quiet" onClick={() => setViewing(bill)}>
-              {t('payments.open')}
-            </Button>
-          )}
-          {bill.status === 'approved' && canAdd && (
-            <Button
-              size="sm"
-              variant="primary"
-              leadingIcon={<Wallet />}
-              onClick={() => setPaying(bill)}
-            >
-              {t('pay')}
-            </Button>
-          )}
-        </span>
+        <PayableActions
+          bill={bill}
+          latest={payouts.get(bill.id)}
+          canAdd={canAdd}
+          mayApprove={mayApprove(bill)}
+          onReview={setReviewing}
+          onView={setViewing}
+          onPay={setPaying}
+          onCancel={setCancelling}
+        />
       ),
     },
   ];
@@ -234,6 +223,7 @@ export function PayablesTab() {
         />
       )}
       <AddBillDialog open={adding} onOpenChange={setAdding} />
+      <CancelBillDialog bill={cancelling} onClose={() => setCancelling(null)} />
       <PayBillDialog bill={payingNow} onClose={() => setPaying(null)} />
       <BillPaymentsDialog
         bill={viewing ? (query.data?.find((bill) => bill.id === viewing.id) ?? viewing) : null}

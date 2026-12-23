@@ -23,18 +23,22 @@ import { useToast } from '@/components/toast';
 import { FEEDBACK } from '@/copy/care';
 import { COMMON } from '@/copy/common';
 import { useChosenProject, useHome } from '@/features/home/use-home';
+import { isLive } from '@/lib/journey';
 
 /** One to five stars for a project, with an optional comment (PRD 5.7). */
 export function FeedbackScreen() {
   const params = useLocalSearchParams<{ projectId?: string }>();
   const theme = useTheme();
   const toast = useToast();
-  const projects = useHome().data?.projects ?? [];
+  const home = useHome();
+  // Only homes already switched on can be rated.
+  const projects = (home.data?.projects ?? []).filter(isLive);
   const { project: chosen } = useChosenProject(projects);
   const [projectId, setProjectId] = useState<string | null>(params.projectId ?? null);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
-  const forProject = projectId ?? chosen?.id ?? null;
+  const wanted = projectId ?? chosen?.id;
+  const forProject = projects.find((item) => item.id === wanted)?.id ?? null;
   const send = useMutation({
     mutationFn: () =>
       unwrap(
@@ -68,7 +72,7 @@ export function FeedbackScreen() {
     >
       <ScreenHeader title={FEEDBACK.title} />
       <Text variant="body" tone="secondary">
-        {FEEDBACK.intro}
+        {home.data && projects.length === 0 ? FEEDBACK.notYet : FEEDBACK.intro}
       </Text>
       <View style={styles.form}>
         {projects.length > 1 ? (

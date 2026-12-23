@@ -13,6 +13,7 @@ import {
   rowsFromInput,
   suggestInverters,
 } from '../inverter-rows-state';
+import { builderProblems } from './builder-problems';
 
 export type SubsidyCategory = QuotationInput['subsidyCategory'];
 export type SystemType = QuotationInput['systemType'];
@@ -125,6 +126,7 @@ const positive = (text: string): number | null => {
 
 /** The API input, or null while something required is missing or unreadable. */
 export function toInput(state: BuilderState): QuotationInput | null {
+  if (Object.keys(builderProblems(state)).length > 0) return null;
   const kw = positive(state.targetKw);
   const floors = wholeNumber(state.floors);
   const distanceKm = wholeNumber(state.distanceKm);
@@ -132,9 +134,7 @@ export function toInput(state: BuilderState): QuotationInput | null {
   const inverters = picksFromRows(state.inverters);
   if (!state.propertyId || !state.panelProductId || !inverters) return null;
   if (kw === null || floors === null || distanceKm === null) return null;
-  if (!Number.isFinite(discount) || discount < 0) return null;
   const targetWp = Math.round(kw * 1000);
-  if (targetWp < 500 || targetWp > 2_000_000) return null;
   const households = state.subsidyCategory === 'society' ? wholeNumber(state.households) : null;
   const battery = state.systemType === 'on_grid' ? null : state.batteryProductId;
   return {

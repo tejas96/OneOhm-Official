@@ -23,6 +23,7 @@ import {
 } from './leave-cover';
 import { handOverWork, tellProjectManagers } from './leave-handover';
 import { affectedCount, affectedWork, type LeaveWindow, leaveImpact } from './leave-impact';
+import { assertLeaveStart } from './leave-start';
 import { loadPolicy } from './policy';
 import { readLeave } from './workforce-read';
 
@@ -72,11 +73,7 @@ export class LeaveService {
     this.assertKnownType(policy.leaveTypes, input.leaveType);
     if (input.halfDay && input.fromDate !== input.toDate)
       throw invalid('A half day is a single day.', { halfDay: 'Pick one day.' });
-    // QA F6: planned leave is asked for ahead; today or a day gone is emergency leave.
-    if (!input.emergency && input.fromDate <= todayIn())
-      throw invalid('Planned leave starts tomorrow or later. For today, choose Emergency.', {
-        fromDate: 'Pick tomorrow or later, or choose Emergency.',
-      });
+    await assertLeaveStart(this.db, actor.userId, input, todayIn());
     const impact = await leaveImpact(this.db, policy, actor.userId, input);
     if (impact.halfDays === 0)
       throw invalid('These days are all weekly offs or holidays.', {

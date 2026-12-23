@@ -52,14 +52,15 @@ export class ServiceVisitDayService {
       ? await openVisitFor(this.db, await targetOf(this.db, { serviceRequestId: id }))
       : null;
     const confirmsPick = open?.status === 'proposed' && open.day === visitOn;
+    let told: boolean | null = null;
     if (before !== visitOn || confirmsPick) {
-      await this.db.transaction(async (tx) => {
+      told = await this.db.transaction(async (tx) => {
         await tx
           .update(serviceRequests)
           .set({ visitOn, updatedAt: new Date() })
           .where(eq(serviceRequests.id, id));
         // The day lives on the visit record; the customer hears it once, with [Okay] [Change day].
-        await setServiceDay(tx, actorId, id, visitOn, this.env.BUSINESS_TIMEZONE);
+        const heard = await setServiceDay(tx, actorId, id, visitOn, this.env.BUSINESS_TIMEZONE);
         await recordAudit(
           tx,
           actorId,
@@ -68,8 +69,12 @@ export class ServiceVisitDayService {
           id,
           { from: before, to: visitOn },
         );
+        return heard;
       });
     }
-    return toTicket(await this.row(id), new Date());
+    return {
+      ...toTicket(await this.row(id), new Date()),
+      ...(told === null ? {} : { visitTold: told }),
+    };
   }
 }

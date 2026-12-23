@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 
 export interface DecisionTarget {
   readonly title: string;
@@ -16,7 +17,7 @@ export interface DecisionTarget {
 
 type Choice = 'approve' | 'decline';
 
-/** Approve or decline with an optional note the person sees; the server's refusal shows here. */
+/** Approve, or decline with the reason the person sees; the server's refusal shows here. */
 export function DecideDialog({
   target,
   onClose,
@@ -32,16 +33,21 @@ export function DecideDialog({
   const [choice, setChoice] = useState<Choice>('approve');
   const [note, setNote] = useState('');
   const { reset } = form;
+  const [missing, setMissing] = useFoundChecks();
 
   useEffect(() => {
     if (!target) return;
     setChoice(target.approve ? 'approve' : 'decline');
     setNote('');
+    setMissing({});
     reset();
-  }, [target, reset]);
+  }, [target, reset, setMissing]);
 
   const submit = async () => {
     const approve = choice === 'approve';
+    const found: Record<string, string> = approve || note.trim() ? {} : { note: t('noteNeeded') };
+    setMissing(found);
+    if (found.note) return;
     await form.run(() => onDecide(approve, note.trim() || null), onClose);
   };
 
@@ -78,7 +84,12 @@ export function DecideDialog({
           ]}
           className="self-start"
         />
-        <Field label={t('note')} hint={t('noteHint')} error={form.fieldErrors.note}>
+        <Field
+          label={t('note')}
+          hint={choice === 'approve' ? t('noteHint') : t('noteHintDecline')}
+          required={choice === 'decline'}
+          error={missing.note ?? form.fieldErrors.note}
+        >
           <Textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>
         <FormError message={form.error} />

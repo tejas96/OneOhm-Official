@@ -83,6 +83,17 @@ export class PurchasingController {
         assertCan(actor, 'finance.record_payments', 'finance.approve_payments');
         return { status: 200, body: await this.advances.cancel(actor, params.id) };
       },
+      refund: async ({ params, body }) => {
+        assertCan(actor, 'finance.record_payments');
+        return { status: 200, body: await this.advances.refund(actor, params.id, body) };
+      },
+      move: async ({ params, body }) => {
+        assertCan(actor, 'finance.record_payments');
+        return {
+          status: 200,
+          body: await this.advances.move(actor, params.id, body.purchaseOrderId),
+        };
+      },
     });
   }
 

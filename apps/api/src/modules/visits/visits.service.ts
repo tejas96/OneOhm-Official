@@ -1,7 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { SetVisit, Visit, VisitScope, VisitsOf } from '@oneohm/api-contracts';
 import { homeNameOf, leads, projectTasks, users, visits } from '@oneohm/database';
-import { isPresenceKind, isWorkingDay, OPEN_VISIT_STATUSES, slotLabel } from '@oneohm/domain';
+import {
+  isPresenceKind,
+  isWorkingDay,
+  OPEN_VISIT_STATUSES,
+  slotLabel,
+  visitNotNeeded,
+} from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
@@ -28,6 +34,8 @@ export class VisitsService {
   ) {}
 
   private async allowed(actor: Actor, scope: VisitScope): Promise<void> {
+    if (!scope.taskId && !scope.serviceRequestId && !scope.leadId)
+      throw invalid('Choose a task, a lead or a service request.', {});
     if (scope.taskId) return assertCan(actor, 'projects.manage', 'tasks.assign');
     if (scope.serviceRequestId) return assertCan(actor, 'service.manage');
     assertCan(actor, 'leads.manage');
@@ -102,8 +110,8 @@ export class VisitsService {
         new Date(),
         this.env.BUSINESS_TIMEZONE,
       );
-      if (target.mayMessage) await tellBooked(tx, target, row, moved, actor.userId);
-      return this.present(row, target, tx);
+      const told = target.mayMessage && (await tellBooked(tx, target, row, moved, actor.userId));
+      return { ...(await this.present(row, target, tx)), told };
     });
   }
 
@@ -120,14 +128,15 @@ export class VisitsService {
         target.title,
       );
       if (!done) throw conflict('This visit already changed.', 'visit_changed');
-      if (target.mayMessage)
-        await tellCancelled(
+      const told =
+        target.mayMessage &&
+        (await tellCancelled(
           tx,
           await visitContext(tx, target),
           { kind: row.kind, home: target.home },
           `visit:cancel:${id}`,
-        );
-      return this.present(done, target, tx);
+        ));
+      return { ...(await this.present(done, target, tx)), told };
     });
   }
 
@@ -216,6 +225,7 @@ export class VisitsService {
       customerConfirmedAt: row.customerConfirmedAt?.toISOString() ?? null,
       customerCannotAt: row.customerCannotAt?.toISOString() ?? null,
       customerMessages: target.mayMessage,
+      notNeeded: visitNotNeeded(row),
     };
   }
 }

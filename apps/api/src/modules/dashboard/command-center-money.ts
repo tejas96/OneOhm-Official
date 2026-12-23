@@ -5,11 +5,12 @@ import {
   payables,
   paymentMilestones,
   payments,
+  projects,
   workOrderAdvances,
 } from '@oneohm/database';
 import { ACCOUNT } from '@oneohm/domain';
 import { addDays } from '@oneohm/shared';
-import { and, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm';
 
 export interface MoneyFigures {
   readonly revenuePaise: number;
@@ -56,7 +57,9 @@ export async function moneyFigures(
       status: paymentMilestones.status,
     })
     .from(paymentMilestones)
-    .where(ne(paymentMilestones.status, 'upcoming'));
+    .innerJoin(projects, eq(projects.id, paymentMilestones.projectId))
+    // An empty due date is "not due yet", even when the customer already paid a part (QA A-72).
+    .where(and(isNotNull(paymentMilestones.dueAt), ne(projects.status, 'cancelled')));
   const openIds = open
     .filter((milestone) => milestone.status !== 'paid')
     .map((milestone) => milestone.id);
@@ -82,7 +85,14 @@ export async function moneyFigures(
   const bankMilestones = await db
     .select({ id: paymentMilestones.id, amount: paymentMilestones.amountPaise })
     .from(paymentMilestones)
-    .where(and(eq(paymentMilestones.payer, 'bank'), ne(paymentMilestones.status, 'paid')));
+    .innerJoin(projects, eq(projects.id, paymentMilestones.projectId))
+    .where(
+      and(
+        eq(paymentMilestones.payer, 'bank'),
+        ne(paymentMilestones.status, 'paid'),
+        ne(projects.status, 'cancelled'),
+      ),
+    );
   const bankPaid = bankMilestones.length
     ? await db
         .select({ amount: payments.amountPaise })

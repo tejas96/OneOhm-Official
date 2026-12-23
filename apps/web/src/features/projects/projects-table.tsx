@@ -5,7 +5,8 @@ import { cn, ResponsiveTable, StatusPill, type TableColumn } from '@oneohm/desig
 import { EPC_STAGES } from '@oneohm/domain';
 import { formatKwp } from '@oneohm/shared';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { projectSwatch } from './control-room/room-stages';
 import { ForecastShort } from './forecast-note';
 

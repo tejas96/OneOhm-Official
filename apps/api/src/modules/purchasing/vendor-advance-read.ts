@@ -8,6 +8,7 @@ import {
   vendorAdvances,
   vendors,
 } from '@oneohm/database';
+import { advanceOpen } from '@oneohm/domain';
 import { asc, desc, eq, inArray, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { notFound } from '../../common/http/errors';
@@ -64,7 +65,8 @@ export async function vendorAdvanceRows(db: Reader, where?: SQL): Promise<Vendor
     projectCode: row.projectCode,
     amountPaise: advance.amountPaise,
     adjustedPaise: advance.adjustedPaise,
-    openPaise: advance.status === 'paid' ? advance.amountPaise - advance.adjustedPaise : 0,
+    refundedPaise: advance.refundedPaise,
+    openPaise: advanceOpen(advance),
     note: advance.note,
     recordedBy:
       advance.recordedByUserId && row.recorder

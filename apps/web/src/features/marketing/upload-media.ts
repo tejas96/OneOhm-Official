@@ -3,6 +3,7 @@
 import type { MarketingMedia } from '@oneohm/api-contracts';
 import { networkError, toApiError } from '@/lib/api/api-error';
 import { CSRF_COOKIE, CSRF_HEADER } from '@/lib/api/contract';
+import { noteSessionEnded } from '@/lib/api/session-ended';
 
 function csrfToken(): string | null {
   for (const part of document.cookie.split(';')) {
@@ -44,12 +45,9 @@ export function uploadMarketingMedia(
         resolve(body as MarketingMedia);
         return;
       }
-      if (request.status === 401) {
-        window.location.assign(
-          `/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
-        );
-      }
-      reject(toApiError(request.status, body));
+      const error = toApiError(request.status, body);
+      noteSessionEnded(error);
+      reject(error);
     };
     request.send(form);
   });

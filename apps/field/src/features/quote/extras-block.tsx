@@ -21,9 +21,12 @@ const lineKey = (line: ExtraLineInput) =>
 export function ExtrasBlock({
   extras,
   onChange,
+  error,
 }: {
   readonly extras: readonly ExtraLineInput[];
   readonly onChange: (extras: readonly ExtraLineInput[]) => void;
+  /** The price cuts here are more than the price, say. */
+  readonly error?: string | undefined;
 }) {
   const theme = useTheme();
   const [adding, setAdding] = useState(false);
@@ -55,6 +58,11 @@ export function ExtrasBlock({
           </Pressable>
         </Card>
       ))}
+      {error ? (
+        <Text variant="bodySm" color={theme.status.overdue.fg} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
       <Button
         label={copy.addButton}
         variant="secondary"

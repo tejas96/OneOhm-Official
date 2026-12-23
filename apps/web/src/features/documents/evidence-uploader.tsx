@@ -41,7 +41,8 @@ export function EvidenceUploader({
     onError: (error) =>
       toast({ tone: 'error', title: t('removeFailed'), description: describeError(error) }),
   });
-  const editable = task.status !== 'completed';
+  // Handed in for approval: the reviewer decides on what is there, so it is locked.
+  const editable = task.status !== 'completed' && task.status !== 'in_review';
   useEffect(() => onBusyChange?.(uploads.busy), [onBusyChange, uploads.busy]);
 
   return (

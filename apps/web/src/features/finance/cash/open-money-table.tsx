@@ -9,7 +9,7 @@ import {
   StatusPill,
   type TableColumn,
 } from '@oneohm/design-system/web';
-import { formatInr } from '@oneohm/shared';
+import { dayText, formatInr } from '@oneohm/shared';
 import { Check, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -75,7 +75,9 @@ export function OpenMoneyTable({
           <span className="text-ink">{t(`method.${row.method}`)}</span>
           {row.method === 'cheque' && (
             <span className="text-ink-faint">
-              {[row.chequeNumber, row.chequeBank].filter(Boolean).join(' · ')}
+              {[row.chequeNumber, row.chequeBank, row.chequeDate && dayText(row.chequeDate)]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           )}
         </span>
@@ -124,7 +126,10 @@ export function OpenMoneyTable({
       cell: (row) =>
         row.method === 'cheque' && (canRecord || canBounce) ? (
           <span className="flex flex-wrap items-center gap-2">
-            {canRecord && (
+            {canRecord && row.status === 'in_hand' && (
+              <span className="type-body-sm text-ink-faint">{t('cheque.depositFirst')}</span>
+            )}
+            {canRecord && row.status === 'deposited' && (
               <Button
                 size="sm"
                 variant="secondary"

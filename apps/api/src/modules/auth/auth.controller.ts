@@ -10,8 +10,16 @@ import { apiContract } from '../../contract';
 import { AuthService } from './auth.service';
 import { PasswordSetupService } from './password-setup.service';
 
-const { signIn, signOut, requestOtp, verifyOtp, requestPasswordCode, setPassword, me } =
-  apiContract.auth;
+const {
+  signIn,
+  signOut,
+  requestOtp,
+  verifyOtp,
+  requestPasswordCode,
+  checkPasswordCode,
+  setPassword,
+  me,
+} = apiContract.auth;
 
 @Controller()
 export class AuthController {
@@ -64,6 +72,15 @@ export class AuthController {
       status: 202,
       body: await this.passwords.requestCode(body.phone),
     }));
+  }
+
+  @Public()
+  @TsRestHandler(checkPasswordCode)
+  checkPasswordCode(@Req() request: Request) {
+    return tsRestHandler(checkPasswordCode, async ({ body }) => {
+      await this.passwords.checkCode(body.phone, body.code, request.ip ?? null);
+      return { status: 200, body: { ok: true as const } };
+    });
   }
 
   @Public()

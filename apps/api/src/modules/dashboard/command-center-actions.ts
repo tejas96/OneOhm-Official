@@ -3,15 +3,16 @@ import {
   type Database,
   discoms,
   paymentMilestones,
+  payments,
+  priceCutWaits,
   projects,
   projectTasks,
   quotations,
 } from '@oneohm/database';
 import { type DashboardSettings } from '@oneohm/domain';
 import { formatInrCompact } from '@oneohm/shared';
-import { and, eq, inArray, isNotNull, ne } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { inboxHref } from '../business-settings/approval-links';
-import { waitsForApproval } from '../lists/quotation-page';
 import { daysSince } from './business-days';
 import { assignmentConfirmations } from './command-center-confirm';
 import { lateChats, leadFollowUps, unownedLeads } from './command-center-people-actions';
@@ -42,7 +43,7 @@ async function latePayments(db: Database, today: string, lateDays: number): Prom
     .select({
       id: paymentMilestones.id,
       label: paymentMilestones.label,
-      amount: paymentMilestones.amountPaise,
+      left: sql<string>`${paymentMilestones}.amount_paise - coalesce((select sum(p.amount_paise) from ${payments} p where p.milestone_id = ${paymentMilestones}.id), 0)`,
       dueAt: paymentMilestones.dueAt,
       projectId: projects.id,
       name: projects.name,
@@ -54,6 +55,7 @@ async function latePayments(db: Database, today: string, lateDays: number): Prom
         inArray(paymentMilestones.status, ['due', 'partly_paid']),
         eq(paymentMilestones.payer, 'customer'),
         isNotNull(paymentMilestones.dueAt),
+        ne(projects.status, 'cancelled'),
       ),
     );
   return rows
@@ -63,7 +65,7 @@ async function latePayments(db: Database, today: string, lateDays: number): Prom
       id: `pay-${row.id}`,
       tone: 'overdue' as const,
       title: `${row.label} is ${days} days overdue`,
-      detail: `${row.name} · ${formatInrCompact(row.amount)}`,
+      detail: `${row.name} · ${formatInrCompact(Number(row.left))} left to pay`,
       action: 'Send reminder',
       party: 'customer' as const,
       href: `/projects/${row.projectId}?tab=payments&milestone=${row.id}`,
@@ -112,10 +114,8 @@ async function pendingDiscounts(db: Database): Promise<ActionItem[]> {
   const rows = await db
     .select({ id: quotations.id, number: quotations.number })
     .from(quotations)
-    .where(
-      // Only discounts above the limit wait for an approver (same rule as the inbox).
-      and(inArray(quotations.status, ['draft', 'sent']), waitsForApproval),
-    );
+    // Only discounts above the limit wait for an approver (same rule as the inbox).
+    .where(priceCutWaits);
   if (rows.length === 0) return [];
   return [
     {

@@ -1,11 +1,17 @@
 import { payables, recordPayablePayment, type Transaction } from '@oneohm/database';
-import { leftToPay, type MoneyOutMethod, partPaymentProblem } from '@oneohm/domain';
+import {
+  type CashSource,
+  leftToPay,
+  type MoneyOutMethod,
+  partPaymentProblem,
+} from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { eq } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
-import { assertNotFuture } from '../../common/dates';
+import { assertMoneyDate } from '../../common/dates';
 import { conflict, invalid, notFound } from '../../common/http/errors';
+import { bookCashSource, cashMissing } from './cash-source';
 import { assertNoOpenPayout } from './payable-payout-guard';
 
 export interface ManualPayment {
@@ -14,6 +20,8 @@ export interface ManualPayment {
   reference?: string | null | undefined;
   /** A part of the bill; left out means all that is left. */
   amountPaise?: number | undefined;
+  /** Cash only: where it came from when OneOhm does not hold enough. */
+  cashFrom?: CashSource | undefined;
 }
 
 /**
@@ -27,7 +35,7 @@ export async function recordManualPayment(
   id: string,
   input: ManualPayment,
 ): Promise<void> {
-  assertNotFuture(input.paidOn, 'paidOn');
+  assertMoneyDate(input.paidOn, 'paidOn');
   await assertNoOpenPayout(tx, id);
   const [bill] = await tx.select().from(payables).where(eq(payables.id, id));
   if (!bill) throw notFound('That bill');
@@ -40,6 +48,8 @@ export async function recordManualPayment(
   const amountPaise = input.amountPaise ?? left;
   const problem = partPaymentProblem(amountPaise, left);
   if (problem) throw invalid(problem, { amountPaise: problem });
+  const cash = { ...input, amountPaise };
+  const missing = await cashMissing(tx, cash);
   const done = await recordPayablePayment(tx, {
     payableId: id,
     amountPaise,
@@ -49,6 +59,7 @@ export async function recordManualPayment(
     userId: actor.userId,
   });
   if (!done) throw conflict('This payment could not be recorded.');
+  await bookCashSource(tx, cash, missing, { id: done.paymentId, userId: actor.userId });
   await recordAudit(tx, actor.userId, 'payable.paid', 'payable', id, {
     amountPaise,
     leftAfterPaise: left - amountPaise,

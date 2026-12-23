@@ -6,6 +6,8 @@ import { userRefSchema } from './crm.schema';
 export const projectSetupSchema = z.object({
   /** The one crew company all crew work goes to. */
   contractor: z.object({ id: idSchema, name: z.string(), active: z.boolean() }).nullable(),
+  /** Contractors with a work order here, also when none was named for the project (QA A-88). */
+  workOrderContractors: z.array(z.string()).optional(),
   /** Staff named for the project; empty means anyone in the company. */
   /** `active` is false once the person has left, so the sheet can still show and remove them. */
   team: z.array(userRefSchema.extend({ active: z.boolean() })),

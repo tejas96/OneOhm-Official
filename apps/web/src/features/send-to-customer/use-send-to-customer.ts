@@ -1,6 +1,6 @@
 'use client';
 
-import type { SendBody, SendScope } from '@oneohm/api-contracts';
+import type { SendBody, SendResult, SendScope } from '@oneohm/api-contracts';
 import { useToast } from '@oneohm/design-system/web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -38,7 +38,6 @@ export function useSendPreview() {
   });
 }
 
-/** Sends one action; every ask lands in "Asked from the customer", so those lists refresh. */
 const SENT_LABEL = {
   chat: 'sent',
   template: 'sentTemplate',
@@ -46,6 +45,11 @@ const SENT_LABEL = {
   in_person: 'sentInPerson',
 } as const;
 
+/** What staff read after a send: a message that is switched off did not go (QA A-28). */
+export const sentLabel = (result: Pick<SendResult, 'via' | 'delivered'>) =>
+  result.delivered ? SENT_LABEL[result.via] : 'sentAppOnly';
+
+/** Sends one action; every ask lands in "Asked from the customer", so those lists refresh. */
 export function useSendAction(scope: SendScope) {
   const t = useTranslations('sendToCustomer');
   const toast = useToast();
@@ -65,8 +69,8 @@ export function useSendAction(scope: SendScope) {
       await client.invalidateQueries({ queryKey: ['document-requests'] });
       await client.invalidateQueries({ queryKey: ['send-to-customer'] });
       toast({
-        tone: 'success',
-        title: t(SENT_LABEL[result.via]),
+        tone: result.delivered ? 'success' : 'info',
+        title: t(sentLabel(result)),
       });
     },
     onError: (error) =>

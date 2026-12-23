@@ -1,6 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { TeamCapacity } from '@oneohm/api-contracts';
-import { leaveRequests, projectTasks, roles, userRoles, users } from '@oneohm/database';
+import {
+  leaveRequests,
+  onWantedProject,
+  projectTasks,
+  roles,
+  userRoles,
+  users,
+} from '@oneohm/database';
 import { dueByWeek, leaveDaysByWeek, weekWindows } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { and, asc, eq, gte, inArray, lte, ne } from 'drizzle-orm';
@@ -46,7 +53,11 @@ export class CapacityService {
         })
         .from(projectTasks)
         .where(
-          and(inArray(projectTasks.assigneeUserId, ids), ne(projectTasks.status, 'completed')),
+          and(
+            inArray(projectTasks.assigneeUserId, ids),
+            ne(projectTasks.status, 'completed'),
+            onWantedProject,
+          ),
         ),
       this.db
         .select({

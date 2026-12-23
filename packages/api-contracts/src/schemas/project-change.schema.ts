@@ -1,4 +1,9 @@
-import { MAX_INVERTER_MODELS, PROJECT_CHANGE_KINDS, PROJECT_CHANGE_STATUSES } from '@oneohm/domain';
+import {
+  MAX_INVERTER_MODELS,
+  MAX_SYSTEM_WP,
+  PROJECT_CHANGE_KINDS,
+  PROJECT_CHANGE_STATUSES,
+} from '@oneohm/domain';
 import { z } from 'zod';
 import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
 import {
@@ -16,7 +21,7 @@ export const projectChangeStatusSchema = z.enum(PROJECT_CHANGE_STATUSES);
  * accepted quotation, and why. Everything else (site, discount, measurements) stays.
  */
 export const projectChangeInputSchema = z.object({
-  targetWp: z.number().int().min(500).max(2_000_000),
+  targetWp: z.number().int().min(500).max(MAX_SYSTEM_WP),
   panelProductId: idSchema,
   inverters: z.array(inverterPickSchema).min(1).max(MAX_INVERTER_MODELS),
   batteryProductId: idSchema.nullable(),

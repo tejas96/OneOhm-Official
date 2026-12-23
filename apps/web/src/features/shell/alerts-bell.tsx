@@ -4,9 +4,10 @@ import { cn, Popover } from '@oneohm/design-system/web';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { hrefOf } from './alert-href';
 
 const INBOX = ['me', 'inbox'] as const;

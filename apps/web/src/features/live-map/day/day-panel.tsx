@@ -4,9 +4,10 @@ import type { DutyDay } from '@oneohm/api-contracts';
 import { Button, cn, IconButton, Input } from '@oneohm/design-system/web';
 import { addDays } from '@oneohm/shared';
 import { ChevronLeft, ChevronRight, MapPinOff } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { DayTimeline } from './day-timeline';
 
 export interface DayPerson {

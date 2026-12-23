@@ -8,6 +8,7 @@ import { notFound } from '../../common/http/errors';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
 import { type FieldCipher, peopleCipher } from '../people/identity/field-cipher';
+import { factColumns } from '../projects/project-facts';
 import { aadhaarColumns, openAadhaar, spacedAadhaar } from './customer-aadhaar';
 
 /**
@@ -69,14 +70,16 @@ export class CustomerAadhaarService {
     });
   }
 
-  /** The report fact for a new project; an unreadable number is skipped, not fatal. */
-  reportFact(sealed: string | null): Record<string, string> {
+  /** The sealed report fact for a new project; an unreadable number is skipped, not fatal. */
+  reportFacts(sealed: string | null) {
     try {
       const digits = openAadhaar(sealed, this.cipher);
-      return digits ? { consumer_aadhaar_number: spacedAadhaar(digits) } : {};
+      if (!digits) return [];
+      const key = 'consumer_aadhaar_number';
+      return [{ key, ...factColumns(key, spacedAadhaar(digits), this.cipher) }];
     } catch {
       this.logger.warn('A customer Aadhaar could not be opened; the report fact is left empty.');
-      return {};
+      return [];
     }
   }
 }

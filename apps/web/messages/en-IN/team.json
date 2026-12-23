@@ -47,7 +47,8 @@
       },
       "phoneRequired": "Enter their mobile number.",
       "nameRequired": "Enter their name (at least 2 letters).",
-      "rolesRequired": "Choose at least one role."
+      "rolesRequired": "Choose at least one role.",
+      "signInLocked": "Only someone who manages roles can change this person's email, mobile number and employee ID. Their role has permissions you do not have."
     },
     "addDialog": {
       "title": "Add a person",
@@ -195,7 +196,9 @@
       "noteHint": "Optional. They see it with your decision.",
       "cancel": "Cancel",
       "confirmApprove": "Approve",
-      "confirmDecline": "Decline"
+      "confirmDecline": "Decline",
+      "noteHintDecline": "Say why. They see it with your decision.",
+      "noteNeeded": "Say why you decline."
     },
     "attendance": {
       "day": "Day",
@@ -364,7 +367,8 @@
         "noTasks": "Nothing you own is due in these days.",
         "tasks": "{count, plural, one {# task due while you are away} other {# tasks due while you are away}}",
         "due": "Due {day}",
-        "customerSees": "Customer sees this"
+        "customerSees": "Customer sees this",
+        "inYear": "{year}: {days}. {left}"
       },
       "cover": {
         "title": "Who covers your work",
@@ -1094,7 +1098,8 @@
         "name_length": "The name on the account has 2 to 120 characters.",
         "confirm_required": "Type the account number again.",
         "confirm_mismatch": "Numbers do not match.",
-        "firm_code_taken": "Another reseller already uses this company code."
+        "firm_code_taken": "Another reseller already uses this company code.",
+        "joined_too_young": "On the joining date this person was not yet 16. Check both dates."
       },
       "firm": {
         "title": "Reseller firm",

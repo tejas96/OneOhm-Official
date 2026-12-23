@@ -12,8 +12,10 @@ import {
   freeVisitDays,
   isPresenceKind,
   reminderDue,
+  VISIT_NOT_NEEDED,
   visitKindOfTask,
   visitMissed,
+  visitNotNeeded,
 } from './visit-rules';
 
 // 2026-11-05 is a Thursday; 2026-11-08 a Sunday.
@@ -107,5 +109,13 @@ describe('the promise to confirm', () => {
     expect(zonedInstant('2026-11-05', 12 * 60, tz.timeZone).toISOString()).toBe(
       '2026-11-05T06:30:00.000Z',
     );
+  });
+});
+
+describe('a visit nobody needs any more', () => {
+  it('is told apart from a cancelled one by its reason', () => {
+    expect(visitNotNeeded({ status: 'cancelled', cancelReason: VISIT_NOT_NEEDED })).toBe(true);
+    expect(visitNotNeeded({ status: 'cancelled', cancelReason: 'Customer away' })).toBe(false);
+    expect(visitNotNeeded({ status: 'done', cancelReason: null })).toBe(false);
   });
 });

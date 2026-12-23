@@ -18,9 +18,12 @@ import { UploadProgress } from './upload-progress';
 import { useRemoveDocument, useReplaceDocument } from './use-document-actions';
 import { useFolderLabel, useKindLabel } from './use-labels';
 
+/** The app's own papers (invoice, receipt, quotation) are changed where they are made. */
+const madeByApp = (document: DocumentRecord | null) => document?.source === 'system';
+
 /** A customer's paper (not a task's file) may go to another home or kind. */
 const canMove = (rights: DocumentRights, document: DocumentRecord | null) =>
-  rights.upload && Boolean(document?.customerId) && !document?.taskId;
+  rights.upload && Boolean(document?.customerId) && !document?.taskId && !madeByApp(document);
 
 /**
  * A document opened from the gallery: a large preview, the details, open, print and
@@ -67,9 +70,10 @@ export function PreviewSheet({
     </>
   );
   const footer = shown && (
-    // Phones: open and download first, two to a row; wider screens: one row, remove apart.
-    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
-      {rights.manage && (
+    // Phones: open and download first, two to a row; wider screens: remove apart, and a second
+    // row when they do not fit (a customer's paper has seven).
+    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
+      {rights.manage && !madeByApp(shown) && (
         <>
           <Button
             variant="quiet"

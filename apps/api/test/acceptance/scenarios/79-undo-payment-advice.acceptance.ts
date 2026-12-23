@@ -26,7 +26,12 @@ describe('Undo a hand-recorded payment, and the payment advice', () => {
     (await admin.get<Payable[]>('/finance/payables?status=all')).find((p) => p.id === id);
   const payments = (id: string) => admin.get<PayablePayment[]>(`/payables/${id}/payments`);
   const record = (who: Session, id: string, body: Record<string, unknown> = {}) =>
-    who.raw('POST', `/finance/payables/${id}/pay`, { method: 'cash', paidOn: today(), ...body });
+    who.raw('POST', `/finance/payables/${id}/pay`, {
+      method: 'cash',
+      paidOn: today(),
+      cashFrom: 'owner',
+      ...body,
+    });
   const undo = (who: Session, id: string, paymentId: string, reason = 'Entered by mistake') =>
     who.raw('POST', `/payables/${id}/payments/${paymentId}/undo`, { reason });
 

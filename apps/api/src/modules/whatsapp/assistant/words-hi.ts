@@ -140,10 +140,10 @@ export const HI: Words<AssistantWords> = {
   },
   CATEGORY_WORDS: {
     inverter_error: 'इन्वर्टर में खराबी',
-    no_generation: 'बिजली उत्पादन बंद',
-    low_generation: 'कम बिजली उत्पादन',
+    no_generation: 'सोलर से बिजली नहीं बन रही',
+    low_generation: 'रोज़ से कम बिजली',
     physical_damage: 'नुकसान',
-    cleaning: 'सफ़ाई',
+    cleaning: 'पैनल की सफ़ाई',
     billing_net_meter: 'बिल या मीटर',
     subsidy: 'सब्सिडी',
     other: 'सर्विस',

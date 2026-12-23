@@ -1,3 +1,4 @@
+import { floorsAboveGround } from '../survey/floor-count';
 import type { BillBand, OnboardingSettings } from './settings';
 import type { OnboardAnswers } from './steps';
 
@@ -34,7 +35,7 @@ export function pricingInputsFor(
     kind: 'priceable',
     subsidyCategory: site === 'business' ? 'commercial' : 'individual',
     structureType: roof === 'rcc' ? 'rcc_elevated' : 'tin_shed',
-    floors: answers.floors ?? 1,
+    floors: answers.floors === undefined ? 1 : floorsAboveGround(answers.floors),
     targetWp: band.targetWp,
   };
 }

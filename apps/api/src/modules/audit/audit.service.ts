@@ -5,6 +5,7 @@ import { and, count, desc, eq, ilike, lt, or, type SQL, sql } from 'drizzle-orm'
 import { likeTerm, offsetOf, pageFrom } from '../../common/paging';
 import { DATABASE, type Database } from '../../config/core.module';
 import { actionPattern } from './audit-search';
+import { recordNames } from './record-names';
 
 const PAGE = 50;
 
@@ -52,13 +53,19 @@ export class AuditService {
       .where(and(...filters))
       .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
       .limit(PAGE + 1);
-    const items = rows.slice(0, PAGE).map(({ entry, name }) => ({
+    const shown = rows.slice(0, PAGE);
+    const names = await recordNames(
+      this.db,
+      shown.map(({ entry }) => entry),
+    );
+    const items = shown.map(({ entry, name }) => ({
       id: entry.id,
       at: entry.createdAt.toISOString(),
       actor: entry.actorUserId && name ? { id: entry.actorUserId, name } : null,
       action: entry.action,
       entity: entry.entity,
       entityId: entry.entityId,
+      recordName: names.get(entry.entityId) ?? null,
       data: (entry.data as Record<string, unknown> | null) ?? null,
     }));
     const last = items.at(-1);

@@ -1,0 +1,1 @@
+ALTER TABLE "amc_contracts" ADD COLUMN "cancel_reason" text;

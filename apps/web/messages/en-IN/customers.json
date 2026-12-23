@@ -103,7 +103,8 @@
         "kept": "Site pin kept",
         "restored": "Earlier site pin put back",
         "failed": "Could not change the site pin"
-      }
+      },
+      "floorsHint": "Above the ground floor. 0 means ground floor only."
     },
     "editProperty": {
       "title": "Edit site",

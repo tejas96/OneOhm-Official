@@ -1,15 +1,14 @@
 'use client';
 
 import type { AmcContract } from '@oneohm/api-contracts';
-import { Button, Dialog, type PillTone, StatusPill, useToast } from '@oneohm/design-system/web';
+import { Button, type PillTone, StatusPill } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
-import { useMutation } from '@tanstack/react-query';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { api, expectStatus } from '@/lib/api/api-client';
-import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
-import { dateOf, LONG_DATE, useRefreshAfterSales } from './use-project-after-sales';
+import { CancelAmcDialog } from './cancel-amc-dialog';
+import { dateOf, LONG_DATE } from './use-project-after-sales';
 
 const STATE_TONE: Readonly<Record<AmcContract['state'], PillTone>> = {
   upcoming: 'waiting',
@@ -54,6 +53,11 @@ function ContractRow({
             ? ` · ${t('nextVisit', { date: day(next.dueOn) })}`
             : ''}
         </p>
+        {contract.cancelReason && (
+          <p className="type-label text-ink-muted">
+            {t('cancelledWhy', { reason: contract.cancelReason })}
+          </p>
+        )}
       </div>
       {onCancel && (
         <Button size="sm" variant="quiet" onClick={onCancel}>
@@ -73,19 +77,8 @@ export function AmcList({
   readonly contracts: readonly AmcContract[];
 }) {
   const t = useTranslations('afterSales.project');
-  const toast = useToast();
   const canSell = useCan('service.manage');
-  const refresh = useRefreshAfterSales(projectId);
   const [cancelling, setCancelling] = useState<AmcContract | null>(null);
-  const cancel = useMutation({
-    mutationFn: (id: string) => expectStatus(api.afterSales.cancelAmc({ params: { id } }), 200),
-    onSuccess: async () => {
-      setCancelling(null);
-      await refresh();
-      toast({ tone: 'success', title: t('cancelled') });
-    },
-    onError: (error) => toast({ tone: 'error', title: describeError(error) }),
-  });
 
   return (
     <section className="flex flex-col gap-1 border-t border-hairline pt-4">
@@ -107,26 +100,10 @@ export function AmcList({
           ))}
         </ul>
       )}
-      <Dialog
-        open={cancelling !== null}
-        onOpenChange={(open) => !open && setCancelling(null)}
-        title={t('cancelTitle')}
-        description={t('cancelBody')}
-        size="sm"
-        footer={
-          <>
-            <Button variant="quiet" onClick={() => setCancelling(null)}>
-              {t('keep')}
-            </Button>
-            <Button
-              variant="danger"
-              pending={cancel.isPending}
-              onClick={() => cancelling && cancel.mutate(cancelling.id)}
-            >
-              {t('cancel')}
-            </Button>
-          </>
-        }
+      <CancelAmcDialog
+        projectId={projectId}
+        contract={cancelling}
+        onClose={() => setCancelling(null)}
       />
     </section>
   );

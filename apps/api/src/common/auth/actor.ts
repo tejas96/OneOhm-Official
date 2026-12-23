@@ -14,7 +14,7 @@ export interface Actor {
   readonly via: 'cookie' | 'bearer';
 }
 
-export function can(actor: Actor, capability: Capability): boolean {
+export function can(actor: Pick<Actor, 'capabilities'>, capability: Capability): boolean {
   return actor.capabilities.has(capability);
 }
 

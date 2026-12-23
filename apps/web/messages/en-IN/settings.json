@@ -394,7 +394,8 @@
       "costNotSet": "Not set",
       "search": "Search name, brand, SKU or model",
       "costMissing": "Cost not set ({count})",
-      "noMatch": "No product matches."
+      "noMatch": "No product matches.",
+      "caption": "Products"
     },
     "discoms": {
       "loading": "Loading DISCOMs",
@@ -557,13 +558,13 @@
       },
       "location": {
         "title": "Location at check-in",
-        "description": "Whether check-in and check-out note where the phone is, to compare with your authorised places.",
-        "capture": "Ask for location at check-in",
+        "description": "Whether the field app notes where the phone is while a person is on duty, and compares check-ins with your authorised places.",
+        "capture": "Record location on duty",
         "captureOn": "Used only for people who have agreed to share it.",
-        "captureOff": "Check-ins record the time only.",
+        "captureOff": "Check-ins record the time only, and no route is recorded.",
         "privacyTitle": "How location is handled",
         "privacyConsent": "Each person agrees in the app before anything is shared, and can stop sharing at any time.",
-        "privacyMoments": "The location is read only at the moment of a day or site check-in or check-out and when a site photo is taken, in working hours, never in between.",
+        "privacyMoments": "While a person is on duty, from check-in (Start) to check-out (End), the field app records their route: about one point for every 100 metres they move. It also reads the location at a site check-in, a site check-out and a site photo. Nothing is recorded before duty starts or after it ends.",
         "privacyRetention": "Coordinates are deleted after {days} days; the times stay.",
         "retention": "Keep locations for (days)",
         "retentionHint": "Between 7 and 730 days.",

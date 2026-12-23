@@ -57,3 +57,21 @@ export function homeMr(label: string | null | undefined, tail: string): string {
   const ending = tail.replace(/^येथील\s+/u, '').replace(/^घर[ाी]?/u, '');
   return ending ? `${name} ${ending}` : name;
 }
+
+const SOLAR = { en: 'solar', mr: 'सोलर', hi: 'सोलर' } as const;
+
+/**
+ * The label for an approved WhatsApp message whose fixed words already say "your … home":
+ * "Farm" stays, "Sangli house" becomes "Sangli", and a bare "Home" becomes "solar", so it never
+ * reads "your Home home". A name with "home" inside it ("Home 2") goes in quotes.
+ */
+export function homeBefore(
+  label: string | null | undefined,
+  language: 'en' | 'mr' | 'hi' = 'en',
+): string {
+  const name = (label ?? '').trim().replace(/^your\s+(?=home$|house$)/iu, '');
+  if (!name || isBareHomeWord(name)) return SOLAR[language];
+  if (!namesHome(name) || name.startsWith('“')) return name;
+  const short = name.replace(/\s+(?:home|house|ghar|घर)$/iu, '').trim();
+  return namesHome(short) ? `“${name}”` : short;
+}

@@ -1,7 +1,14 @@
 'use client';
 
 import type { LeadAssignmentRulesRecord } from '@oneohm/api-contracts';
-import { Button, Field, Input, SegmentedControl, Select } from '@oneohm/design-system/web';
+import {
+  Button,
+  Field,
+  GroupError,
+  Input,
+  SegmentedControl,
+  Select,
+} from '@oneohm/design-system/web';
 import type { LeadAssignmentStrategy } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -110,9 +117,7 @@ export function LeadAssignmentSection() {
             </div>
           )}
         </div>
-        {form.fieldErrors.strategy && (
-          <p className="type-body-sm text-overdue">{form.fieldErrors.strategy}</p>
-        )}
+        <GroupError message={form.fieldErrors.strategy} value={draft} />
       </SettingsSection>
       <SaveBar
         dirty={rule.dirty}

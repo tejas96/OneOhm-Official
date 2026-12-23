@@ -4,7 +4,8 @@ import type { ProjectTask } from '@oneohm/api-contracts';
 import { cn } from '@oneohm/design-system/web';
 import { doNextReason } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /** Why this task sits where it does on Today, in a few words (spec 3.3). */
 export function DoNextReasonLine({ task }: { readonly task: ProjectTask }) {

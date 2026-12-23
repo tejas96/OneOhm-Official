@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { type KeyboardEvent, useMemo, useState } from 'react';
+import { leaveSafely } from '@/lib/forms/leave-page';
 import { LIST_ID, optionId, PaletteResults } from './palette-results';
 import { type SearchEntry, searchEntries } from './search-index';
 import { setSearchOpen, useSearchOpen } from './search-store';
@@ -81,7 +82,7 @@ function PaletteBody() {
 
   const pick = (entry: SearchEntry) => {
     setSearchOpen(false);
-    router.push(entry.href);
+    leaveSafely(() => router.push(entry.href));
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

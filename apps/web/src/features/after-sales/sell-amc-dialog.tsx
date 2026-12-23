@@ -12,10 +12,11 @@ import {
 } from '@oneohm/design-system/web';
 import { amcEndsOn, visitCount } from '@oneohm/domain';
 import { formatInr, todayIn } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useAmcPlans } from '../settings/after-sales/use-after-sales-settings';
 import { NumberInput } from '../settings/number-input';

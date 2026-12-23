@@ -1,10 +1,13 @@
 import { Controller, Inject, StreamableFile } from '@nestjs/common';
+import { isPrivatePaper } from '@oneohm/domain';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
 import { type Actor, assertCan } from '../../common/auth/actor';
 import { CurrentActor } from '../../common/auth/auth.decorators';
+import { forbidden } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { apiContract } from '../../contract';
 import { assertLeadVisible } from '../crm/lead-read';
+import { privateReachOf } from '../documents/document-access';
 import { assertQuotationAccess } from '../quotations/quotation-access';
 import { EstimatePdfService } from './estimate-pdf.service';
 import { QuotationPdfService } from './quotation-pdf.service';
@@ -66,6 +69,12 @@ export class ReportsController {
       }),
       projectReportPdf: async ({ params, query }) => {
         assertCan(actor, 'reports.generate');
+        // The same rule as the filed copy: it prints the customer's full Aadhaar number.
+        if (
+          isPrivatePaper({ category: '', reportKey: params.reportKey }) &&
+          privateReachOf(actor) !== 'all'
+        )
+          throw forbidden('This report shows ID numbers your role does not need.');
         const file = await this.reports.render(params.id, params.reportKey);
         return { status: 200, body: pdfBody(file, query.disposition) };
       },

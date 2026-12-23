@@ -3,11 +3,12 @@
 import type { LeadDetail, SetVisit, VisitsOf } from '@oneohm/api-contracts';
 import { Button, Dialog, Field, Select } from '@oneohm/design-system/web';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { visitsKey } from '@/features/visits/use-visits';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { ApiError, describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useUpdateLead } from './use-lead-mutations';
 
 const DAY = { weekday: 'short', day: 'numeric', month: 'short' } as const;

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { UnsavedMark } from '@/components/unsaved-guard';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { SettingsSection } from '../settings-section';
@@ -69,6 +70,7 @@ export function PointsSection() {
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <PointsTable points={draft} onChange={setDraft} errors={form.fieldErrors} />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+          <UnsavedMark dirty={dirty} />
           <FormError message={form.error} />
           {dirty && <p className="type-body-sm text-ink-faint sm:mr-auto">{t('unsaved')}</p>}
           {dirty && (

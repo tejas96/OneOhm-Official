@@ -14,8 +14,9 @@ import { todayIn } from '@oneohm/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
-import { conflict, notFound } from '../../common/http/errors';
+import { notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { assertWithinWorth, lockOpenOrder } from './work-order-advances';
 import { presentWorkOrder } from './work-order-read';
 import { recalculateLines } from './work-order-sync';
 
@@ -31,23 +32,25 @@ export class WorkOrderAdjustmentsService {
     id: string,
     input: { description: string; quantityMilli: number; unitRatePaise: number },
   ): Promise<WorkOrderDetail> {
-    await this.openOrder(id);
-    const [last] = await this.db
-      .select({ position: sql<number>`coalesce(max(${workOrderLines.position}), 0)::int` })
-      .from(workOrderLines)
-      .where(eq(workOrderLines.workOrderId, id));
-    await this.db.insert(workOrderLines).values({
-      workOrderId: id,
-      basis: 'per_day',
-      description: input.description,
-      quantityMilli: input.quantityMilli,
-      unitRatePaise: input.unitRatePaise,
-      amountPaise: toRupee((input.unitRatePaise * input.quantityMilli) / 1000),
-      manual: true,
-      position: (last?.position ?? 0) + 1000,
+    await this.db.transaction(async (tx) => {
+      await lockOpenOrder(tx, id);
+      const [last] = await tx
+        .select({ position: sql<number>`coalesce(max(${workOrderLines.position}), 0)::int` })
+        .from(workOrderLines)
+        .where(eq(workOrderLines.workOrderId, id));
+      await tx.insert(workOrderLines).values({
+        workOrderId: id,
+        basis: 'per_day',
+        description: input.description,
+        quantityMilli: input.quantityMilli,
+        unitRatePaise: input.unitRatePaise,
+        amountPaise: toRupee((input.unitRatePaise * input.quantityMilli) / 1000),
+        manual: true,
+        position: (last?.position ?? 0) + 1000,
+      });
+      await recalculateLines(tx, id);
+      await recordAudit(tx, actor.userId, 'work_order.line_added', 'work_order', id, input);
     });
-    await recalculateLines(this.db, id);
-    await recordAudit(this.db, actor.userId, 'work_order.line_added', 'work_order', id, input);
     return presentWorkOrder(this.db, id);
   }
 
@@ -56,7 +59,6 @@ export class WorkOrderAdjustmentsService {
     id: string,
     input: { taskId?: string | null | undefined; note: string; deductionPaise: number },
   ): Promise<WorkOrderDetail> {
-    const order = await this.openOrder(id);
     if (input.taskId) {
       const [link] = await this.db
         .select()
@@ -65,6 +67,8 @@ export class WorkOrderAdjustmentsService {
       if (!link) throw notFound('That task on this work order');
     }
     await this.db.transaction(async (tx) => {
+      const order = await lockOpenOrder(tx, id);
+      await assertWithinWorth(tx, id, input.deductionPaise, 'deductionPaise');
       await tx.insert(workOrderRework).values({
         workOrderId: id,
         taskId: input.taskId ?? null,
@@ -91,13 +95,14 @@ export class WorkOrderAdjustmentsService {
     id: string,
     input: { amountPaise: number; note?: string | null | undefined },
   ): Promise<WorkOrderDetail> {
-    const order = await this.openOrder(id);
-    const [contractor] = await this.db
-      .select()
-      .from(contractors)
-      .where(eq(contractors.id, order.contractorId));
-    if (!contractor) throw notFound('That contractor');
     await this.db.transaction(async (tx) => {
+      const order = await lockOpenOrder(tx, id);
+      await assertWithinWorth(tx, id, input.amountPaise, 'amountPaise');
+      const [contractor] = await tx
+        .select()
+        .from(contractors)
+        .where(eq(contractors.id, order.contractorId));
+      if (!contractor) throw notFound('That contractor');
       const [payable] = await tx
         .insert(payables)
         .values({
@@ -127,13 +132,5 @@ export class WorkOrderAdjustmentsService {
       });
     });
     return presentWorkOrder(this.db, id);
-  }
-
-  private async openOrder(id: string) {
-    const [order] = await this.db.select().from(workOrders).where(eq(workOrders.id, id));
-    if (!order) throw notFound('That work order');
-    if (order.status !== 'open' && order.status !== 'in_progress')
-      throw conflict('This work order is closed.', 'closed');
-    return order;
   }
 }

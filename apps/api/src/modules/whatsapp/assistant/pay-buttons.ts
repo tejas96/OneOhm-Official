@@ -2,7 +2,7 @@ import type { Database } from '@oneohm/database';
 import { paymentMilestones, payments, projects, properties } from '@oneohm/database';
 import type { MilestoneTrigger } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Environment } from '../../../config/environment';
 import { activeProjectsOf } from '../../customer-portal/active-projects';
 import { paySigningSecret, signPayToken } from '../../online-payments/pay-token';
@@ -46,6 +46,7 @@ export async function payNowReplies(
         activeProjectsOf(customerId),
         eq(paymentMilestones.payer, 'customer'),
         inArray(paymentMilestones.status, ['due', 'partly_paid']),
+        isNotNull(paymentMilestones.dueAt),
         milestoneId ? eq(paymentMilestones.id, milestoneId) : undefined,
       ),
     )

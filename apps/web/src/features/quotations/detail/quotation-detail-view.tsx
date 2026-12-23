@@ -13,18 +13,20 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, MessageSquareX } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { LoadError } from '@/components/query-state';
 import { SectionHeading } from '@/features/command-center/section-heading';
 import { ChangeRequestNotice } from '@/features/discom/change-request-notice';
 import { QuotationChangeNote } from '@/features/project-changes/quotation-change-note';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { PropertySummary } from '../builder/property-summary';
 import { CostBuildup } from '../cost-buildup';
 import { PriceStack } from '../price-stack';
 import { QuotationLines } from '../quotation-lines';
-import { STATUS_TONE } from '../quotation-status';
+import { hasExpired, STATUS_TONE } from '../quotation-status';
+import { DeliveryNote } from './delivery-note';
 import { QuotationActions } from './quotation-actions';
 import { QuotationNotes } from './quotation-notes';
 import { SystemFacts } from './system-facts';
@@ -33,6 +35,8 @@ export function useQuotation(id: string) {
   return useQuery({
     queryKey: ['quotation', id],
     queryFn: () => expectStatus(api.quotations.getQuotation({ params: { id } }), 200),
+    // A quotation just sent: look again until its message has gone out, or not.
+    refetchInterval: ({ state }) => (state.data?.delivery?.state === 'waiting' ? 5000 : false),
   });
 }
 
@@ -83,6 +87,7 @@ function Detail({ quotation }: { readonly quotation: QuotationDetail }) {
         description={
           <span className="flex flex-wrap items-center gap-2">
             <StatusPill tone={STATUS_TONE[quotation.status]} label={statusT(quotation.status)} />
+            {hasExpired(quotation) && <Badge variant="soft">{t('expired')}</Badge>}
             {quotation.discountPendingApproval && (
               <Badge variant="accent">{t('approvalPending')}</Badge>
             )}
@@ -98,6 +103,12 @@ function Detail({ quotation }: { readonly quotation: QuotationDetail }) {
       <div className="-mt-4 flex flex-wrap items-center gap-2 empty:hidden">
         <QuotationActions quotation={quotation} />
       </div>
+      <DeliveryNote quotation={quotation} />
+      {hasExpired(quotation) && (
+        <p className="-mt-4 max-w-3xl type-body-sm text-at-risk">
+          {t('expiredNote', { date: date(quotation.validUntil) })}
+        </p>
+      )}
       {quotation.status === 'rejected' && quotation.rejectionReason && (
         <p className="-mt-4 flex max-w-3xl items-start gap-2.5 rounded-xl border border-hairline bg-raised px-4 py-3 type-body-sm text-ink-muted">
           <MessageSquareX aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-faint" />

@@ -3,7 +3,8 @@
 import type { WorkOrderDetail } from '@oneohm/api-contracts';
 import { Button } from '@oneohm/design-system/web';
 import { FileDown, MessageCircle } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /**
  * Hands the work order to the crew (PRD 3.13): the PDF to print or forward, and a

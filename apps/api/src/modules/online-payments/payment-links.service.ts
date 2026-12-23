@@ -56,6 +56,8 @@ export class PaymentLinksService {
     const { milestone, project, customer } = row;
     if (milestone.payer !== 'customer')
       throw invalid('The bank share is claimed from the bank, not paid by link.', {});
+    if (project.status === 'cancelled')
+      throw conflict(`${project.code} is cancelled. Nothing is owed on it.`, 'project_cancelled');
     if (milestone.status === 'paid')
       throw conflict('Nothing is left to pay on this milestone.', 'paid');
     if (milestone.status !== 'due' && milestone.status !== 'partly_paid')

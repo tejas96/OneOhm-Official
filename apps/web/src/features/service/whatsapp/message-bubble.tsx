@@ -1,21 +1,14 @@
 'use client';
 
-import type { ChatFile, ChatMessage } from '@oneohm/api-contracts';
+import type { ChatMessage } from '@oneohm/api-contracts';
 import { cn } from '@oneohm/design-system/web';
-import {
-  Check,
-  CheckCheck,
-  CircleAlert,
-  CircleSlash,
-  Clock3,
-  FileText,
-  type LucideIcon,
-} from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { Check, CheckCheck, CircleAlert, CircleSlash, Clock3, type LucideIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { documentThumbUrl, documentUrl } from '@/lib/api/upload';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { FormCard } from './form-card';
 import { splitChips } from './message-chips';
+import { MessageFile } from './message-file';
 
 type DeliveryState = NonNullable<ChatMessage['delivery']>;
 
@@ -70,41 +63,6 @@ function RichText({ body, links }: { readonly body: string; readonly links: bool
   }
   if (from < body.length) parts.push(body.slice(from));
   return <>{parts}</>;
-}
-
-/** The photo, paper, video or voice note itself; it is also kept under Documents. */
-function MessageFile({ file }: { readonly file: ChatFile }) {
-  const url = documentUrl(file.id);
-  if (file.contentType.startsWith('image/'))
-    return (
-      <a href={url} target="_blank" rel="noopener" className="block">
-        {/* biome-ignore lint/performance/noImgElement: a stored file streamed by the API */}
-        <img
-          src={documentThumbUrl(file.id)}
-          alt={file.name}
-          className="max-h-56 rounded-lg object-cover"
-        />
-      </a>
-    );
-  if (file.contentType.startsWith('audio/'))
-    // biome-ignore lint/a11y/useMediaCaption: a customer's voice note has no captions
-    return <audio controls preload="none" src={url} className="w-64 max-w-full" />;
-  if (file.contentType.startsWith('video/'))
-    return (
-      // biome-ignore lint/a11y/useMediaCaption: a customer's video has no captions
-      <video controls preload="metadata" src={url} className="max-h-72 max-w-full rounded-lg" />
-    );
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener"
-      className="inline-flex items-center gap-2 text-accent underline underline-offset-2"
-    >
-      <FileText aria-hidden className="size-4 shrink-0" />
-      {file.name}
-    </a>
-  );
 }
 
 /** Words worth showing beside a file: not the "(media)" stand-in or the file's own name. */

@@ -15,8 +15,9 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { whatsappHref } from './live-format';
 import { PersonAvatar, StateTag, useDoing, useLastSeen } from './person-bits';
 import { useNow } from './use-live';

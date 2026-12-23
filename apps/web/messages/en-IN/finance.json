@@ -116,7 +116,10 @@
       "narrow": {
         "showing": "Showing only: {what}",
         "due": "{days, plural, one {still owed, due within 1 day} other {still owed, due within # days}}",
-        "party": { "vendor": "bills from vendors", "contractor": "bills from contractors" },
+        "party": {
+          "vendor": "bills from vendors",
+          "contractor": "bills from contractors"
+        },
         "clear": "Show all bills"
       },
       "filterLabel": "Show",
@@ -207,7 +210,12 @@
         "project": "Project",
         "noProject": "Not for one project",
         "tds": "TDS to hold",
-        "tdsHint": "Optional, in %. Held back and paid to the government."
+        "tdsHint": "Optional, in %. Held back and paid to the government.",
+        "costKind": "What kind of cost",
+        "costKinds": {
+          "work": "Site work or material",
+          "office": "Office or other (rent, power, phone)"
+        }
       },
       "payDialog": {
         "title": "Pay this bill",
@@ -370,6 +378,17 @@
         "leftAfter": "Left after this: {amount}",
         "over": "That is {amount} more than what is left ({left}).",
         "payAll": "Pay all {amount}"
+      },
+      "cancelBill": "Cancel bill",
+      "cancelledFor": "Cancelled: {reason}",
+      "cancelDialog": {
+        "title": "Cancel this bill?",
+        "about": "{amount} to {party}. Nobody has paid it. It stays in the list as cancelled, and the books are put right.",
+        "reason": "Why",
+        "reasonHint": "For example: entered two times.",
+        "keep": "Keep the bill",
+        "submit": "Cancel bill",
+        "done": "Bill cancelled"
       }
     },
     "loans": {
@@ -817,7 +836,9 @@
         "change": "Change",
         "save": "Save details",
         "saved": "Payout details saved"
-      }
+      },
+      "onHold": "On hold",
+      "onHoldWhy": "The customer's payment was taken back, or the project was cancelled. It goes on when that is put right."
     },
     "cash": {
       "loading": "Loading cash and cheques",
@@ -890,7 +911,8 @@
         "cancel": "Cancel",
         "cleared": "Cheque cleared",
         "bounced": "Cheque marked bounced",
-        "failed": "Could not update the cheque"
+        "failed": "Could not update the cheque",
+        "depositFirst": "Put it on a deposit slip first"
       },
       "deposits": {
         "title": "Deposit slips",
@@ -941,6 +963,15 @@
         "reference": "Bank reference (UTR)",
         "fees": "Fees and tax",
         "amount": "Amount paid in"
+      }
+    },
+    "cashSource": {
+      "label": "Where did this cash come from?",
+      "hint": "So the cash in the books matches the cash in the box.",
+      "pick": "Pick one",
+      "from": {
+        "bank": "Taken out of the bank",
+        "owner": "Put in by the owner"
       }
     }
   }

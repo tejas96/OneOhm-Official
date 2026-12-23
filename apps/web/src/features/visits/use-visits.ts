@@ -37,13 +37,13 @@ export function useVisitMutations(scope: VisitScope) {
     set: useMutation({
       mutationFn: (day: Pick<SetVisit, 'day' | 'slot' | 'startMin'>) =>
         expectStatus(api.visits.setVisit({ body: { ...scope, ...day } }), 200),
-      onSuccess: () => refresh(t('saved')),
+      onSuccess: (visit) => refresh(t(visit.told ? 'saved' : 'savedQuiet')),
       onError: failed,
     }),
     cancel: useMutation({
       mutationFn: (id: string) =>
         expectStatus(api.visits.cancelVisit({ params: { id }, body: {} }), 200),
-      onSuccess: () => refresh(t('cancelled')),
+      onSuccess: (visit) => refresh(t(visit.told ? 'cancelled' : 'cancelledQuiet')),
       onError: failed,
     }),
     done: useMutation({

@@ -3,9 +3,10 @@
 import type { ProjectTask } from '@oneohm/api-contracts';
 import { Button, Dialog, Field, Input, Textarea } from '@oneohm/design-system/web';
 import { siteVisitKindOf } from '@oneohm/domain';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type FormEvent, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
 interface RescheduleMutation {

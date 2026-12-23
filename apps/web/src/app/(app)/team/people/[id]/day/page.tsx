@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { DayPage } from '@/features/live-map/day/day-page';
 import { canSeeLiveMap } from '@/features/live-map/live-format';
 import { currentUser } from '@/lib/api/server-session';
+import { recordId } from '@/lib/record-id';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('liveMap.day');
@@ -25,7 +26,7 @@ export default async function PersonDayPage({
   readonly params: Promise<{ id: string }>;
   readonly searchParams: Promise<{ date?: string }>;
 }) {
-  const { id } = await params;
+  const id = recordId((await params).id);
   const { date } = await searchParams;
   const user = await currentUser();
   const day = isDate(date) ? date : null;

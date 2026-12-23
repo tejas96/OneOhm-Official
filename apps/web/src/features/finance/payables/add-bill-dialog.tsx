@@ -23,6 +23,7 @@ const EMPTY = () => ({
   tdsBp: null as number | null,
   dueOn: addDays(todayIn(), 15),
   projectId: NO_PROJECT,
+  costKind: 'work' as 'work' | 'office',
 });
 
 /** A bill from a vendor or crew, entered by finance. It waits for approval before payment. */
@@ -73,6 +74,7 @@ export function AddBillDialog({
               tdsBp: draft.tdsBp ?? 0,
               dueOn: draft.dueOn,
               projectId: draft.projectId === NO_PROJECT ? null : draft.projectId,
+              costKind: draft.party === 'vendor' ? draft.costKind : 'work',
             },
           }),
           201,
@@ -116,6 +118,18 @@ export function AddBillDialog({
             }))}
           />
         </Field>
+        {draft.party === 'vendor' && (
+          <Field label={t('costKind')} error={form.fieldErrors.costKind} className="sm:col-span-2">
+            <Select
+              value={draft.costKind}
+              onValueChange={(value) => set('costKind', value)}
+              options={(['work', 'office'] as const).map((value) => ({
+                value,
+                label: t(`costKinds.${value}`),
+              }))}
+            />
+          </Field>
+        )}
         <Field
           label={t('descriptionLabel')}
           required

@@ -6,6 +6,7 @@ import { apiContract } from '../../contract';
 import { CatalogService } from './catalog.service';
 import { CatalogAdminService } from './catalog-admin.service';
 import { ProductAdminService } from './product-admin.service';
+import { productsFor } from './product-cost';
 import { structureKindViews } from './structure-kinds';
 import { SubsidyImpactService } from './subsidy-impact.service';
 import { SubsidyRulesService } from './subsidy-rules.service';
@@ -28,7 +29,10 @@ export class CatalogController {
           assertCan(actor, 'settings.manage');
           return { status: 200, body: await this.products.allProducts() };
         }
-        return { status: 200, body: await this.catalog.products(query.category) };
+        return {
+          status: 200,
+          body: productsFor(actor, await this.catalog.products(query.category)),
+        };
       },
       createProduct: async ({ body }) => {
         assertCan(actor, 'settings.manage');
@@ -52,7 +56,8 @@ export class CatalogController {
         body: structureKindViews((await this.admin.rateCard()).rates),
       }),
       getRateCard: async () => {
-        assertCan(actor, 'settings.manage', 'quotations.create');
+        // Costs, overhead and margin: only for the people who set them.
+        assertCan(actor, 'settings.manage');
         return { status: 200, body: await this.admin.rateCard() };
       },
       updateRateCard: async ({ body, query }) => {

@@ -1,5 +1,11 @@
 import type { QuotationListFilter, QuotationPage } from '@oneohm/api-contracts';
-import { customers, type DatabaseExecutor, properties, quotations } from '@oneohm/database';
+import {
+  customers,
+  type DatabaseExecutor,
+  priceCutWaits,
+  properties,
+  quotations,
+} from '@oneohm/database';
 import { and, asc, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import type { Actor } from '../../common/auth/actor';
 import { offsetOf, pageFrom, searchWords } from '../../common/paging';
@@ -8,12 +14,9 @@ import { matchWords } from '../../common/search-match';
 import { quotationScope } from '../quotations/quotation-access';
 import { noProject } from '../quotations/quotation-project';
 
-/** A discount above the limit that no approver has passed yet (as `discountPendingApproval`). */
-export const waitsForApproval: SQL = sql`(${quotations.discountPaise} > 0 and ${quotations.discountApprovedByUserId} is null and coalesce((${quotations.snapshot}->>'discountNeedsApproval')::boolean, false))`;
-
 function filterOf(filter: QuotationListFilter): SQL | undefined {
   if (filter === 'all') return undefined;
-  if (filter === 'approval') return waitsForApproval;
+  if (filter === 'approval') return priceCutWaits;
   // Accepted, and nobody has started the project yet (the command centre's "Start project").
   if (filter === 'no_project') return and(eq(quotations.status, 'accepted'), noProject);
   return eq(quotations.status, filter);
@@ -59,7 +62,7 @@ export async function quotationPage(
     db
       .select({ total: sql<number>`count(*)::int` })
       .from(quotations)
-      .where(and(scope, waitsForApproval)),
+      .where(and(scope, priceCutWaits)),
   ]);
   const order = ids.map((row) => row.id);
   const rows = order.length ? await quotationSummaries(db, inArray(quotations.id, order)) : [];

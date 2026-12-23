@@ -11,6 +11,7 @@ import { daySpan } from '../../common/notices';
 import { presentTasks } from '../../common/read-models/project-tasks';
 import { DATABASE, type Database } from '../../config/core.module';
 import { openVisitForTask } from '../visits/visit-reads';
+import { assertNotCancelled } from './project-open';
 import { canViewTask } from './task-access';
 import { taskTimeline } from './task-activity';
 import { saveTick } from './task-checklist';
@@ -39,7 +40,7 @@ export class TaskFlowService {
   /** A manager sets the task's priority; done work keeps the one it had. */
   async setPriority(actor: Actor, id: string, priority: TaskPriority): Promise<ProjectTask> {
     assertCan(actor, 'tasks.assign');
-    const task = await this.row(id);
+    const task = await this.openRow(id);
     if (task.status === 'completed') throw conflict('This task is already done.', 'done');
     await this.db.transaction((tx) => setPriority(tx, actor.userId, task, priority));
     return this.present(id);
@@ -48,7 +49,7 @@ export class TaskFlowService {
   /** A new due date with a reason; tasks waiting on it move later when they must. */
   async reschedule(actor: Actor, id: string, input: RescheduleTaskInput): Promise<ProjectTask> {
     assertCan(actor, 'projects.manage', 'tasks.assign');
-    const task = await this.row(id);
+    const task = await this.openRow(id);
     if (task.status === 'completed') throw conflict('This task is already done.', 'done');
     if (input.dueDate === task.dueDate) {
       throw invalid('Pick a different date.', { dueDate: 'This is already the due date.' });
@@ -99,7 +100,7 @@ export class TaskFlowService {
 
   /** The reviewer sends work back to the assignee with what to correct. */
   async sendBack(actor: Actor, id: string, reason: string): Promise<ProjectTask> {
-    const task = await this.row(id);
+    const task = await this.openRow(id);
     if (task.status !== 'in_review')
       throw conflict('This task is not waiting for approval.', 'not_in_review');
     const submittedBy = await assertMayReview(this.db, task, actor);
@@ -124,7 +125,7 @@ export class TaskFlowService {
 
   /** A progress note on the project history (PRD 4.4); the status stays as it is. */
   async postUpdate(actor: Actor, id: string, note: string): Promise<ProjectTask> {
-    const task = await this.row(id);
+    const task = await this.openRow(id);
     // Crews cannot see other people's tasks, so those are "not found", not "not allowed".
     if (actor.kind === 'partner' && !canViewTask(actor, task)) throw notFound('That task');
     const mine = task.assigneeUserId === actor.userId;
@@ -142,7 +143,7 @@ export class TaskFlowService {
 
   /** One checklist tick, saved at once by whoever works the task. */
   async tick(actor: Actor, id: string, key: string, done: boolean): Promise<ProjectTask> {
-    const task = await this.row(id);
+    const task = await this.openRow(id);
     if (actor.kind === 'partner' && !canViewTask(actor, task)) throw notFound('That task');
     const mine = task.assigneeUserId === actor.userId;
     if (!mine && !can(actor, 'tasks.assign') && !can(actor, 'projects.manage'))
@@ -156,6 +157,13 @@ export class TaskFlowService {
     const task = await this.row(id);
     if (!canViewTask(actor, task)) throw notFound('That task');
     return taskTimeline(this.db, actor, task);
+  }
+
+  /** A task that is still worked on: a cancelled project's tasks only stay on record. */
+  private async openRow(id: string) {
+    const task = await this.row(id);
+    await assertNotCancelled(this.db, task.projectId);
+    return task;
   }
 
   private async row(id: string) {

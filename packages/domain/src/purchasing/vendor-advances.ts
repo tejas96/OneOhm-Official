@@ -95,3 +95,25 @@ export function vendorAdvanceAdjustedPosting(input: {
     line(ACCOUNT.vendorAdvances, 0, input.amountPaise),
   ];
 }
+
+/** What a paid advance still has to give: not set against a bill, not sent back. */
+export function advanceOpen(advance: {
+  readonly status: VendorAdvanceStatus;
+  readonly amountPaise: number;
+  readonly adjustedPaise: number;
+  readonly refundedPaise: number;
+}): number {
+  if (advance.status !== 'paid') return 0;
+  return Math.max(0, advance.amountPaise - advance.adjustedPaise - advance.refundedPaise);
+}
+
+/** The vendor sent advance money back: it is in the bank (or cash) again. */
+export function vendorAdvanceRefundedPosting(input: {
+  readonly method: MoneyOutMethod;
+  readonly amountPaise: number;
+}): JournalLine[] {
+  return [
+    line(cashAccountFor(input.method), input.amountPaise, 0),
+    line(ACCOUNT.vendorAdvances, 0, input.amountPaise),
+  ];
+}

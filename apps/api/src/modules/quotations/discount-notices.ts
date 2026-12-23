@@ -3,7 +3,14 @@ import { type DatabaseExecutor, notify, notifyHolders, quotations } from '@oneoh
 import { formatInr } from '@oneohm/shared';
 import { eq } from 'drizzle-orm';
 
-type AskedQuote = Pick<QuotationDetail, 'id' | 'number' | 'totals' | 'customer'>;
+type AskedQuote = Pick<QuotationDetail, 'id' | 'number' | 'totals' | 'lines' | 'customer'>;
+
+/** The discount and the "Lower the price" lines together: both need the same approval. */
+const priceCutOf = (quote: AskedQuote) =>
+  quote.lines.reduce(
+    (sum, line) => sum + (line.extra === 'adjustment' ? Math.max(0, -line.amountPaise) : 0),
+    quote.totals.discountPaise,
+  );
 
 /**
  * A discount above the limit waits for an approver: tell those who can approve it, once per
@@ -20,7 +27,7 @@ export async function askDiscountApproval(
     {
       kind: 'discount_approval',
       title: `Approve a discount on ${quote.number}`,
-      body: `${askedBy.fullName} gives ${quote.customer.name} ${formatInr(quote.totals.discountPaise)} off. It cannot go to the customer until someone approves it.`,
+      body: `${askedBy.fullName} gives ${quote.customer.name} ${formatInr(priceCutOf(quote))} off. It cannot go to the customer until someone approves it.`,
       subject: { type: 'quotation', id: quote.id },
       dedupeKey: `discount_ask:${quote.id}`,
     },

@@ -13,9 +13,12 @@ import { todayIn } from '@oneohm/shared';
 import { desc, eq, ne } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
 import { officeOf } from '../../common/read-models/site-office';
-import { DATABASE, type Database } from '../../config/core.module';
+import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
+import type { Environment } from '../../config/environment';
 import { CatalogService } from '../catalog/catalog.service';
 import { CompanyAssetsService } from '../documents/company-assets.service';
+import { type FieldCipher, peopleCipher } from '../people/identity/field-cipher';
+import { openFact } from '../projects/project-facts';
 import { filingOf, loadFiling } from './report-filing';
 import { reportFingerprint } from './report-fingerprint';
 import { ReportFormatsStore } from './report-formats.store';
@@ -43,12 +46,17 @@ export interface ReportProject extends ReportContext {
 /** Ready, missing (which field, captured by which task) or not needed — before any PDF. */
 @Injectable()
 export class ReportStatusService {
+  private readonly cipher: FieldCipher;
+
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly catalog: CatalogService,
     private readonly assets: CompanyAssetsService,
     private readonly formats: ReportFormatsStore,
-  ) {}
+    @Inject(ENVIRONMENT) env: Environment,
+  ) {
+    this.cipher = peopleCipher(env);
+  }
 
   async context(projectId: string): Promise<ReportProject> {
     const [found] = await this.db
@@ -98,7 +106,8 @@ export class ReportStatusService {
         // The site's DISCOM office (Settings → DISCOMs → Offices); a typed fact wins.
         ...officeFacts(await officeOf(this.db, officeId)),
         ...taskDateFacts(tasks),
-        ...Object.fromEntries(rows.map((row) => [row.key, row.value])),
+        // The only place a secret (Aadhaar) is read in full: for the report that prints it.
+        ...Object.fromEntries(rows.map((row) => [row.key, openFact(row, this.cipher)])),
       },
       captureTask,
       tasks,

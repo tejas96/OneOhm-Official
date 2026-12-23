@@ -3,7 +3,8 @@
 import type { AmcContract, CustomerAftercare, InstalledAsset } from '@oneohm/api-contracts';
 import { Card, CardHeader, type PillTone, StatusPill } from '@oneohm/design-system/web';
 import { ArrowUpRight } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { ProjectLink, useCanOpenProject } from './project-link';
 
 const COVER_TONE: Readonly<Record<InstalledAsset['warrantyState'], PillTone>> = {

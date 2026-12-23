@@ -2,12 +2,20 @@ import { consumerNumberProblem, normalizeConsumerNumber, UNITS } from '@oneohm/d
 import { z } from 'zod';
 
 export const idSchema = z.string().uuid();
+/** A day that exists: 2026-02-31 is refused, not turned into March. */
 export const calendarDateSchema = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-11-02.');
+  .min(1, 'Pick a date.')
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-11-02.')
+  .date('This date does not exist.');
 export const instantSchema = z.string().datetime({ offset: true });
 /** Money is integer paise. */
 export const paiseSchema = z.number().int();
+/** Money a person types: ₹100 crore is the most, so an extra zero or two is caught here. */
+export const typedPaiseSchema = z
+  .number()
+  .int()
+  .max(100_000_000_000, 'This is more than ₹100 crore. Check the amount.');
 export const wattsSchema = z.number().int().nonnegative();
 /** Indian mobile numbers; stored as E.164 (+91…). */
 export const phoneSchema = z

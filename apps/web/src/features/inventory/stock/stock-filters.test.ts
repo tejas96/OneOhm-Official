@@ -8,6 +8,8 @@ const row = (patch: Partial<StockRow>): StockRow => ({
   name: 'Mono PERC 540 W',
   brand: 'Waaree',
   category: 'panel',
+  watts: 540,
+  dcr: false,
   unit: 'pcs',
   serialised: true,
   onHand: 10,

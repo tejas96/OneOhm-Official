@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { calendarDate } from '../workforce-format';
 
 /** Months, days and moments the way the rest of Team writes them, in India time. */

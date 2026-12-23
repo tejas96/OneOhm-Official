@@ -64,10 +64,13 @@ describe('parseAnswer typed', () => {
     expect(typed('bill', 'lots')).toEqual({ ok: false });
   });
   it('reads floors', () => {
-    expect(typed('floors', 'G+2')).toEqual({ ok: true, value: 2 });
+    // The answer counts every floor, so "G+1" is the 2-floor building.
+    expect(typed('floors', 'G+1')).toEqual({ ok: true, value: 2 });
+    expect(typed('floors', 'G+2')).toEqual({ ok: true, value: 3 });
     expect(typed('floors', '5')).toEqual({ ok: true, value: 3 });
     expect(typed('floors', '1')).toEqual({ ok: true, value: 1 });
-    expect(typed('floors', 'g+0')).toEqual({ ok: false });
+    expect(typed('floors', 'g+0')).toEqual({ ok: true, value: 1 });
+    expect(typed('floors', '0')).toEqual({ ok: false });
     expect(typed('floors', 'high')).toEqual({ ok: false });
   });
   it('reads a city', () => {

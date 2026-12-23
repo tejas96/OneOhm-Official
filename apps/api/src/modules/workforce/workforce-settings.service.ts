@@ -97,12 +97,11 @@ export class WorkforceSettingsService {
     const changes = Object.fromEntries(
       Object.entries(input).filter(([, value]) => value !== undefined),
     );
-    const [updated] = await this.db
-      .update(workLocations)
-      .set(changes)
-      .where(eq(workLocations.id, id))
-      .returning({ id: workLocations.id });
-    if (!updated) throw notFound('That place');
+    const place = eq(workLocations.id, id);
+    const [found] = await this.db.select({ id: workLocations.id }).from(workLocations).where(place);
+    if (!found) throw notFound('That place');
+    if (Object.keys(changes).length === 0) return this.get();
+    await this.db.update(workLocations).set(changes).where(place);
     await recordAudit(this.db, actor.userId, 'workforce.location_changed', 'settings', id, changes);
     return this.get();
   }

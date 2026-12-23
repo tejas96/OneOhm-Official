@@ -4,7 +4,8 @@ import type { BankPayout } from '@oneohm/api-contracts';
 import { Button, useToast } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { Copy, ExternalLink, FileDown, LoaderCircle } from 'lucide-react';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { lastFour, paymentDetailsText } from './copy-details';
 
 const RAZORPAYX_URL = 'https://x.razorpay.com';

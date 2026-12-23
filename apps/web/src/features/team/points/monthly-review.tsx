@@ -11,10 +11,11 @@ import {
 } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { ArrowDownRight, ArrowUpRight, CalendarCheck } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PersonAvatar } from '@/components/person-avatar';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan, useCurrentUser } from '@/providers/current-user';
 import { DecideMonthDialog } from './decide-month-dialog';
 import { MonthlyPersonSheet } from './monthly-person-sheet';

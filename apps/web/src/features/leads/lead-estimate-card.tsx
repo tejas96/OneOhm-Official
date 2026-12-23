@@ -4,8 +4,9 @@ import type { LeadEstimate } from '@oneohm/api-contracts';
 import { Button, Card } from '@oneohm/design-system/web';
 import { formatInr, formatKwp } from '@oneohm/shared';
 import { FileText } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /** The estimate the WhatsApp bot sent this lead, with a link to the PDF they received. */
 export function LeadEstimateCard({ estimate }: { readonly estimate: LeadEstimate }) {

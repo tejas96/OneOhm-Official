@@ -69,7 +69,9 @@ export function VendorDialog({
       setTried(true);
       return;
     }
-    const body = vendorBody(draft);
+    // The server asked once about a vendor with the same name; saving again means "yes".
+    const allowSameName = form.code === 'same_name';
+    const body = { ...vendorBody(draft), ...(allowSameName ? { allowSameName } : {}) };
     await form.run(
       () =>
         vendor
@@ -88,7 +90,11 @@ export function VendorDialog({
 
   const text = (key: Exclude<keyof Draft, 'active' | 'productIds'>) => ({
     value: draft[key],
-    onChange: (event: { target: { value: string } }) => set(key, event.target.value),
+    onChange: (event: { target: { value: string } }) => {
+      // A new name needs a new answer.
+      if (key === 'name' && form.code === 'same_name') reset();
+      set(key, event.target.value);
+    },
   });
 
   return (
@@ -100,7 +106,7 @@ export function VendorDialog({
       autoFocusField
       footer={
         <Button type="submit" form={formId} variant="primary" pending={form.pending}>
-          {vendor ? t('save') : t('create')}
+          {form.code === 'same_name' ? t('saveAnyway') : vendor ? t('save') : t('create')}
         </Button>
       }
     >

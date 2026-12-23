@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Person, PersonProfileInput } from '@oneohm/api-contracts';
 import { roleCapabilities, roles, userRoles, users } from '@oneohm/database';
-import type { Capability } from '@oneohm/domain';
+import { type Capability, rolesOutOfReach, signInOutOfReach } from '@oneohm/domain';
 import { eq, inArray } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
@@ -18,7 +18,8 @@ import { assertUnique } from './person-unique';
 import { savePay, saveWork, type WorkPatch } from './person-work';
 import { checkProfileEdit, saveProfile } from './profile/profile-store';
 import { saveReportingLine } from './reporting-line';
-import { archivedRolesNewlyGiven, rolesOutOfReach } from './role-grant';
+import { archivedRolesNewlyGiven } from './role-grant';
+import { changesSignIn } from './sign-in-change';
 import { assertKeepsASuperAdmin } from './super-admin-guard';
 
 export interface NewPerson {
@@ -97,6 +98,7 @@ export class PeopleService {
         id: users.id,
         email: users.email,
         phone: users.phoneE164,
+        employeeCode: users.employeeCode,
         status: users.status,
       })
       .from(users)
@@ -116,12 +118,19 @@ export class PeopleService {
         email: 'Email or mobile number is required.',
       });
     }
+    const current = await this.db
+      .select({ roleId: userRoles.roleId })
+      .from(userRoles)
+      .where(eq(userRoles.userId, id));
+    const before = new Set(current.map((row) => row.roleId));
+    if (changesSignIn(patch, existing)) {
+      const blocked = await this.rolesBeyond(actor, [...before], signInOutOfReach);
+      if (blocked.length > 0)
+        throw forbidden(
+          `Only someone who manages roles can change how a person with ${blocked.join(', ')} signs in: they have permissions you do not have.`,
+        );
+    }
     if (patch.roleIds) {
-      const current = await this.db
-        .select({ roleId: userRoles.roleId })
-        .from(userRoles)
-        .where(eq(userRoles.userId, id));
-      const before = new Set(current.map((row) => row.roleId));
       await this.assertRolesExist(patch.roleIds, before);
       const after = new Set(patch.roleIds);
       const changed = [...before, ...after].filter(
@@ -175,9 +184,13 @@ export class PeopleService {
     return person;
   }
 
-  /** Without permission to manage roles, only roles within your own permissions can change. */
-  private async assertCanGrant(actor: Actor, roleIds: readonly string[]): Promise<void> {
-    if (roleIds.length === 0 || actor.capabilities.has('roles.manage')) return;
+  /** The names of these roles that carry a permission the actor does not hold. */
+  private async rolesBeyond(
+    actor: Actor,
+    roleIds: readonly string[],
+    outOfReach = rolesOutOfReach,
+  ): Promise<string[]> {
+    if (roleIds.length === 0 || actor.capabilities.has('roles.manage')) return [];
     const rows = await this.db
       .select({ id: roles.id, name: roles.name, capability: roleCapabilities.capability })
       .from(roles)
@@ -189,7 +202,12 @@ export class PeopleService {
       if (row.capability) role.capabilities.push(row.capability as Capability);
       byRole.set(row.id, role);
     }
-    const blocked = rolesOutOfReach(actor.capabilities, [...byRole.values()]);
+    return outOfReach(actor.capabilities, [...byRole.values()]);
+  }
+
+  /** Without permission to manage roles, only roles within your own permissions can change. */
+  private async assertCanGrant(actor: Actor, roleIds: readonly string[]): Promise<void> {
+    const blocked = await this.rolesBeyond(actor, roleIds);
     if (blocked.length > 0)
       throw forbidden(
         `Only someone who manages roles can give or remove ${blocked.join(', ')}: it has permissions you do not have.`,

@@ -3,9 +3,10 @@
 import type { Payable, PayoutRequest } from '@oneohm/api-contracts';
 import { Button } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { FormError } from '@/components/form-error';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useWithdrawRequest } from './use-payouts';
 
 /** An open "ask to send": who asked for how much; the asker may withdraw it. */

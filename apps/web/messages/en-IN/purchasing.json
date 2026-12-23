@@ -190,7 +190,34 @@
         "title": "Advances",
         "record": "Record advance",
         "none": "No advance paid on this order.",
-        "adjusted": "{amount} used on bills"
+        "adjusted": "{amount} used on bills",
+        "returned": "{amount} came back",
+        "stuck": "This order is over, but the vendor still holds {amount}.",
+        "stuckLink": "Get it back, or move it to another order"
+      },
+      "returned": "{amount} came back",
+      "back": {
+        "action": "Money came back",
+        "title": "The vendor returned money",
+        "description": "{vendor} still holds {open} of this advance.",
+        "amount": "Amount returned",
+        "method": "How it came",
+        "receivedOn": "Received on",
+        "reference": "Reference",
+        "submit": "Record it",
+        "dismiss": "Cancel",
+        "done": "Money back on {number} recorded"
+      },
+      "move": {
+        "action": "Move to another order",
+        "title": "Move this advance",
+        "description": "{open} on {order} goes to another order of the same vendor.",
+        "order": "Purchase order",
+        "pick": "Pick a sent order",
+        "noOrders": "This vendor has no other order waiting for goods.",
+        "submit": "Move advance",
+        "dismiss": "Cancel",
+        "done": "{number} moved to {order}"
       }
     },
     "vendors": {

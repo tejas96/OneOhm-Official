@@ -3,9 +3,10 @@
 import type { DelaysReport } from '@oneohm/api-contracts';
 import { Card, CardHeader, ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { hrefWithTask } from '@/features/projects/task-panel/task-panel-url';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { NUM } from '../parts/report-body';
 import { decimal } from '../parts/report-format';
 import { PartyTag } from './delay-party';

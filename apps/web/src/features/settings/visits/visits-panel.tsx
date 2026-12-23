@@ -1,7 +1,7 @@
 'use client';
 
 import type { VisitSettingsRecord } from '@oneohm/api-contracts';
-import { Field, Input, SegmentedControl, Switch } from '@oneohm/design-system/web';
+import { Field, GroupError, Input, SegmentedControl, Switch } from '@oneohm/design-system/web';
 import { checkVisitSettings } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
@@ -134,11 +134,7 @@ export function VisitsPanel() {
             { value: 'owner_then_team', label: t('lead.ownerThenTeam') },
           ]}
         />
-        {errors.leadSurveyVisitor && (
-          <p role="alert" className="type-body-sm text-overdue">
-            {errors.leadSurveyVisitor}
-          </p>
-        )}
+        <GroupError message={errors.leadSurveyVisitor} value={draft.leadSurveyVisitor} />
       </SettingsSection>
       <SaveBar
         dirty={rule.dirty}

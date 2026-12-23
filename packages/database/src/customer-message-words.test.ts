@@ -65,7 +65,7 @@ describe('in-app alerts in the customer’s language (PRD 5.1)', () => {
       '₹40,000 — Second instalment, OH-2026-001।',
     );
     expect(customerNotice('service_update', custom, 'k', 'mr-IN')?.body).toBe(
-      'meter shifting: काम सुरू आहे.',
+      'Meter shifting: काम सुरू आहे.',
     );
   });
 

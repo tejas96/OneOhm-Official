@@ -4,8 +4,9 @@ import type { MarketingConnection } from '@oneohm/api-contracts';
 import { Button, Card, Popover, Select, StatusPill } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { CONNECTION_TONE, tokenNeedsWarning } from './marketing-words';
 import { useConnectionActions } from './use-connection-actions';
 

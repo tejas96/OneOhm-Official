@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Lead, LeadDetail, LeadInterestInput, LeadTemperature } from '@oneohm/api-contracts';
-import { leads } from '@oneohm/database';
+import { type DatabaseExecutor, leads } from '@oneohm/database';
 import type { LeadSource, LeadStage, SubsidyCategory } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
-import { and, asc, desc, eq, ilike, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, or, type SQL } from 'drizzle-orm';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
 import { definedOnly } from '../../common/patch';
@@ -11,6 +11,7 @@ import { DATABASE, type Database } from '../../config/core.module';
 import { resolveReferralCode } from '../referrals/referral-codes';
 import { cancelAllAsks } from '../send-to-customer/send-cancel-all';
 import { followAssignee, lockVisitTarget } from '../visits/follow-assignee';
+import { assertNoOpenLead } from './lead-duplicate';
 import { autoMoveLead, logLead, logLeadChanges, tellLeadOwner } from './lead-history';
 import { hotFirst, interestColumns } from './lead-interest';
 import { alertNobodyFree, assertCanOwnLeads, newLeadOwner, ownerByRule } from './lead-owner';
@@ -87,24 +88,18 @@ export class LeadsService {
 
   async create(actor: Actor, input: NewLead): Promise<Lead> {
     assertFollowUpAhead(input.nextActionOn, todayIn());
-    const [duplicate] = await this.db
-      .select({ id: leads.id, name: leads.name })
-      .from(leads)
-      .where(and(eq(leads.phoneE164, input.phone), notInArray(leads.stage, CLOSED)))
-      .limit(1);
-    if (duplicate) {
-      throw conflict(
-        `${duplicate.name} already has an open lead with this number.`,
-        `duplicate_lead:${duplicate.id}`,
-      );
-    }
+    return this.db.transaction((tx) => this.insert(tx, actor, input));
+  }
+
+  private async insert(tx: DatabaseExecutor, actor: Actor, input: NewLead): Promise<Lead> {
+    await assertNoOpenLead(tx, actor, input.phone);
     const reseller = actor.kind === 'reseller';
     const referrer = await this.referrer(input);
-    const { ruled, owner } = await newLeadOwner(this.db, actor, input);
+    const { ruled, owner } = await newLeadOwner(tx, actor, input);
     if (!owner) throw conflict('Nobody can take new leads yet. Ask an admin to set up Sales.');
-    if (input.ownerUserId) await assertCanOwnLeads(this.db, input.ownerUserId);
-    const interest = await interestColumns(this.db, input);
-    const [created] = await this.db
+    if (input.ownerUserId) await assertCanOwnLeads(tx, input.ownerUserId);
+    const interest = await interestColumns(tx, input);
+    const [created] = await tx
       .insert(leads)
       .values({
         name: input.name,
@@ -125,10 +120,10 @@ export class LeadsService {
       })
       .returning();
     if (!created) throw new Error('Lead insert returned nothing.');
-    await logLead(this.db, created.id, actor.userId, 'note', createdNote(referrer));
-    if (owner !== actor.userId) await tellLeadOwner(this.db, owner, created, actor.fullName);
-    if (ruled?.fallback) await alertNobodyFree(this.db, created);
-    const [lead] = await presentLeads(this.db, [created]);
+    await logLead(tx, created.id, actor.userId, 'note', createdNote(referrer));
+    if (owner !== actor.userId) await tellLeadOwner(tx, owner, created, actor.fullName);
+    if (ruled?.fallback) await alertNobodyFree(tx, created);
+    const [lead] = await presentLeads(tx, [created]);
     if (!lead) throw notFound('That lead');
     return lead;
   }

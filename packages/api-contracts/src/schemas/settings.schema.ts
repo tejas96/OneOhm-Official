@@ -1,4 +1,9 @@
-import { LINE_CATEGORIES, PRODUCT_CATEGORIES, SUBSIDY_CATEGORIES } from '@oneohm/domain';
+import {
+  isValidGstin,
+  LINE_CATEGORIES,
+  PRODUCT_CATEGORIES,
+  SUBSIDY_CATEGORIES,
+} from '@oneohm/domain';
 import { z } from 'zod';
 import { gstRateSchema } from '../common/gst-rate';
 import { hsnSacSchema } from '../common/hsn-sac';
@@ -100,6 +105,12 @@ export type DiscomInput = z.infer<typeof discomInputSchema>;
 const optionalText = (max: number) => z.string().trim().max(max);
 
 /** Company profile edits (PRD Appendix A); signatory details may stay blank until known. */
+/** A number printed on every paper: a mobile, or a landline with its area code. */
+const callable = (value: string) =>
+  /^\+?[\d\s()-]+$/.test(value) && /^\d{10,13}$/.test(value.replace(/\D/g, ''));
+const NOT_CALLABLE =
+  'Enter a valid phone number, like 98765 43210. A landline needs its area code.';
+
 export const companyInputSchema = z.object({
   legalName: nameSchema,
   brandName: z.string().trim().min(2, 'Use at least 2 characters.').max(80),
@@ -109,12 +120,12 @@ export const companyInputSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/, 'Enter a 15-character GSTIN.'),
+    .refine(isValidGstin, 'This GSTIN is not valid. Check it letter by letter.'),
   email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
-  phones: z.array(z.string().trim().min(6).max(20)).max(6),
+  phones: z.array(z.string().trim().max(20).refine(callable, NOT_CALLABLE)).max(6),
   signatoryName: optionalText(160),
   signatoryDesignation: optionalText(120),
-  signatoryPhone: optionalText(20),
+  signatoryPhone: optionalText(20).refine((value) => value === '' || callable(value), NOT_CALLABLE),
   signatoryEmail: z
     .string()
     .trim()

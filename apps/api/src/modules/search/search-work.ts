@@ -7,8 +7,9 @@ import {
   serviceCategories,
   serviceRequests,
 } from '@oneohm/database';
-import { and, asc, desc, eq, gt, isNotNull, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, or, sql } from 'drizzle-orm';
 import { matchRank, matchWords } from '../../common/search-match';
+import { ownPapers, visiblePapers } from '../documents/document-reach';
 import { currentProjectFiles } from '../documents/document-read';
 import { type Finder, factsOf, hitOf } from './search-hit';
 import { seesAllDocuments, seesAllTasks } from './search-scope';
@@ -129,12 +130,7 @@ function parentOf(row: typeof documents.$inferSelect) {
 
 /** Current files by name, project or customer; others than office staff find only their own. */
 export const findDocuments: Finder = async ({ db, actor, words, raw, limit }) => {
-  const own: SQL | undefined = seesAllDocuments(actor)
-    ? undefined
-    : or(
-        eq(documents.uploadedByUserId, actor.userId),
-        sql`exists (select 1 from ${projectTasks} where ${projectTasks.id} = ${documents.taskId} and ${projectTasks.assigneeUserId} = ${actor.userId})`,
-      );
+  const own = seesAllDocuments(actor) ? visiblePapers(actor) : ownPapers(actor.userId);
   const rows = await db
     .select({ document: documents, code: projects.code, customer: customers.name })
     .from(documents)

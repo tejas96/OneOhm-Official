@@ -7,7 +7,13 @@ import {
   serviceRequests,
   visits,
 } from '@oneohm/database';
-import { type BusinessCalendar, confirmDeadline, visitDayLabel } from '@oneohm/domain';
+import {
+  type BusinessCalendar,
+  confirmDeadline,
+  OPEN_VISIT_STATUSES,
+  VISIT_NOT_NEEDED,
+  visitDayLabel,
+} from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import { claimAlert, type Row } from './visit-row';
@@ -25,8 +31,26 @@ export async function alertProposed(db: Database, row: Row, now: Date, cal: Busi
   return true;
 }
 
-/** The task was completed or the request resolved: the visit happened, whoever did not tick it. */
-export async function markDone(db: Database, row: Row, now: Date): Promise<boolean> {
+/**
+ * The task was completed or the request resolved. The visit happened, whoever did not tick it;
+ * but one whose day has not come, or that the team never confirmed, was not needed (QA A-73).
+ */
+export async function closeFinished(
+  db: Database,
+  row: Row,
+  now: Date,
+  timeZone: string,
+): Promise<boolean> {
+  if (row.status !== 'proposed' && row.day <= todayIn(timeZone, now)) return markDone(db, row, now);
+  const closed = await db
+    .update(visits)
+    .set({ status: 'cancelled', cancelledAt: now, cancelReason: VISIT_NOT_NEEDED, updatedAt: now })
+    .where(and(eq(visits.id, row.id), inArray(visits.status, OPEN_VISIT_STATUSES)))
+    .returning({ id: visits.id });
+  return closed.length > 0;
+}
+
+async function markDone(db: Database, row: Row, now: Date): Promise<boolean> {
   const marked = await db
     .update(visits)
     .set({ status: 'done', doneAt: now, updatedAt: now })

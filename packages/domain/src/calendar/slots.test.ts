@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { type BusinessCalendar, DEFAULT_CALENDAR } from './business-calendar';
-import { bookableDays, daySlots, freeTimes, overlaps, slotHalf, slotLabel } from './slots';
+import {
+  bookableDays,
+  daySlots,
+  freeTimes,
+  overlaps,
+  slotHalf,
+  slotLabel,
+  whyNoTime,
+} from './slots';
 import { DEFAULT_VISIT_SETTINGS, type VisitSettings } from './visit-settings';
 
 const V = DEFAULT_VISIT_SETTINGS;
@@ -139,5 +147,29 @@ describe('overlap, half and label', () => {
     expect(slotLabel(690, 810, 'en')).toBe('11:30 am–1:30 pm');
     expect(slotLabel(600, 690, 'mr')).toBe('सकाळी 10:00–11:30');
     expect(slotLabel(840, 930, 'hi')).toBe('दोपहर 2:00–3:30');
+  });
+});
+
+describe('why a day has no free time', () => {
+  const why = (day: string, now = '2026-11-05T09:00') =>
+    whyNoTime(DEFAULT_CALENDAR, V, day, ist(now), 'staff');
+
+  it('says it is past, too far ahead, a day off or too late', () => {
+    expect(why('2026-11-04')).toBe('past');
+    expect(why('2027-11-05')).toBe('too_far');
+    expect(why('2026-11-08')).toBe('day_off');
+    expect(why('2026-11-05', '2026-11-05T21:00')).toBe('too_late');
+  });
+
+  it('says when the time is not one that visits start at, or is already over', () => {
+    const at = (startMin: number, now = '2026-11-05T11:00') =>
+      whyNoTime(DEFAULT_CALENDAR, V, '2026-11-05', ist(now), 'staff', startMin);
+    expect(at(660)).toBe('not_a_time');
+    expect(at(600)).toBe('time_over');
+    expect(at(690)).toBeNull();
+  });
+
+  it('is null when the day has times, so only a busy person can be the reason', () => {
+    expect(why('2026-11-06')).toBeNull();
   });
 });

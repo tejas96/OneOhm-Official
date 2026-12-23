@@ -129,5 +129,7 @@ export const sendResultSchema = z.object({
   via: z.enum(['chat', 'template', 'sms', 'in_person']),
   /** The customer action this made, for the actions that have one. */
   actionId: idSchema.nullable(),
+  /** False when the message is switched off: the customer sees it in the app only (QA A-28). */
+  delivered: z.boolean(),
 });
 export type SendResult = z.infer<typeof sendResultSchema>;

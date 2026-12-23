@@ -4,9 +4,10 @@ import type { Celebration } from '@oneohm/api-contracts';
 import { Card } from '@oneohm/design-system/web';
 import { useQuery } from '@tanstack/react-query';
 import { Cake, PartyPopper } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCurrentUser } from '@/providers/current-user';
 
 /**

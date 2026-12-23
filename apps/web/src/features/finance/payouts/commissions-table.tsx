@@ -3,8 +3,9 @@
 import type { CommissionEntry } from '@oneohm/api-contracts';
 import { ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import { formatInr, formatKwp } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { percent } from '@/features/team/resellers/rule-summary';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { type PayoutActions, PayoutStatus } from './payout-status';
 import type { PayoutTarget } from './use-payouts';

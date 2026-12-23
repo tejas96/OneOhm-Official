@@ -28,7 +28,7 @@ import {
   resolveScope,
   type SendContext,
 } from './send-context';
-import { deliver, templateOn } from './send-deliver';
+import { deliverRouted, templateOn, wentBy } from './send-deliver';
 import { deliverOff, type OffPlan, offPlan, previewFor } from './send-off';
 import { offersFor } from './send-offers';
 import type { Deps } from './send-papers';
@@ -96,7 +96,8 @@ export class SendToCustomerService {
       const key = `send:${body.request.action}:${actionId ?? id}:${id}`;
       const via = off
         ? await deliverOff(tx, ctx, off, key, composed.record.projectId)
-        : await deliver(tx, ctx, composed.built, key, actor.userId);
+        : wentBy(await deliverRouted(tx, ctx, composed.built, key, actor.userId));
+      const reached = delivered || via === 'in_person';
       await composed.after?.(tx, delivered);
       if (body.requestId)
         await recordAudit(
@@ -105,12 +106,9 @@ export class SendToCustomerService {
           'customer.send_request',
           'send_request',
           body.requestId,
-          {
-            via,
-            actionId,
-          },
+          { via, actionId, delivered: reached },
         );
-      return { via, actionId };
+      return { via, actionId, delivered: reached };
     });
   }
 
@@ -123,7 +121,9 @@ export class SendToCustomerService {
       .where(and(eq(auditLog.entity, 'send_request'), eq(auditLog.entityId, requestId)))
       .limit(1);
     const data = row?.data as SendResult | null | undefined;
-    return data ? { via: data.via, actionId: data.actionId ?? null } : null;
+    return data
+      ? { via: data.via, actionId: data.actionId ?? null, delivered: data.delivered ?? true }
+      : null;
   }
 
   private async context(actor: Actor, body: SendBody): Promise<SendContext> {

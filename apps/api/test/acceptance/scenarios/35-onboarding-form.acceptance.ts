@@ -84,7 +84,8 @@ describe('WhatsApp onboarding form', () => {
       source: 'whatsapp',
       subsidy_category: 'individual',
       estimated_wp: 3000,
-      floors: 2,
+      // Saved as floors above the ground floor.
+      floors: 1,
     });
     expect(lead?.owner_user_id).toBeTruthy();
     const notes = (await notesOf(lead?.id ?? '')).map((row) => row.note);

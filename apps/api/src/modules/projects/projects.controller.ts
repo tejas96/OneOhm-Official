@@ -5,6 +5,7 @@ import { CurrentActor } from '../../common/auth/auth.decorators';
 import { apiContract } from '../../contract';
 import { CommandCenterService } from '../dashboard/command-center.service';
 import { FinanceService } from './finance.service';
+import { ProjectCancelService } from './project-cancel.service';
 import { ProjectCreationService } from './project-creation.service';
 import { ProjectReadService } from './project-read.service';
 import { taskFlowHandlers } from './task-flow.handlers';
@@ -18,6 +19,7 @@ export class ProjectsController {
     private readonly read: ProjectReadService,
     private readonly finance: FinanceService,
     private readonly commandCenter: CommandCenterService,
+    private readonly cancellation: ProjectCancelService,
   ) {}
 
   @TsRestHandler(apiContract.projects)
@@ -37,8 +39,14 @@ export class ProjectsController {
       },
       recordPayment: async ({ params, body }) => {
         assertCan(actor, 'finance.record_payments');
+        await this.cancellation.assertTakesMoney(params.id);
         await this.finance.recordPayment(actor, params.id, body);
         return { status: 201, body: await this.read.get(params.id) };
+      },
+      cancelProject: async ({ params, body }) => {
+        assertCan(actor, 'projects.manage');
+        await this.cancellation.cancel(actor, params.id, body.reason);
+        return { status: 200, body: await this.read.get(params.id) };
       },
       commandCenter: async ({ query }) => {
         assertCan(actor, 'dashboard.view_business');

@@ -32,7 +32,10 @@ export const EMPTY_EXTRA: ExtraDraft = {
   reason: '',
 };
 
-/** Picking a catalog product fills its name, unit, price and cost. */
+/**
+ * Picking a catalog product fills its name, unit, price and cost. The cost comes as 0 to
+ * people who may not see it: the box stays empty and the server uses the real one.
+ */
 export function withProduct(draft: ExtraDraft, product: Product | undefined): ExtraDraft {
   if (!product) return { ...draft, productId: null };
   const name =
@@ -43,7 +46,7 @@ export function withProduct(draft: ExtraDraft, product: Product | undefined): Ex
     description: name,
     unit: asUnit(product.unit),
     price: String(product.pricePaise / 100),
-    cost: String(product.costPaise / 100),
+    cost: product.costPaise > 0 ? String(product.costPaise / 100) : '',
   };
 }
 

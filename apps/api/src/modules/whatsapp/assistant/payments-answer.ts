@@ -52,7 +52,8 @@ export async function paymentsText(db: Database, customerId: string): Promise<Ho
   });
 }
 
-const isDue = (row: Milestone) => row.status === 'due' || row.status === 'partly_paid';
+const isDue = (row: Milestone) =>
+  row.dueAt !== null && (row.status === 'due' || row.status === 'partly_paid');
 
 /** One line per instalment: paid, due now, the bank's share, or when it falls due. */
 function milestoneLine(milestone: Milestone, left: number) {

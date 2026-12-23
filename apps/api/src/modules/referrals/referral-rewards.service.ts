@@ -14,13 +14,16 @@ import {
   referralRewards,
   users,
 } from '@oneohm/database';
+import type { CashSource } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { and, desc, eq } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
-import { assertNotFuture } from '../../common/dates';
+import { assertMoneyDate } from '../../common/dates';
 import { conflict, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { bookCashSource, cashMissing, cashOutOf } from '../finance/cash-source';
+import { assertNotOnHold, onHoldIds } from './event-lapsed';
 import { outMethod, statusCondition } from './incentive-shared';
 import { evaluateReferralRewards } from './referral-evaluation';
 import { announceReward } from './referral-messages';
@@ -65,8 +68,13 @@ export class ReferralRewardsService {
         customerId: reward.referrerCustomerId,
       })),
     );
+    const held = await onHoldIds(
+      this.db,
+      rows.map((row) => row.reward),
+    );
     return rows.map(({ reward, referrer, friendName, projectCode, approver }) => ({
       id: reward.id,
+      onHold: held.has(reward.id),
       upi: upi.get(reward.id) ?? { id: null, checked: false, ask: 'none' as const, paidTo: null },
       status: reward.status,
       amountPaise: reward.amountPaise,
@@ -123,7 +131,7 @@ export class ReferralRewardsService {
   }
 
   async pay(actor: Actor, id: string, input: PayoutInput): Promise<ReferralReward> {
-    assertNotFuture(input.paidOn, 'paidOn');
+    assertMoneyDate(input.paidOn, 'paidOn');
     await this.step(
       actor,
       id,
@@ -136,7 +144,7 @@ export class ReferralRewardsService {
         paidReference: input.reference ?? null,
         paidByUserId: actor.userId,
       },
-      input.upiId,
+      { upiSeen: input.upiId, cashFrom: input.cashFrom },
     );
     return this.get(id);
   }
@@ -147,29 +155,32 @@ export class ReferralRewardsService {
     id: string,
     from: Status,
     change: Partial<typeof referralRewards.$inferInsert> & { status: Status },
-    upiSeen?: string | null,
+    paying: { upiSeen?: string | null | undefined; cashFrom?: CashSource | undefined } = {},
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       // Paid by UPI: only to a UPI ID staff checked, and the ID the money went to is kept on the reward.
       const paidUpi =
         change.status === 'paid' && change.paidMethod === 'upi'
-          ? { paidUpiId: await checkedUpi(tx, id, upiSeen) }
+          ? { paidUpiId: await checkedUpi(tx, id, paying.upiSeen) }
           : {};
       const [updated] = await tx
         .update(referralRewards)
         .set({ ...change, ...paidUpi, updatedAt: new Date() })
         .where(and(eq(referralRewards.id, id), eq(referralRewards.status, from)))
-        .returning({
-          amountPaise: referralRewards.amountPaise,
-          customerId: referralRewards.referrerCustomerId,
-        });
+        .returning();
       if (!updated) throw await this.notReady(id, from);
-      if (change.status !== 'approved') await closePayoutAsks(tx, updated.customerId, actor.userId);
+      if (change.status !== 'rejected') await assertNotOnHold(tx, updated);
+      if (change.status !== 'approved')
+        await closePayoutAsks(tx, updated.referrerCustomerId, actor.userId);
       if (change.status === 'approved') {
         await postIncentiveApproved(tx, 'referral_reward', id, actor.userId);
       }
-      if (change.status === 'paid')
+      if (change.status === 'paid') {
+        const cash = cashOutOf(updated, paying.cashFrom);
+        const missing = await cashMissing(tx, cash);
+        await bookCashSource(tx, cash, missing, { id, userId: actor.userId });
         await postIncentivePaid(tx, 'referral_reward', id, actor.userId);
+      }
       await recordAudit(
         tx,
         actor.userId,

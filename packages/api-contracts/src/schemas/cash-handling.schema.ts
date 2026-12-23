@@ -1,6 +1,7 @@
 import { HANDLING_STATUSES } from '@oneohm/domain';
 import { z } from 'zod';
 import { calendarDateSchema, idSchema, paiseSchema } from '../common/primitives';
+import { cashSourceSchema } from './finance.schema';
 
 /** A cash or cheque payment and where the money is now (PRD 3.11). */
 export const handledPaymentSchema = z.object({
@@ -67,6 +68,8 @@ export const newDepositSchema = z.object({
   bankReference: z.string().trim().max(60).nullable().optional(),
   note: z.string().trim().max(300).default(''),
   paymentIds: z.array(idSchema).min(1).max(200),
+  /** Where the missing cash came from, when some of this cash was already spent. */
+  cashFrom: cashSourceSchema.optional(),
 });
 export type NewDeposit = z.input<typeof newDepositSchema>;
 

@@ -112,7 +112,7 @@ export class SiteVisitsService {
       });
     });
     // A task not started yet starts with its person's arrival; a failure never undoes the visit.
-    await startOnVisit(this.db, actor, task, this.tasks, source !== 'manual', now);
+    await startOnVisit(actor, task, this.tasks, source !== 'manual', now);
     return this.present(actor, task);
   }
 

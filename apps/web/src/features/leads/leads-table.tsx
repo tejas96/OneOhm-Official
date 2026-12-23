@@ -4,9 +4,10 @@ import type { Lead } from '@oneohm/api-contracts';
 import { cn, ResponsiveTable, StatusPill, type TableColumn } from '@oneohm/design-system/web';
 import { formatKwp } from '@oneohm/shared';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
 import { formatPhone } from '@/lib/format/contact';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { LeadInterestTags } from './lead-interest-tags';
 import { clockLabel, isOpenLead, STAGE_TONE } from './lead-labels';
 

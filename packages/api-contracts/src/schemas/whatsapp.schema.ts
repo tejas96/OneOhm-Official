@@ -96,6 +96,8 @@ export const deliverySchema = z.object({
   id: idSchema,
   channel: z.enum(['whatsapp', 'sms', 'push', 'instagram', 'messenger']),
   recipient: z.string(),
+  /** The customer or person it went to; null when nobody on file has the number. */
+  recipientName: z.string().nullable(),
   template: z.string(),
   state: z.enum(DELIVERY_STATES),
   attempts: z.number().int(),

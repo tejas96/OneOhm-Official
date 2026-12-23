@@ -175,8 +175,13 @@ async function postPaymentReversal(
     .limit(1);
   if (!original) return;
   const [payment] = await db
-    .select({ milestoneId: payments.milestoneId, payer: payments.payer })
+    .select({
+      milestoneId: payments.milestoneId,
+      payer: payments.payer,
+      status: projects.status,
+    })
     .from(payments)
+    .innerJoin(projects, eq(projects.id, payments.projectId))
     .where(eq(payments.id, originalPaymentId))
     .limit(1);
   const [applied] = payment?.milestoneId
@@ -195,8 +200,11 @@ async function postPaymentReversal(
   // reversing it puts the amount back on the receivable, not on advances.
   const receivable =
     payment?.payer === 'bank' ? ACCOUNT.bankLoanReceivables : ACCOUNT.customerReceivables;
+  // Once the project is cancelled, all it was paid is held as an advance again.
+  const held = payment?.status === 'cancelled';
   const remap = {
-    ...(applied ? { [ACCOUNT.advancesReceived]: receivable } : {}),
+    ...(applied && !held ? { [ACCOUNT.advancesReceived]: receivable } : {}),
+    ...(held ? { [receivable]: ACCOUNT.advancesReceived } : {}),
     // Deposited cash and cleared cheques are in the bank now, so they leave from there.
     ...(await handlingRemap(db, originalPaymentId)),
   };

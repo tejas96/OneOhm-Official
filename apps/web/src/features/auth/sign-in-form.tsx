@@ -1,7 +1,7 @@
 'use client';
 
-import { Button, cn, Field, IconButton, Input } from '@oneohm/design-system/web';
-import { ArrowRight, CircleAlert, Eye, EyeOff, UserRound } from 'lucide-react';
+import { Button, cn, Field, Input } from '@oneohm/design-system/web';
+import { ArrowRight, CircleAlert, UserRound } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -9,6 +9,8 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { ApiError, describeError } from '@/lib/api/api-error';
+import { afterSignIn } from '@/lib/api/session-ended';
+import { PasswordField } from './password-field';
 
 /**
  * Web sign-in: email, employee ID or mobile number, and a password (mobile apps use a
@@ -17,7 +19,6 @@ import { ApiError, describeError } from '@/lib/api/api-error';
  */
 export function SignInForm() {
   const t = useTranslations('signIn.form');
-  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const params = useSearchParams();
   const [pending, setPending] = useState(false);
@@ -28,23 +29,20 @@ export function SignInForm() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    setPending(true);
+    const identifier = String(data.get('identifier') ?? '').trim();
+    const password = String(data.get('password') ?? '');
     setError(null);
     setNoPasswordYet(false);
-    setFieldErrors({});
+    const missing = {
+      ...(identifier ? {} : { identifier: t('identifierMissing') }),
+      ...(password ? {} : { password: t('passwordMissing') }),
+    };
+    setFieldErrors(missing);
+    if (Object.keys(missing).length > 0) return;
+    setPending(true);
     try {
-      await expectStatus(
-        api.auth.signIn({
-          body: {
-            identifier: String(data.get('identifier') ?? ''),
-            password: String(data.get('password') ?? ''),
-          },
-        }),
-        200,
-      );
-      const next = params.get('next');
-      // Only a path on this site: "//host" would leave OneOhm.
-      router.replace(next?.startsWith('/') && !next.startsWith('//') ? next : '/');
+      await expectStatus(api.auth.signIn({ body: { identifier, password } }), 200);
+      router.replace(afterSignIn(params.get('next')));
       router.refresh();
     } catch (caught) {
       setError(describeError(caught));
@@ -62,6 +60,11 @@ export function SignInForm() {
         <h2 className="type-display-lg text-ink">{t('title')}</h2>
         <p className="type-body text-ink-muted">{t('description')}</p>
       </header>
+      {params.get('ended') && !error && (
+        <p role="status" className="rounded-md bg-energy-soft px-3 py-2.5 type-body-sm text-ink">
+          {t('ended')}
+        </p>
+      )}
 
       <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
         <Field label={t('identifier')} hint={t('identifierHint')} error={fieldErrors.identifier}>
@@ -72,22 +75,7 @@ export function SignInForm() {
             leading={<UserRound />}
           />
         </Field>
-        <Field label={t('password')} error={fieldErrors.password}>
-          <Input
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            trailing={
-              <IconButton
-                size="sm"
-                label={showPassword ? t('hidePassword') : t('showPassword')}
-                onClick={() => setShowPassword((shown) => !shown)}
-              >
-                {showPassword ? <EyeOff /> : <Eye />}
-              </IconButton>
-            }
-          />
-        </Field>
+        <PasswordField error={fieldErrors.password} />
         <Button
           type="submit"
           variant="primary"

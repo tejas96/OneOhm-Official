@@ -40,6 +40,17 @@ export const authContract = c.router({
     responses: { 202: z.object({ expiresInSeconds: z.number().int() }) },
     summary: 'First sign-in or forgot password: text a code to the registered phone.',
   },
+  checkPasswordCode: {
+    method: 'POST',
+    path: '/auth/password/check',
+    body: z.object({
+      phone: phoneSchema,
+      code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.'),
+    }),
+    responses: { 200: z.object({ ok: z.literal(true) }) },
+    summary:
+      'Says whether the texted code is right, before a new password is typed. A right code stays usable.',
+  },
   setPassword: {
     method: 'POST',
     path: '/auth/password',

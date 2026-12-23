@@ -96,10 +96,15 @@ export const STAFF_NOTICES = {
     subject: { type: 'correction', id },
     dedupeKey: `correction_requested:${id}`,
   }),
-  correctionDecided: (id: string, approved: boolean, date: string): Notice => ({
+  correctionDecided: (
+    id: string,
+    approved: boolean,
+    date: string,
+    note?: string | null,
+  ): Notice => ({
     kind: 'correction_decided',
     title: approved ? 'Correction approved' : 'Correction not approved',
-    body: daySpan(date, date),
+    body: note?.trim() ? `${daySpan(date, date)}: “${note.trim()}”` : daySpan(date, date),
     subject: { type: 'correction', id },
     dedupeKey: `correction_decided:${id}`,
   }),

@@ -11,19 +11,20 @@ import { DATABASE, type Database } from '../../config/core.module';
 import { recordPhotoGeotag } from '../site-activity/photo-geotag';
 import {
   canAttach,
-  canChangeDocument,
   canDownloadDocument,
   canViewAllDocuments,
   canViewDocument,
+  changeProblem,
   checkedBy,
-  type DocumentLinks,
 } from './document-access';
 import { resolveLinks, storageScope } from './document-links';
+import { linksOf, visiblePapers } from './document-reach';
 import { currentProjectFiles, presentDocuments } from './document-read';
 import { leadFileRecords, leadUploadLinks } from './lead-files';
 import { ObjectStorageService, type StoredObject } from './object-storage.service';
 import { partyFilesScope, partyScope, partyUploadLinks } from './party-files';
 import { closeRequestWithUpload } from './request-received';
+import { noteTaskFile } from './task-file-note';
 import { checkFile, type IncomingFile } from './upload-file';
 
 export interface DocumentFilter {
@@ -56,6 +57,8 @@ export class DocumentsService {
     if (filter.taskId) conditions.push(eq(documents.taskId, filter.taskId));
     if (filter.customerId) conditions.push(eq(documents.customerId, filter.customerId));
     if (filter.category) conditions.push(eq(documents.category, filter.category));
+    const visible = visiblePapers(actor);
+    if (visible) conditions.push(visible);
     return presentDocuments(this.db, and(...conditions) as SQL);
   }
 
@@ -133,6 +136,12 @@ export class DocumentsService {
         taskId: links.taskId,
         ...(fields.leadId ? { leadId: fields.leadId } : {}),
       });
+      if (links.taskId)
+        await noteTaskFile(tx, {
+          taskId: links.taskId,
+          name: checked.name,
+          userId: actor.userId,
+        });
       await closeRequestWithUpload(tx, actor, row.id, { ...links, category: fields.category });
       return row.id;
     });
@@ -157,7 +166,8 @@ export class DocumentsService {
   async replace(actor: Actor, id: string, file: IncomingFile | undefined): Promise<DocumentRecord> {
     const { row, links } = await this.load(id);
     if (row.replacedAt || row.removedAt) throw invalid('This file has already been replaced.');
-    if (!canChangeDocument(actor, links)) throw forbidden();
+    const problem = changeProblem(actor, links);
+    if (problem) throw forbidden(problem);
     const checked = checkFile(file, row.taskId ? EVIDENCE_FILE_TYPES : undefined, row.name);
     const scope = storageScope({ projectId: row.projectId, customerId: row.customerId });
     const storageKey = `${scope}/${randomUUID()}/${checked.keyName}`;
@@ -196,13 +206,8 @@ export class DocumentsService {
   async remove(actor: Actor, id: string): Promise<void> {
     const { row, links } = await this.load(id);
     if (row.removedAt || row.replacedAt) return;
-    if (!canChangeDocument(actor, links)) {
-      throw forbidden(
-        links.taskCompleted
-          ? 'This task is done; ask the office to change its files.'
-          : 'You cannot remove this file.',
-      );
-    }
+    const problem = changeProblem(actor, links);
+    if (problem) throw forbidden(problem);
     await this.db.transaction(async (tx) => {
       await tx
         .update(documents)
@@ -231,13 +236,6 @@ export class DocumentsService {
   private async load(id: string) {
     const [row] = await this.db.select().from(documents).where(eq(documents.id, id)).limit(1);
     if (!row) throw notFound('That document');
-    const task = row.taskId ? await this.taskOf(row.taskId) : null;
-    const links: DocumentLinks = {
-      uploadedByUserId: row.uploadedByUserId,
-      category: row.category,
-      taskAssigneeId: task?.assignee ?? null,
-      taskCompleted: task?.status === 'completed',
-    };
-    return { row, links };
+    return { row, links: await linksOf(this.db, row) };
   }
 }

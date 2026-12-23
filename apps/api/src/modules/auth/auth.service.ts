@@ -31,7 +31,7 @@ export class AuthService {
 
   /**
    * Web: email, employee ID or mobile number with a password. One answer for every failure; too many
-   * wrong tries lock the name (and a noisy address) for a while. Every try is recorded.
+   * wrong tries shut out the one typing them for a while. Every try is recorded.
    */
   async signInWithPassword(
     identifier: string,

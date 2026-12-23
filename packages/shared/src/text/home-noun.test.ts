@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeEn, homeHi, homeMr } from './home-noun';
+import { homeBefore, homeEn, homeHi, homeMr } from './home-noun';
 
 describe('home noun', () => {
   it('prints the label once', () => {
@@ -18,5 +18,15 @@ describe('home noun', () => {
     expect(homeMr('Farm', 'येथील घरासाठी')).toBe('Farm येथील घरासाठी');
     expect(homeMr('Sangli house', 'घरासाठी')).toBe('Sangli house साठी');
     expect(homeMr('Sangli house', 'घरी')).toBe('Sangli house');
+  });
+
+  it('fits an approved message that already says "home"', () => {
+    expect(homeBefore('Home')).toBe('solar');
+    expect(homeBefore('your home', 'hi')).toBe('सोलर');
+    expect(homeBefore('घर', 'mr')).toBe('सोलर');
+    expect(homeBefore('Farm')).toBe('Farm');
+    expect(homeBefore('Sangli house')).toBe('Sangli');
+    expect(homeBefore('Home 2')).toBe('“Home 2”');
+    expect(homeBefore(homeBefore('Home 2'))).toBe('“Home 2”');
   });
 });

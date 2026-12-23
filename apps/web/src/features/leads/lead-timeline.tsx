@@ -12,7 +12,8 @@ import {
   PhoneCall,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 type Activity = LeadDetail['activities'][number];
 

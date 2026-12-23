@@ -7,6 +7,7 @@ import { InitialsBadge } from '@/components/initials';
 import { COMMON } from '@/copy/common';
 import { TASK } from '@/copy/tasks';
 import { shortMoment } from '@/lib/dates';
+import { useCurrentUser } from '@/session/session-provider';
 
 export const activityKey = (id: string) => ['tasks', 'activity', id] as const;
 
@@ -25,6 +26,7 @@ export function TaskTimeline({
   readonly onPost: () => void;
 }) {
   const theme = useTheme();
+  const user = useCurrentUser();
   const query = useQuery({
     queryKey: activityKey(task.id),
     queryFn: () => unwrap(api.tasks.taskActivity({ params: { id: task.id } })),
@@ -33,7 +35,8 @@ export function TaskTimeline({
   let status: string | null = null;
   if (query.isPending) status = COMMON.loading;
   else if (query.isError) status = TASK.timeline.loadError;
-  else if (entries.length === 0) status = TASK.timeline.empty;
+  else if (entries.length === 0)
+    status = user.kind === 'partner' ? TASK.timeline.emptyCrew : TASK.timeline.empty;
 
   return (
     <View style={styles.section}>

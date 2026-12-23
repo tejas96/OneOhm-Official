@@ -154,7 +154,7 @@ const EN_ANSWER_WORDS = {
 const EN_CATEGORY_WORDS = {
   inverter_error: 'inverter error',
   no_generation: 'no electricity from solar',
-  low_generation: 'low generation',
+  low_generation: 'less electricity than usual',
   physical_damage: 'damage to panels or wiring',
   cleaning: 'panel cleaning',
   billing_net_meter: 'bill or net meter',

@@ -12,6 +12,7 @@ export const TODAY = {
   dayCard: 'Your work',
   onTime: 'On time',
   onTimeAria: (percent: number) => `${percent}% of your open tasks are on time`,
+  onTimeNone: 'None of your tasks has come due yet',
   counts: { overdue: 'Overdue', today: 'Today', upcoming: 'Coming up' },
   quick: { newLead: 'New lead', quote: 'Quick quote' },
   groups: {
@@ -156,6 +157,8 @@ export const TASK = {
   timeline: {
     title: 'Project activity',
     empty: 'Nothing has happened on this project yet.',
+    /** The crew sees only its own lines, so the office may have done a lot already. */
+    emptyCrew: 'No news from your crew yet.',
     loadError: 'The project activity could not load.',
     thisTask: 'This task',
   },

@@ -9,10 +9,11 @@ import {
   type TableColumn,
 } from '@oneohm/design-system/web';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /** Sign-in tries, right or wrong, with where they came from; newest first, a page at a time. */
 export function SignInsTable({ search }: { readonly search: string }) {

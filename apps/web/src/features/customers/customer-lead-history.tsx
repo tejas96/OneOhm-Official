@@ -12,8 +12,9 @@ import {
   PhoneCall,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const FIRST = 8;
 

@@ -1,6 +1,7 @@
 export * from './bank-details';
 export * from './bank-hold';
 export * from './bank-payouts';
+export * from './bank-reference';
 export * from './cash-handling';
 export * from './customer-credit-postings';
 export * from './final-payment-link';

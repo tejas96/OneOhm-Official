@@ -1,8 +1,9 @@
+import { financialYear } from '@oneohm/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb, rows } from '../support/db';
 import { API, Session } from '../support/http';
 import { milestoneOf, recordPayment, signedWebhook } from '../support/money';
-import { sellProject } from '../support/sales';
+import { addDays, sellProject, today } from '../support/sales';
 
 // Money safety: opening a pay link changes nothing, a payment is recorded once even when
 // two reports arrive together, refunds reach finance, and receipt numbers keep counting.
@@ -156,8 +157,9 @@ describe('Payment safety', () => {
 
   it('receipt 10000 follows 9999', async () => {
     const { project } = await sellProject(admin, { name: 'Safe Receipt Customer (test)' });
-    // An old financial year, so no other scenario's receipts share the series.
-    const receivedOn = '2020-05-04';
+    // The oldest date the app takes (two years), so few other receipts share its year's series.
+    const receivedOn = addDays(today(), -700);
+    const series = `OH/RCPT/${financialYear(receivedOn)}`;
     const [advance, dispatch, final] = [
       milestoneOf(project, 'quotation_accepted'),
       milestoneOf(project, 'material_dispatch'),
@@ -166,9 +168,9 @@ describe('Payment safety', () => {
     await recordPayment(admin, project.id, advance, 'upi', { receivedOn });
     await recordPayment(admin, project.id, dispatch, 'upi', { receivedOn });
     await rows(
-      `update payments set receipt_number = case milestone_id when $1 then 'OH/RCPT/2020-21/9999'
-         else 'OH/RCPT/2020-21/10000' end where milestone_id in ($1, $2)`,
-      [advance.id, dispatch.id],
+      `update payments set receipt_number = $3 || case milestone_id when $1 then '/9999'
+         else '/10000' end where milestone_id in ($1, $2)`,
+      [advance.id, dispatch.id, series],
     );
 
     await recordPayment(admin, project.id, final, 'upi', { receivedOn });
@@ -177,6 +179,6 @@ describe('Payment safety', () => {
       'select receipt_number from payments where milestone_id = $1',
       [final.id],
     );
-    expect(next?.receipt_number).toBe('OH/RCPT/2020-21/10001');
+    expect(next?.receipt_number).toBe(`${series}/10001`);
   });
 });

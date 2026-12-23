@@ -1,3 +1,5 @@
+import { floorsAboveGround } from './floor-count';
+
 /**
  * The self site survey (redesign §7): what the customer answers and photographs, in the order the form
  * and the chat ask it. Ids are stored; words are written per language by the API.
@@ -6,7 +8,7 @@ export const SURVEY_PHOTOS = ['corner_a', 'corner_b', 'meter', 'board'] as const
 export type SurveyPhoto = (typeof SURVEY_PHOTOS)[number];
 
 export const ROOF_TYPES = ['rcc', 'tin', 'tile', 'other'] as const;
-/** Floors of the building; `4` means four or more. */
+/** Every floor of the building, the ground floor too; `4` means four or more. */
 export const FLOOR_COUNTS = ['1', '2', '3', '4'] as const;
 export const SHADES = ['none', 'morning', 'evening', 'lot'] as const;
 /** Roof size in square feet: under 300, 300-600, 600-1000, over 1000, not known. */
@@ -92,7 +94,7 @@ const SIZE_TEXT: Readonly<Record<string, string>> = {
 /** The survey report fields the answers fill (the field survey's own keys where there is one). */
 export function surveyFacts(answers: SurveyAnswers): Record<string, string> {
   const facts: Record<string, string> = {};
-  if (answers.floors) facts.site_floors = answers.floors === '4' ? '4' : answers.floors;
+  if (answers.floors) facts.site_floors = String(floorsAboveGround(Number(answers.floors)));
   if (answers.roof) facts.self_survey_roof = ROOF_TEXT[answers.roof] ?? answers.roof;
   // Only a roof the price engine knows is a structure; a tiled or other roof is for the engineer to set at Approve.
   if (answers.roof === 'rcc' || answers.roof === 'tin')

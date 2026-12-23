@@ -1,56 +1,67 @@
 import type { AuditEntry } from '@oneohm/api-contracts';
-import { formatInr } from '@oneohm/shared';
+import { valueText, type Words } from './audit-value';
 
 type Data = AuditEntry['data'];
 
 /** Short forms people write in capitals: "amc plan" reads "AMC plan". */
-const CAPITALS = new Set(['amc', 'sla', 'gst', 'discom', 'otp', 'upi', 'pdf', 'dcr', 'kyc', 'utm']);
+const CAPITALS = new Set(
+  'amc sla gst gstin discom otp upi pdf dcr kyc utm tds sku hsn sac pan ifsc utr po'.split(' '),
+);
+
+const inCapitals = (word: string) => (CAPITALS.has(word.toLowerCase()) ? word.toUpperCase() : word);
+const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** "quotation.discount_approved" → "Quotation discount approved"; "amc_plan.created" → "AMC plan created". */
 export function readableAction(action: string): string {
-  const words = action
-    .replace(/[._]/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .map((word) => (CAPITALS.has(word.toLowerCase()) ? word.toUpperCase() : word))
-    .join(' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return sentence(action.replace(/[._]/g, ' ').trim().split(/\s+/).map(inCapitals).join(' '));
 }
 
-/** "flagDistanceM" → "Flag distance m"; "discountPaise" → "Discount". */
+/**
+ * "taxRateBp" → "Tax rate"; the unit that ends the name is shown with the value instead.
+ * "discountPaise" → "Discount"; "dcr" → "DCR".
+ */
 export function readableKey(key: string): string {
-  const base = key.endsWith('Paise') ? key.slice(0, -'Paise'.length) : key;
+  const base = key
+    .replace(/^(start|end)Min$/, '$1Time')
+    .replace(/([a-z0-9])(Paise|Bp|Wp|Wh|W|M|Id)$/, '$1');
   const words = base
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/[_.]/g, ' ')
     .trim()
-    .toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+    .toLowerCase()
+    .split(' ')
+    .map(inCapitals)
+    .join(' ');
+  return sentence(words);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isSimple(value: unknown): boolean {
-  return value !== null && value !== undefined && typeof value !== 'object';
-}
+/** One line of text can hold it: a value, or a list of values. */
+const isSimple = (value: unknown): boolean =>
+  Array.isArray(value) ? value.every((item) => typeof item !== 'object') : !isPlainObject(value);
 
-/** One value as text; money keys (ending in `Paise`) show as rupees. */
-export function formatValue(key: string, value: unknown): string {
-  if (value === null || value === undefined) return '—';
-  if (key.endsWith('Paise') && typeof value === 'number') return formatInr(value);
-  if (typeof value === 'object') return JSON.stringify(value, null, 2);
-  return String(value);
-}
+const isBlank = (value: unknown) =>
+  value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
+
+const RECORD_CODE = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
+
+/** The code of another record says nothing to a reader; the sheet still has it. */
+const isCode = (value: unknown): boolean =>
+  Array.isArray(value) ? value.some(isCode) : typeof value === 'string' && RECORD_CODE.test(value);
 
 /** The one-line summary the table shows under the action. */
-export function summarise(data: Data): string {
-  if (!data) return '';
-  return Object.entries(data)
-    .filter(([, value]) => isSimple(value))
-    .map(([key, value]) => `${key.replace(/Paise$/, '')}: ${formatValue(key, value)}`)
-    .join(' · ');
+export function summarise(data: Data, words?: Words): string {
+  const { changes, details } = viewEntry(data, words);
+  const raw = data ?? {};
+  return [
+    ...changes.map((change) => `${change.label}: ${change.from} → ${change.to}`),
+    ...details
+      .filter((row) => !row.block && !isBlank(raw[row.key]) && !isCode(raw[row.key]))
+      .map((row) => `${row.label}: ${row.value}`),
+  ].join(' · ');
 }
 
 export interface DetailRow {
@@ -78,7 +89,7 @@ export interface EntryView {
  * Only data that already carries both sides counts as a change: `before` with `after`,
  * or `from` with `to`. Everything else stays a plain detail.
  */
-export function viewEntry(data: Data): EntryView {
+export function viewEntry(data: Data, words?: Words): EntryView {
   if (!data) return { changes: [], details: [] };
   const changes: ChangeRow[] = [];
   const used = new Set<string>();
@@ -88,8 +99,8 @@ export function viewEntry(data: Data): EntryView {
     used.add('before').add('after');
     const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
     for (const key of keys) {
-      const from = formatValue(key, before[key]);
-      const to = formatValue(key, after[key]);
+      const from = valueText(key, before[key], words);
+      const to = valueText(key, after[key], words);
       if (from !== to) changes.push({ key, label: readableKey(key), from, to });
     }
   }
@@ -98,8 +109,8 @@ export function viewEntry(data: Data): EntryView {
     changes.push({
       key: 'from-to',
       label: readableKey('value'),
-      from: formatValue('from', data.from),
-      to: formatValue('to', data.to),
+      from: valueText('from', data.from, words),
+      to: valueText('to', data.to, words),
     });
   }
 
@@ -107,9 +118,10 @@ export function viewEntry(data: Data): EntryView {
     .filter(([key]) => !used.has(key))
     .map(([key, value]) => ({
       key,
-      label: readableKey(key),
-      value: formatValue(key, value),
-      block: typeof value === 'object' && value !== null,
+      // The code of another record keeps "id" in its name: "Task id".
+      label: isCode(value) && key.endsWith('Id') ? `${readableKey(key)} id` : readableKey(key),
+      value: valueText(key, value, words),
+      block: !isSimple(value),
     }));
   return { changes, details };
 }

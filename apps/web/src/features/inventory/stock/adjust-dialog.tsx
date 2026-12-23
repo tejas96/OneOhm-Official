@@ -6,6 +6,7 @@ import {
   Dialog,
   Field,
   Input,
+  SearchSelect,
   SegmentedControl,
   Select,
   Textarea,
@@ -15,11 +16,23 @@ import { parseSerials } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { useSearchWords } from '@/components/product-search';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useLocations, useRefreshInventory } from '../use-inventory';
 
 type Direction = 'add' | 'remove';
+
+/** "PNL-AD-550 · Adani · 550 W · DCR": two panels can share a name but not all of this. */
+const tellApart = (row: StockRow, dcr: string) =>
+  [
+    row.sku,
+    row.brand !== 'Starter catalog' && row.brand,
+    row.watts && `${row.watts.toLocaleString('en-IN')} W`,
+    row.dcr && dcr,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
 /** Opening stock, count corrections and write-offs, always with a reason. */
 export function AdjustDialog({
@@ -34,6 +47,7 @@ export function AdjustDialog({
   readonly onClose: () => void;
 }) {
   const t = useTranslations('inventory.adjust');
+  const words = useSearchWords();
   const formId = useId();
   const toast = useToast();
   const refresh = useRefreshInventory();
@@ -104,10 +118,16 @@ export function AdjustDialog({
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-5">
         <FormError message={form.error} />
         <Field label={t('product')} error={errors.productId} required>
-          <Select
+          <SearchSelect
+            {...words}
             value={product}
             onValueChange={setProduct}
-            options={rows.map((entry) => ({ value: entry.productId, label: entry.name }))}
+            options={rows.map((entry) => ({
+              value: entry.productId,
+              label: entry.name,
+              description: tellApart(entry, t('dcr')),
+              keywords: entry.brand,
+            }))}
             label={t('product')}
           />
         </Field>

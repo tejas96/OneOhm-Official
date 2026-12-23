@@ -73,6 +73,10 @@ export class FinanceController {
         assertCan(actor, 'finance.approve_payments', 'finance.record_payments');
         return { status: 200, body: await this.payables.approve(actor, params.id) };
       },
+      cancelPayable: async ({ params, body }) => {
+        assertCan(actor, 'finance.record_payments', 'finance.approve_payments');
+        return { status: 200, body: await this.payables.cancel(actor, params.id, body.reason) };
+      },
       payPayable: async ({ params, body }) => {
         assertCan(actor, 'finance.record_payments');
         return { status: 200, body: await this.payables.pay(actor, params.id, body) };

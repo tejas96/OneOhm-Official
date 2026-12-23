@@ -3,6 +3,7 @@ import {
   type Database,
   leads,
   notifyHolders,
+  onWantedProject,
   paymentMilestones,
   payments,
   projects,
@@ -10,7 +11,7 @@ import {
   quotations,
 } from '@oneohm/database';
 import { addDays, formatInrCompact } from '@oneohm/shared';
-import { and, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
 
 export interface PeriodNumbers {
   readonly receivedPaise: number;
@@ -63,16 +64,21 @@ export async function periodNumbers(
   const [overdue] = await db
     .select({ n: count })
     .from(projectTasks)
-    .where(and(ne(projectTasks.status, 'completed'), lt(projectTasks.dueDate, today)));
+    .where(
+      and(ne(projectTasks.status, 'completed'), lt(projectTasks.dueDate, today), onWantedProject),
+    );
   const [due] = await db
     .select({
       total: sql<number>`coalesce(sum(${paymentMilestones.amountPaise} - coalesce((select sum(p.amount_paise) from payments p where p.milestone_id = ${paymentMilestones.id}), 0)), 0)::bigint`,
     })
     .from(paymentMilestones)
+    .innerJoin(projects, eq(projects.id, paymentMilestones.projectId))
     .where(
       and(
+        ne(projects.status, 'cancelled'),
         eq(paymentMilestones.payer, 'customer'),
         inArray(paymentMilestones.status, ['due', 'partly_paid']),
+        isNotNull(paymentMilestones.dueAt),
       ),
     );
   return {

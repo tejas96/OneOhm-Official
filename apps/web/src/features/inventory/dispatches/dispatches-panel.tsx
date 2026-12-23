@@ -5,9 +5,10 @@ import { Button, cn, EmptyState, Input, listItemEnter } from '@oneohm/design-sys
 import { FileDown, Search, Truck } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { formatPhone } from '@/lib/format/contact';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { focusRowProps, useFocusRow } from '@/lib/use-focus-row';
 import { useSearchParam } from '@/lib/use-search-param';
 import { formatQuantity, useDispatches } from '../use-inventory';

@@ -11,9 +11,10 @@ import {
 import { formatInr } from '@oneohm/shared';
 import { Ban, FileDown, FileText, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useChoiceParam } from '@/lib/use-choice-param';
 import { matchesSearch, useSearchParam } from '@/lib/use-search-param';
 import { useCan } from '@/providers/current-user';

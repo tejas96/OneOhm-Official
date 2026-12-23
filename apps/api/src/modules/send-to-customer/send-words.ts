@@ -18,7 +18,7 @@ const EN_SEND = {
   },
   location: {
     ask: (home: string) =>
-      `Please share the location of your *${home}* home so our team finds it easily.`,
+      `Please share the location of your *${homeEn(home)}* so our team finds it easily.`,
     saved: (home: string) => `Thank you ✅ Location saved for your ${homeEn(home)}.`,
     checking: (home: string) =>
       `Thank you ✅ We got the location of your ${homeEn(home)}. Our team will check it.`,
@@ -82,7 +82,7 @@ const MR_SEND: Words<typeof EN_SEND> = {
     pickTime: 'वेळ निवडा',
   },
   location: {
-    ask: (home) => `कृपया तुमच्या *${home}* घराचे लोकेशन पाठवा, म्हणजे आमची टीम सहज पोहोचेल.`,
+    ask: (home) => `कृपया तुमच्या *${homeMr(home, 'घराचे')}* लोकेशन पाठवा, म्हणजे आमची टीम सहज पोहोचेल.`,
     saved: (home) => `धन्यवाद ✅ तुमच्या ${homeMr(home, 'घराचे')} लोकेशन सेव्ह केले.`,
     checking: (home) => `धन्यवाद ✅ तुमच्या ${homeMr(home, 'घराचे')} लोकेशन मिळाले. आमची टीम ते तपासेल.`,
     anyHome: 'सोलर',
@@ -141,7 +141,7 @@ const HI_SEND: Words<typeof EN_SEND> = {
     pickTime: 'समय चुनें',
   },
   location: {
-    ask: (home) => `कृपया अपने *${home}* घर की लोकेशन भेजें, ताकि हमारी टीम आसानी से पहुँच सके।`,
+    ask: (home) => `कृपया अपने *${homeHi(home)}* की लोकेशन भेजें, ताकि हमारी टीम आसानी से पहुँच सके।`,
     saved: (home) => `धन्यवाद ✅ आपके ${homeHi(home)} की लोकेशन सेव कर ली।`,
     checking: (home) => `धन्यवाद ✅ आपके ${homeHi(home)} की लोकेशन मिल गई। हमारी टीम इसे जाँचेगी।`,
     anyHome: 'सोलर',

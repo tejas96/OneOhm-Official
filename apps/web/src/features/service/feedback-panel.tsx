@@ -5,9 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 function Stars({ rating }: { readonly rating: number }) {
   return (

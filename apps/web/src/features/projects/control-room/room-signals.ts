@@ -27,13 +27,15 @@ const byDue = (left: ProjectTask, right: ProjectTask) => left.dueDate.localeComp
 
 /** Open tasks, and those an open DISCOM change request holds back (from the API). */
 export function projectSignals(project: ProjectDetail, today = todayIn()): ProjectSignals {
-  const open = project.tasks.filter((task) => task.status !== 'completed').sort(byDue);
+  const left = project.tasks.filter((task) => task.status !== 'completed').sort(byDue);
+  // Nobody works on a cancelled project: its unfinished tasks are not open work.
+  const open = project.status === 'cancelled' ? [] : left;
   const heldByChange = open
     .map((task) => ({ task, requests: task.changeBlockers }))
     .filter((held) => held.requests.length > 0);
   return {
     open,
-    done: project.tasks.length - open.length,
+    done: project.tasks.length - left.length,
     total: project.tasks.length,
     overdue: open.filter((task) => task.overdue),
     waitingOnOthers: open.filter(

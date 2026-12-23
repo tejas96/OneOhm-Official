@@ -5,10 +5,11 @@ import {
   leads,
   projects,
   projectTasks,
+  serviceCategories,
   serviceRequests,
   visits,
 } from '@oneohm/database';
-import { OPEN_VISIT_STATUSES, type VisitKind, visitKindOfTask } from '@oneohm/domain';
+import { factLabel, OPEN_VISIT_STATUSES, type VisitKind, visitKindOfTask } from '@oneohm/domain';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { invalid, notFound } from '../../common/http/errors';
 
@@ -35,6 +36,8 @@ export interface VisitTarget {
   /** The alert goes to those who manage this capability when nobody is named. */
   readonly capability: 'projects.manage' | 'service.manage' | 'leads.manage';
   readonly title: string;
+  /** The same in the customer's words, when they differ: "No electricity from solar". */
+  readonly customerTitle?: string | undefined;
 }
 
 export interface VisitScope {
@@ -97,6 +100,8 @@ async function serviceTarget(db: DatabaseExecutor, id: string): Promise<VisitTar
       name: customers.name,
       phone: customers.phoneE164,
       propertyId: projects.propertyId,
+      label: serviceCategories.label,
+      customerLabel: serviceCategories.customerLabel,
       amc: sql<
         string | null
       >`(select a.id from amc_visits a where a.service_request_id = ${serviceRequests.id} limit 1)`,
@@ -104,6 +109,7 @@ async function serviceTarget(db: DatabaseExecutor, id: string): Promise<VisitTar
     .from(serviceRequests)
     .innerJoin(customers, eq(customers.id, serviceRequests.customerId))
     .leftJoin(projects, eq(projects.id, serviceRequests.projectId))
+    .leftJoin(serviceCategories, eq(serviceCategories.key, serviceRequests.category))
     .where(eq(serviceRequests.id, id))
     .limit(1);
   if (!row) throw notFound('That service request');
@@ -124,7 +130,8 @@ async function serviceTarget(db: DatabaseExecutor, id: string): Promise<VisitTar
     owner: request.assigneeUserId,
     mayMessage: true,
     capability: 'service.manage',
-    title: request.category,
+    title: row.label ?? factLabel(request.category),
+    customerTitle: row.customerLabel ?? row.label ?? undefined,
   };
 }
 

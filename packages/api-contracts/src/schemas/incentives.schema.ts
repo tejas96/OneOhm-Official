@@ -6,10 +6,10 @@ import {
 } from '@oneohm/domain';
 import { z } from 'zod';
 import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
-import { leadStageSchema, userRefSchema } from './crm.schema';
-import { moneyOutMethodSchema } from './finance.schema';
+import { userRefSchema } from './crm.schema';
+import { cashSourceSchema, moneyOutMethodSchema } from './finance.schema';
 import { resellerFirmSchema } from './person-profile.schema';
-import { epcStageSchema, projectTypeSchema } from './project.schema';
+import { projectTypeSchema } from './project.schema';
 
 export const qualifyingEventSchema = z.enum(QUALIFYING_EVENTS);
 export const referralRewardBasisSchema = z.enum(REFERRAL_REWARD_BASES);
@@ -52,6 +52,8 @@ export type ReferralProgram = z.infer<typeof referralProgramSchema>;
 
 const payoutFields = {
   status: incentiveStatusSchema,
+  /** Not paid yet, and the advance that earned it was taken back (or the project cancelled). */
+  onHold: z.boolean(),
   amountPaise: paiseSchema,
   qualifyingEvent: qualifyingEventSchema,
   earnedAt: instantSchema,
@@ -100,6 +102,7 @@ export const payoutInputSchema = z.object({
   paidOn: calendarDateSchema,
   reference: z.string().trim().max(120).nullable().optional(),
   upiId: z.string().trim().max(100).optional(), // by UPI: the ID the payer saw
+  cashFrom: cashSourceSchema.optional(),
 });
 export type PayoutInput = z.infer<typeof payoutInputSchema>;
 
@@ -119,17 +122,27 @@ export const rejectInputSchema = z.object({
   reason: z.string().trim().min(3, 'Say why it is not approved.').max(300),
 });
 
-/** A commission rule; `reseller` is null for the default everyone else follows. */
-export const commissionRuleInputSchema = z.object({
+const commissionRuleFields = z.object({
   basis: commissionBasisSchema,
   rateBp: z.number().int().min(0).max(5000),
   perKwPaise: z.number().int().min(0).max(10_000_000),
   qualifyingEvent: qualifyingEventSchema,
   active: z.boolean(),
 });
+/** What the owner saves: commission that is on must pay something. */
+export const commissionRuleInputSchema = commissionRuleFields.superRefine((rule, ctx) => {
+  const field = rule.basis === 'percent' ? 'rateBp' : 'perKwPaise';
+  if (rule.active && rule[field] === 0)
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [field],
+      message: 'Enter more than 0, or switch commission off.',
+    });
+});
 export type CommissionRuleInput = z.infer<typeof commissionRuleInputSchema>;
 
-export const commissionRuleSchema = commissionRuleInputSchema.extend({
+/** A commission rule; `reseller` is null for the default everyone else follows. */
+export const commissionRuleSchema = commissionRuleFields.extend({
   id: idSchema.nullable(),
   reseller: userRefSchema.nullable(),
   updatedAt: instantSchema.nullable(),
@@ -193,48 +206,6 @@ export const resellerPerformanceSchema = z.object({
   customRule: z.boolean(),
 });
 export type ResellerPerformance = z.infer<typeof resellerPerformanceSchema>;
-
-/**
- * A reseller's own customer, as the reseller may see it: progress and their commission,
- * never margins, internal notes or anyone else's leads (PRD 4.8).
- */
-export const resellerCustomerSchema = z.object({
-  leadId: idSchema,
-  name: z.string(),
-  city: z.string(),
-  leadStage: leadStageSchema,
-  estimatedWp: z.number().int().nullable(),
-  createdAt: instantSchema,
-  project: z
-    .object({
-      id: idSchema,
-      code: z.string(),
-      capacityWp: z.number().int(),
-      status: z.string(),
-      currentStage: epcStageSchema,
-      progressBp: z.number().int(),
-      valuePaise: paiseSchema,
-      startDate: calendarDateSchema,
-    })
-    .nullable(),
-  commission: z
-    .object({
-      status: incentiveStatusSchema.or(z.literal('upcoming')),
-      amountPaise: paiseSchema,
-    })
-    .nullable(),
-});
-export type ResellerCustomer = z.infer<typeof resellerCustomerSchema>;
-
-/** What a signed-in reseller sees about their own commission. */
-export const resellerEarningsSchema = z.object({
-  rule: commissionRuleSchema,
-  totals: incentiveTotalsSchema,
-  /** Commission still to be earned on projects that have not reached the event. */
-  upcomingPaise: paiseSchema,
-  entries: z.array(commissionEntrySchema.omit({ reseller: true, approvedBy: true })),
-});
-export type ResellerEarnings = z.infer<typeof resellerEarningsSchema>;
 
 /** The customer's code, the programme terms and where friends send the code. */
 export const customerReferralProgramSchema = z.object({

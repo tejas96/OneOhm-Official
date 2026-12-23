@@ -16,6 +16,7 @@ import { DcrComparison } from '../dcr-comparison';
 import { PriceStack } from '../price-stack';
 import { QuotationLines } from '../quotation-lines';
 import { BuilderActions } from './builder-actions';
+import { builderProblems } from './builder-problems';
 import { CostingDetail } from './costing-detail';
 import { ExtrasField } from './extras-field';
 import { PropertyPicker } from './property-picker';
@@ -33,9 +34,17 @@ export function QuotationBuilder() {
   const showMargin = useCan('quotations.approve_discount');
   const builder = useBuilder();
   const { state, patch, input, catalog } = builder;
-  const { preview, updating, error, fieldErrors } = useQuotationPreview(input);
+  const { preview, updating, error, refused, fieldErrors } = useQuotationPreview(input);
   const [saveErrors, setSaveErrors] = useState<Readonly<Record<string, string>>>({});
-  const errors = { ...fieldErrors, ...saveErrors };
+  const checkT = useTranslations('quotations.builder.checks');
+  const problems = Object.entries(builderProblems(state)).map(
+    ([field, problem]) => [field, checkT(problem)] as const,
+  );
+  const errors: Readonly<Record<string, string>> = {
+    ...fieldErrors,
+    ...saveErrors,
+    ...Object.fromEntries(problems),
+  };
 
   const chosenPanel = catalog.data?.panels.find((panel) => panel.id === state.panelProductId);
   const switchPanel = (kind: 'dcr' | 'nonDcr') => {
@@ -49,6 +58,10 @@ export function QuotationBuilder() {
   };
 
   if (catalog.isError) return <LoadError error={catalog.error} onRetry={() => catalog.refetch()} />;
+  if (builder.revisionFailed) {
+    const { error: loadError, retry } = builder.revisionFailed;
+    return <LoadError error={loadError} onRetry={() => retry()} />;
+  }
   const products = catalog.data ?? { panels: [], inverters: [], batteries: [] };
   return (
     <motion.div {...pageEnter} className="mx-auto flex w-full max-w-[90rem] flex-col gap-10 py-2">
@@ -81,7 +94,11 @@ export function QuotationBuilder() {
             <CostingDetail state={state} patch={patch} costing={preview?.costing} />
           </Step>
           <Step index="04" title={t('sections.extras')}>
-            <ExtrasField extras={state.extras} onChange={(extras) => patch({ extras })} />
+            <ExtrasField
+              extras={state.extras}
+              onChange={(extras) => patch({ extras })}
+              error={errors.extras}
+            />
           </Step>
           <Step index="05" title={t('sections.discount')}>
             <DiscountField
@@ -96,7 +113,9 @@ export function QuotationBuilder() {
           {preview ? (
             <PriceStack totals={preview.totals} updating={updating} />
           ) : (
-            <PricePlaceholder message={error ? describeError(error) : t('waiting')} />
+            <PricePlaceholder
+              message={error ? describeError(error) : (problems[0]?.[1] ?? t('waiting'))}
+            />
           )}
           {preview?.comparison && (
             <DcrComparison
@@ -107,6 +126,7 @@ export function QuotationBuilder() {
           )}
           <BuilderActions
             input={input}
+            refused={refused}
             needsApproval={preview?.discountNeedsApproval ?? false}
             onFieldErrors={setSaveErrors}
           />

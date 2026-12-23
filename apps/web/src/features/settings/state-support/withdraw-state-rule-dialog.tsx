@@ -2,8 +2,9 @@
 
 import type { StateSubsidyVersion } from '@oneohm/api-contracts';
 import { Button, Dialog, useToast } from '@oneohm/design-system/web';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { FormError } from '@/components/form-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useStateRuleActions } from './use-state-rules';
 

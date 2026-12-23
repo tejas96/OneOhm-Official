@@ -3,7 +3,8 @@
 import type { SubsidyRuleVersion } from '@oneohm/api-contracts';
 import { Badge, Button } from '@oneohm/design-system/web';
 import { ChevronRight, ListChecks, Pencil, Undo2 } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { SubsidyRuleLines } from './subsidy-rule-lines';
 
 export interface RuleActions {

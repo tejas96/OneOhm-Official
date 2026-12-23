@@ -4,9 +4,10 @@ import type { Payable, PayablePayment } from '@oneohm/api-contracts';
 import { Badge, Button } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { Undo2 } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { UndoPaymentDialog } from './undo-payment-dialog';
 import { useBillPayments } from './use-bill-payments';
 

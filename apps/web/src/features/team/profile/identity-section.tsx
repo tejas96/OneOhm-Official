@@ -3,11 +3,13 @@
 import type { PersonIdentity } from '@oneohm/api-contracts';
 import { Button, useToast } from '@oneohm/design-system/web';
 import { Eye, PencilLine } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type KeyboardEvent, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { identityBodyFrom, identityDraftFrom, identityDraftProblems } from './identity-draft';
 import { IdentityFields } from './identity-fields';
 import { problemMessages } from './profile-draft';
@@ -37,7 +39,7 @@ export function IdentitySection({ personId }: { readonly personId: string }) {
   const form = useApiForm();
   const reveal = useApiForm();
   const [draft, setDraft] = useState<ReturnType<typeof identityDraftFrom> | null>(null);
-  const [problems, setProblems] = useState<Record<string, string>>({});
+  const [problems, setProblems] = useFoundChecks();
   const shown = identity.shown;
 
   const startEdit = () => {

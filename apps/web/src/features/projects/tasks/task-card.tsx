@@ -5,11 +5,12 @@ import { cn, listItemEnter, StatusGlyph, StatusPill } from '@oneohm/design-syste
 import { CalendarClock, ClipboardList, Eye, Lock, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
 import { TaskEvidenceLine } from '@/features/documents/task-evidence-line';
 import { TaskVisitLine } from '@/features/site-activity/task-visit-line';
 import { DoNextReasonLine } from '@/features/today/do-next-reason';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { TaskTitleButton } from '../task-panel/task-title-button';
 import { PriorityIcon } from './priority-icon';

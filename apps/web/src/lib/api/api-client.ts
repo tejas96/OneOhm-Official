@@ -3,6 +3,7 @@
 import { type ApiFetcher, initClient, tsRestFetchApi } from '@ts-rest/core';
 import { networkError, toApiError } from './api-error';
 import { apiContract, CSRF_COOKIE, CSRF_HEADER } from './contract';
+import { noteSessionEnded } from './session-ended';
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -63,14 +64,7 @@ export async function expectStatus<
   const response = await request;
   if (response.status === status)
     return response.body as Extract<TResponse, { status: TStatus }>['body'];
-  if (
-    response.status === 401 &&
-    typeof window !== 'undefined' &&
-    !window.location.pathname.startsWith('/sign-in')
-  ) {
-    window.location.assign(
-      `/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
-    );
-  }
-  throw toApiError(response.status, response.body);
+  const error = toApiError(response.status, response.body);
+  noteSessionEnded(error);
+  throw error;
 }

@@ -75,9 +75,10 @@ export class AfterSalesController {
         assertCan(actor, 'service.manage');
         return { status: 201, body: await this.projects.sellAmc(actor.userId, params.id, body) };
       },
-      cancelAmc: async ({ params }) => {
+      cancelAmc: async ({ params, body }) => {
         assertCan(actor, 'service.manage');
-        return { status: 200, body: await this.projects.cancelAmc(actor.userId, params.id) };
+        const contract = await this.projects.cancelAmc(actor.userId, params.id, body.reason);
+        return { status: 200, body: contract };
       },
     });
   }

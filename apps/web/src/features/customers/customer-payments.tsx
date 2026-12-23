@@ -11,7 +11,8 @@ import {
   type TableColumn,
 } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { ProjectLink } from './project-link';
 
 /** Every payment received from (or for) the customer, newest first, with receipt numbers. */

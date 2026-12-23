@@ -40,7 +40,10 @@ export function SitePicker({
     enabled: Boolean(customerId),
   });
   const properties = customer.data?.properties ?? [];
-  const projects = customer.data?.projects ?? [];
+  // Only the picked site's projects: a request belongs to one site.
+  const projects = (customer.data?.projects ?? []).filter(
+    (project) => project.propertyId === value?.propertyId,
+  );
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-hairline p-4">
@@ -71,9 +74,7 @@ export function SitePicker({
           <Field label={t('site')} error={error}>
             <Select
               value={value?.propertyId}
-              onValueChange={(propertyId) =>
-                onChange({ propertyId, projectId: value?.projectId ?? null })
-              }
+              onValueChange={(propertyId) => onChange({ propertyId, projectId: null })}
               placeholder={t('pickSite')}
               options={properties.map((property) => ({
                 value: property.id,

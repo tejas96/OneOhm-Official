@@ -3,9 +3,10 @@
 import type { ReminderTimingRecord } from '@oneohm/api-contracts';
 import { Field, Input, Switch } from '@oneohm/design-system/web';
 import { addDays, formatInr, todayIn } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { NumberInput } from '../number-input';
 import { SettingsSection } from '../settings-section';
 import { SaveBar } from './save-bar';

@@ -107,6 +107,7 @@ export const amcContracts = pgTable(
     note: text('note'),
     soldByUserId: uuid('sold_by_user_id').references(() => users.id, { onDelete: 'set null' }),
     cancelledAt: instant('cancelled_at'),
+    cancelReason: text('cancel_reason'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

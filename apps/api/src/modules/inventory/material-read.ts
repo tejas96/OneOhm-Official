@@ -21,11 +21,11 @@ import { and, asc, desc, eq, inArray, isNotNull, notInArray, type SQL } from 'dr
 import { notFound } from '../../common/http/errors';
 import { invertersOf } from '../quotations/quotation-inverters';
 import { pricedLinesOnly } from '../quotations/quotation-rows';
+import { dispatchWarnings } from './dispatch-checks';
+import { materialFacts } from './material-facts';
 import { purchaseOrderSummaries } from './purchase-order-read';
 import { quotationNeeds } from './quotation-needs';
 import { returnedToStore } from './reservation-helpers';
-
-type ProductRow = typeof products.$inferSelect;
 
 /**
  * What the accepted quotation needs from the store (PRD 3.10, C26): panels, inverter and
@@ -198,55 +198,11 @@ export async function projectMaterial(
     projectCode: project.code,
     projectName: project.name,
     stage,
+    dispatchWarnings: await dispatchWarnings(db, projectId),
     requirements,
     purchaseOrders: orders,
     serials: serials.map(({ productName, serial, status }) => ({ productName, serial, status })),
     dispatches: await dispatchList(db, eq(dispatches.projectId, projectId)),
     facts: materialFacts({ catalog, serials, latestOrder: sent[0] }),
   };
-}
-
-/** Report facts the store and purchasing know, keyed like the task captures. */
-function materialFacts(input: {
-  readonly catalog: readonly ProductRow[];
-  readonly serials: readonly {
-    productId: string;
-    serial: string;
-    cellManufacturer: string | null;
-    cellInvoiceNumber: string | null;
-  }[];
-  readonly latestOrder: { number: string; orderDate: string } | undefined;
-}): Record<string, string> {
-  const facts: Record<string, string> = {};
-  if (input.latestOrder) {
-    facts.purchase_order_number = input.latestOrder.number;
-    facts.purchase_order_date = input.latestOrder.orderDate;
-  }
-  const panel = input.catalog.find((row) => row.category === 'panel');
-  // A quotation may carry several inverter models: their makes and serials all count.
-  const inverters = input.catalog.filter((row) => row.category === 'inverter');
-  const panelSerials = input.serials.filter((row) => row.productId === panel?.id);
-  const inverterSerials = input.serials.filter((row) =>
-    inverters.some((inverter) => inverter.id === row.productId),
-  );
-  if (panel && panelSerials.length > 0) {
-    facts.module_make = panel.brand;
-    if (panel.wattageWp) facts.module_wattage = String(panel.wattageWp);
-    facts.module_serial_numbers = panelSerials.map((row) => row.serial).join(', ');
-    facts.module_count = String(panelSerials.length);
-    const cells = panelSerials.find((row) => row.cellManufacturer || row.cellInvoiceNumber);
-    if (cells?.cellManufacturer) facts.cell_manufacturer_name = cells.cellManufacturer;
-    if (cells?.cellInvoiceNumber) facts.cell_gst_invoice_no = cells.cellInvoiceNumber;
-  }
-  if (inverterSerials[0]) {
-    facts.inverter_make = [
-      ...new Set(
-        inverters
-          .filter((inverter) => inverterSerials.some((row) => row.productId === inverter.id))
-          .map((inverter) => inverter.brand),
-      ),
-    ].join(', ');
-    facts.inverter_serial_number = inverterSerials.map((row) => row.serial).join(', ');
-  }
-  return facts;
 }

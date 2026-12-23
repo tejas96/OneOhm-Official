@@ -3,7 +3,8 @@
 import type { ProjectDetail } from '@oneohm/api-contracts';
 import { cn } from '@oneohm/design-system/web';
 import { CircleAlert, TriangleAlert } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { changeRequestsHolding, type ProjectSignals } from './room-signals';
 
 interface Reason {
@@ -28,6 +29,8 @@ export function RoomAlerts({
   const partyT = useTranslations('commandCenter.party');
   const format = useFormatter();
   const reasons: Reason[] = [];
+  if (project.status === 'cancelled')
+    reasons.push({ key: 'cancelled', critical: false, message: t('cancelled') });
   if (signals.overdue.length > 0)
     reasons.push({
       key: 'overdue',

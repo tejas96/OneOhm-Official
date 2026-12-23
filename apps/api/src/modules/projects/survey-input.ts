@@ -14,6 +14,10 @@ const number = (value: string | undefined): number | null => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 };
 
+/** Floors as recorded; 0 is a real answer (ground floor only), not a missing one. */
+const floorsOf = (value: string | undefined): number | null =>
+  value?.trim() === '0' ? 0 : number(value);
+
 /**
  * The accepted quotation's inputs with what the survey measured put in: floors,
  * structure, cable lengths and the cable runs floor by floor (PRD 3.4), which replace the
@@ -23,7 +27,7 @@ export function surveyedInput(
   accepted: QuotationInput,
   facts: ReadonlyMap<string, string>,
 ): QuotationInput {
-  const floors = number(facts.get('site_floors'));
+  const floors = floorsOf(facts.get('site_floors'));
   const structureText = facts.get('structure_type') ?? '';
   const structure = STRUCTURES.find(([pattern]) => pattern.test(structureText))?.[1];
   return {

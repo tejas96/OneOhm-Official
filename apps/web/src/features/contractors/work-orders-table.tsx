@@ -11,7 +11,8 @@ import {
 import { formatInr } from '@oneohm/shared';
 import { ClipboardList } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 export const WORK_ORDER_TONE: Readonly<Record<WorkOrderSummary['status'], PillTone>> = {
   open: 'neutral',

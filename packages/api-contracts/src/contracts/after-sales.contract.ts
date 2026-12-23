@@ -2,6 +2,7 @@ import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
 import { idSchema } from '../common/primitives';
 import {
+  amcCancelInputSchema,
   amcContractSchema,
   amcPlanInputSchema,
   amcPlanSchema,
@@ -110,7 +111,7 @@ export const afterSalesContract = c.router({
     method: 'POST',
     path: '/amc/:id/cancel',
     pathParams: byId,
-    body: c.noBody(),
+    body: amcCancelInputSchema,
     responses: { 200: amcContractSchema },
     summary: 'Visits not yet opened are dropped; open visit requests stay with the desk.',
   },

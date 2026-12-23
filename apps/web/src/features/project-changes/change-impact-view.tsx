@@ -4,8 +4,9 @@ import type { ProjectChangeImpact } from '@oneohm/api-contracts';
 import { Badge, cn } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { ArrowRight } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { ChangeScopeLines } from './change-scope-lines';
 
 const signed = (paise: number) => `${paise >= 0 ? '+' : '−'}${formatInr(Math.abs(paise))}`;

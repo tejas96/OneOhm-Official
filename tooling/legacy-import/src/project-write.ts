@@ -33,6 +33,8 @@ export interface ProjectCtx {
   readonly quotations: Map<string, string>;
   readonly msedcl: string;
   readonly defaultManager: string;
+  /** Locks Aadhaar numbers: the key of the app on the target. */
+  readonly key: string;
   readonly switchDay: string;
   readonly stepName: (t: Row) => string;
   readonly stepCode: (t: Row) => string;
@@ -137,7 +139,7 @@ export async function writeProject(ctx: ProjectCtx, input: Input) {
       userId,
     ]);
   const taskIds = await writeTasks(ctx, id, plan, facts, team);
-  await writeFacts(target, id, q, start, p.report_facts);
+  await writeFacts(target, id, q, start, p.report_facts, ctx.key);
   const note = (message: string) =>
     target.query(
       `insert into project_activities (project_id, kind, message, created_at) values ($1,$2,$3,$4)`,

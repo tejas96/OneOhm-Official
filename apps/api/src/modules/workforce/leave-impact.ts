@@ -4,6 +4,7 @@ import {
   type DatabaseExecutor,
   leads,
   leaveRequests,
+  onWantedProject,
   projects,
   projectTasks,
   serviceRequests,
@@ -11,7 +12,7 @@ import {
 import {
   DEFAULT_SERVICE_CATEGORIES,
   type LeaveTaskReason,
-  leaveHalfDays,
+  leaveIsPaid,
   leaveTaskReason,
   type WorkforcePolicy,
 } from '@oneohm/domain';
@@ -19,8 +20,9 @@ import { todayIn } from '@oneohm/shared';
 import { and, eq, isNotNull, lte, ne, notInArray, or } from 'drizzle-orm';
 import { holidaysBetween } from './holiday-days';
 import { backupsFor } from './leave-backups';
+import { crossYearHolidays, yearsTaken } from './leave-balances';
 import { clashesFor, NO_CLASHES } from './leave-clash-read';
-import { balancesOf, readLeave } from './workforce-read';
+import { readLeave } from './workforce-read';
 
 export interface LeaveWindow {
   leaveType: string;
@@ -73,6 +75,7 @@ export async function affectedWork(
         and(
           eq(projectTasks.assigneeUserId, userId),
           ne(projectTasks.status, 'completed'),
+          onWantedProject,
           or(lte(projectTasks.startDate, window.toDate), lte(projectTasks.dueDate, today)),
         ),
       ),
@@ -141,22 +144,15 @@ export async function leaveImpact(
   backupUserId: string | null = null,
 ): Promise<LeaveImpact> {
   const holidays = await holidaysBetween(db, window.fromDate, window.toDate);
-  const halfDays = leaveHalfDays({
-    from: window.fromDate,
-    to: window.toDate,
-    halfDay: window.halfDay,
-    weeklyOff: policy.weeklyOff,
-    holidays: holidays.map((holiday) => holiday.day),
-  });
   const own = (await readLeave(db, policy, eq(leaveRequests.userId, userId)))
     .map((item) => item.row)
     .filter((row) => row.id !== requestId);
-  const balance = balancesOf(policy, own, window.fromDate.slice(0, 4)).find(
-    (entry) => entry.leaveType === window.leaveType,
-  );
-  const left = balance
-    ? balance.allowedHalfDays - balance.usedHalfDays - balance.pendingHalfDays
-    : 0;
+  // Each leave year has its own allowance: 30 Dec to 2 Jan takes two days from each.
+  const years = yearsTaken(policy, own, window, [
+    ...holidays.map((holiday) => holiday.day),
+    ...(await crossYearHolidays(db, own)),
+  ]);
+  const taken = years.filter((year) => year.halfDays > 0);
   const overlapsExisting = own.some(
     (row) =>
       (row.status === 'pending' || row.status === 'approved') &&
@@ -166,9 +162,12 @@ export async function leaveImpact(
   const work = await affectedWork(db, userId, window);
   const clashes = await clashesFor(db, [{ id: requestId, userId, backupUserId, ...window }]);
   return {
-    halfDays,
-    balanceAfterHalfDays: left - halfDays,
-    paid: balance?.paid ?? true,
+    halfDays: years.reduce((sum, year) => sum + year.halfDays, 0),
+    balanceAfterHalfDays: Math.min(
+      ...(taken.length > 0 ? taken : years).map((year) => year.balanceAfterHalfDays),
+    ),
+    years: taken.length > 1 ? taken : [],
+    paid: leaveIsPaid(policy.leaveTypes.find((type) => type.key === window.leaveType)),
     overlapsExisting,
     holidays,
     clashes: clashes.get(requestId ?? '') ?? NO_CLASHES,

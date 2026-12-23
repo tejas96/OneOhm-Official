@@ -2,9 +2,11 @@
 
 import { Button, Dialog, TabPanel, Tabs } from '@oneohm/design-system/web';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { UnsavedMark } from '@/components/unsaved-guard';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { StarterNotice } from '../starter-notice';
 import { useRateCard } from '../use-settings';
 import { JobTravelView } from './job-travel-view';
@@ -56,6 +58,7 @@ export function RatesPanel() {
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
+      <UnsavedMark dirty={unsaved} />
       {settings.starter && <StarterNotice>{settingsT('starter.rates')}</StarterNotice>}
       <div className="flex flex-col gap-1">
         <p className="max-w-2xl type-body text-ink-muted">{t('intro')}</p>

@@ -1,6 +1,6 @@
 import type { VisitListRow } from '@oneohm/api-contracts';
 import { customers, type DatabaseExecutor, leads, users, visits } from '@oneohm/database';
-import { slotLabel } from '@oneohm/domain';
+import { slotLabel, visitNotNeeded } from '@oneohm/domain';
 import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { type Actor, can } from '../../common/auth/actor';
 import { invalid } from '../../common/http/errors';
@@ -69,5 +69,6 @@ export async function listVisits(
     projectId: visit.projectId,
     serviceRequestId: visit.serviceRequestId,
     customerConfirmed: visit.customerConfirmedAt !== null,
+    notNeeded: visitNotNeeded(visit),
   }));
 }

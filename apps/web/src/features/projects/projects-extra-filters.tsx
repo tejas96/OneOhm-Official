@@ -1,7 +1,8 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import type { ProjectFilters } from './project-filters';
 
 /**

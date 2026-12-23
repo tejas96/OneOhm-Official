@@ -4,7 +4,8 @@ import type { WorkOrderDetail } from '@oneohm/api-contracts';
 import { StatusPill } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 
 /**

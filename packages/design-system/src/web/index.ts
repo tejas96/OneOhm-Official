@@ -1,6 +1,7 @@
 export { Button, buttonStyles, IconButton } from './controls/button';
 export * from './controls/checkbox';
 export { controlSurface, Field, useField } from './controls/field';
+export { GroupError } from './controls/group-error';
 export { Input, Textarea } from './controls/input';
 export * from './controls/search-select';
 export * from './controls/select';

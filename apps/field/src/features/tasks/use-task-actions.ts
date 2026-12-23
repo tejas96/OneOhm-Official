@@ -1,6 +1,6 @@
 import type { ProjectTask } from '@oneohm/api-contracts';
 import type { WaitingParty } from '@oneohm/domain';
-import { describeError, unwrap } from '@oneohm/mobile-ui';
+import { ApiError, describeError, NetworkError, unwrap } from '@oneohm/mobile-ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, keys } from '@/api/api';
 import { type ToastOptions, useToast } from '@/components/toast';
@@ -26,9 +26,20 @@ export function useTaskActions(task: ProjectTask) {
     void client.invalidateQueries({ queryKey: keys.tasks });
     void client.invalidateQueries({ queryKey: activityKey(updated.id) });
   };
+  // A "no" can mean someone else changed the task (finished it on the web): read it again,
+  // so the screen shows how it stands now instead of a button that cannot work (QA A-86).
+  const reload = (error: unknown) => {
+    if (!(error instanceof ApiError) || error instanceof NetworkError) return;
+    void client.invalidateQueries({ queryKey: keys.task(task.id) });
+    void client.invalidateQueries({ queryKey: keys.tasks });
+    void client.invalidateQueries({ queryKey: activityKey(task.id) });
+  };
   // The footer buttons sit far from the error box above the form; a toast shows it wherever
   // the person has scrolled to.
-  const failed = (error: unknown) => toast(describeError(error), { tone: 'error' });
+  const failed = (error: unknown) => {
+    toast(describeError(error), { tone: 'error' });
+    reload(error);
+  };
 
   const start = useMutation({
     mutationFn: () => unwrap(api.tasks.startTask({ params })),
@@ -44,6 +55,7 @@ export function useTaskActions(task: ProjectTask) {
         }),
       ),
     onSuccess: settle(TASK.done.waiting),
+    onError: reload,
   });
   const complete = useMutation({
     mutationFn: async (input: { facts: Record<string, string>; note: string }) => {
@@ -78,16 +90,19 @@ export function useTaskActions(task: ProjectTask) {
     mutationFn: (input: { dueDate: string; reason: string }) =>
       unwrap(api.tasks.rescheduleTask({ params, body: { ...input, reason: input.reason.trim() } })),
     onSuccess: settle(TASK.done.rescheduled),
+    onError: reload,
   });
   const sendBack = useMutation({
     mutationFn: (reason: string) =>
       unwrap(api.tasks.returnTask({ params, body: { reason: reason.trim() } })),
     onSuccess: settle(TASK.done.returned),
+    onError: reload,
   });
   const postUpdate = useMutation({
     mutationFn: (note: string) =>
       unwrap(api.tasks.postTaskUpdate({ params, body: { note: note.trim() } })),
     onSuccess: settle(TASK.done.updated),
+    onError: reload,
   });
   return { start, wait, complete, approve, reschedule, sendBack, postUpdate };
 }

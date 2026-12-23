@@ -162,6 +162,9 @@ export const REQUEST_LEAVE = {
   counted: (halves: number) => `${days(halves)} of leave`,
   after: (halves: number) =>
     halves < 0 ? `${days(-halves)} over your balance` : `${days(halves)} left after this`,
+  /** Leave across New Year takes from both years. */
+  inYear: (year: number, halves: number, after: number) =>
+    `${year}: ${days(halves)}, ${after < 0 ? `${days(-after)} over your balance` : `${days(after)} left after this`}`,
   unpaid: (halves: number) => `Unpaid leave: ${days(halves)}. Not paid on your month sheet.`,
   overlap: 'You already have leave on some of these days.',
   holidays: (names: string) => `Not counted, holiday: ${names}.`,

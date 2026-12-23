@@ -11,7 +11,7 @@ import {
   travelClaims,
 } from '@oneohm/database';
 import type { LineCategory } from '@oneohm/domain';
-import { and, eq, gte, inArray, lte } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, ne } from 'drizzle-orm';
 import { billStatus } from '../../common/bill-status';
 import { pricedLinesOnly } from '../quotations/quotation-rows';
 import {
@@ -121,6 +121,7 @@ export async function readBills(
       and(
         inArray(payables.projectId, [...projectIds]),
         inArray(payables.party, ['vendor', 'contractor']),
+        ne(payables.status, 'cancelled'),
       ),
     );
   return rows.flatMap((row) =>

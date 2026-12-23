@@ -17,9 +17,10 @@ import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { assertNewVendorInvoice } from '../finance/bill-checks';
 import { purchaseOrderDetail } from './purchase-order-read';
 import { raiseBill, receiptAmounts } from './receipt-bill';
-import { type CheckedLine, loadLines, validateReceipt } from './receipt-checks';
+import { type CheckedLine, checkReceiptDates, loadLines, validateReceipt } from './receipt-checks';
 import { moveStock, nextNumber, resolveLocation } from './stock-ledger';
 
 /**
@@ -43,6 +44,8 @@ export class ReceivingService {
       }
       const [vendor] = await tx.select().from(vendors).where(eq(vendors.id, order.vendorId));
       if (!vendor) throw notFound('That vendor');
+      checkReceiptDates(input, order);
+      await assertNewVendorInvoice(tx, vendor, input.vendorInvoiceNumber);
       const location = await resolveLocation(tx, input.locationId);
       const lines = await loadLines(tx, orderId);
       const checked = await validateReceipt(tx, input, lines);

@@ -2,7 +2,8 @@
 
 import type { LendingPartner } from '@oneohm/api-contracts';
 import { patternFor } from '@oneohm/domain';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /** A part's name mid-sentence: "First disbursement" reads "first …", "SBI release" stays. */
 const midSentence = (label: string) =>

@@ -9,6 +9,8 @@ export const auditEntrySchema = z.object({
   action: z.string(),
   entity: z.string(),
   entityId: z.string(),
+  /** What people call the record (a role's name, a project's code); null when it has none. */
+  recordName: z.string().nullable().optional(),
   data: z.record(z.string(), z.unknown()).nullable(),
 });
 export type AuditEntry = z.infer<typeof auditEntrySchema>;

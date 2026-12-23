@@ -13,11 +13,12 @@ export async function openAdvancesFor(
   const rows = await db
     .select({
       billId: goodsReceipts.payableId,
+      // Tables spelled out: drizzle leaves a lone table's columns bare, so the order matched
+      // itself and every bill showed the open advances of all vendors.
       open: sql<string>`coalesce((
-        select sum(${vendorAdvances.amountPaise} - ${vendorAdvances.adjustedPaise})
-        from ${vendorAdvances}
-        where ${vendorAdvances.purchaseOrderId} = ${goodsReceipts.purchaseOrderId}
-          and ${vendorAdvances.status} = 'paid'
+        select sum(a.amount_paise - a.adjusted_paise - a.refunded_paise)
+        from ${vendorAdvances} a
+        where a.purchase_order_id = ${goodsReceipts}.purchase_order_id and a.status = 'paid'
       ), 0)`,
     })
     .from(goodsReceipts)

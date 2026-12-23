@@ -116,6 +116,12 @@ export async function deliverRouted(
   return { via: 'chat', routed: 'chat' };
 }
 
+/** The way staff are told it went: news to a customer off WhatsApp goes by SMS or in person. */
+export function wentBy(sent: Delivered): 'chat' | 'template' | 'sms' | 'in_person' {
+  if (sent.routed === 'sms') return 'sms';
+  return sent.routed === 'task' ? 'in_person' : sent.via;
+}
+
 /**
  * Whether the customer will hear it: the chat message went, or the template was newly queued (or
  * handed to the team) and is switched on. Nothing routed, a duplicate or a switched-off template: no.

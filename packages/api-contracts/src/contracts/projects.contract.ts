@@ -63,6 +63,14 @@ export const projectsContract = c.router({
     pathParams: idParams,
     responses: { 200: projectDetailSchema },
   },
+  cancelProject: {
+    method: 'POST',
+    path: '/projects/:id/cancel',
+    pathParams: z.object({ id: idSchema }),
+    body: z.object({ reason: z.string().trim().min(3).max(300) }),
+    responses: { 200: projectDetailSchema },
+    summary: 'The customer steps back: work stops and dues are taken back, history stays.',
+  },
   recordPayment: {
     method: 'POST',
     path: '/projects/:id/payments',

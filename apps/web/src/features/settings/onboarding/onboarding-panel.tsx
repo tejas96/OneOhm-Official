@@ -1,7 +1,7 @@
 'use client';
 
 import type { OnboardingSettingsRecord } from '@oneohm/api-contracts';
-import { Field, Input, Switch } from '@oneohm/design-system/web';
+import { Field, GroupError, Input, Switch } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
@@ -56,7 +56,7 @@ export function OnboardingPanel() {
           errors={errors}
           onChange={(billBands) => patch({ billBands })}
         />
-        {errors.billBands && <p className="type-body-sm text-overdue">{errors.billBands}</p>}
+        <GroupError message={errors.billBands} value={draft.billBands} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('tariff')} error={errors.tariffPaisePerUnit}>
             <div className={narrow}>

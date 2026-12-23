@@ -214,17 +214,18 @@ export async function setLeadNextAction(
   return true;
 }
 
-/** The system's next action is done (the project of an accepted quote exists): cleared. */
+/** The system's next action is done (the project of an accepted quote exists), or not needed. */
 export async function clearLeadNextAction(
   db: DatabaseExecutor,
   leadId: string,
   userId: string | null,
   note: string,
+  outcome: 'Done' | 'Not needed' = 'Done',
 ): Promise<void> {
   const [cleared] = await db
     .update(leads)
     .set({ nextActionOn: null, nextActionTime: null, nextActionNote: null, updatedAt: new Date() })
     .where(and(eq(leads.id, leadId), eq(leads.nextActionNote, note)))
     .returning({ id: leads.id });
-  if (cleared) await logLead(db, leadId, userId, 'follow_up', `Done: ${note}.`);
+  if (cleared) await logLead(db, leadId, userId, 'follow_up', `${outcome}: ${note}.`);
 }

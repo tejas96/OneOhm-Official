@@ -1,6 +1,7 @@
 import {
   customers,
   type DatabaseExecutor,
+  onWantedProject,
   projects,
   projectTasks,
   properties,
@@ -86,7 +87,11 @@ export async function siteCandidates(
     .innerJoin(properties, eq(properties.id, projects.propertyId))
     .leftJoin(customers, eq(customers.id, properties.customerId))
     .where(
-      and(inArray(projectTasks.assigneeUserId, [...userIds]), ne(projectTasks.status, 'completed')),
+      and(
+        inArray(projectTasks.assigneeUserId, [...userIds]),
+        ne(projectTasks.status, 'completed'),
+        onWantedProject,
+      ),
     );
   const requests = await serviceRequestRows(
     db,

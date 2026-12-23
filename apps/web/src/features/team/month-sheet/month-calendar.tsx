@@ -2,7 +2,8 @@
 
 import type { MonthDayRecord } from '@oneohm/api-contracts';
 import { cn } from '@oneohm/design-system/web';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { calendarDate } from '../workforce-format';
 import { useMonthFormat } from './month-format';
 import { weeksOf, workedText } from './month-math';

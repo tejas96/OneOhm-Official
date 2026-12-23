@@ -7,6 +7,7 @@ import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { roleChange } from './role-change';
 import { archivedAtAfter, roleNameTaken } from './role-rules';
 
 const slug = (name: string) =>
@@ -94,6 +95,12 @@ export class RolesService {
     if (patch.name && roleNameTaken(id, patch.name, await this.list()))
       throw conflict('A role with this name already exists.', 'duplicate_role');
     await this.db.transaction(async (tx) => {
+      const held = (
+        await tx
+          .select({ capability: roleCapabilities.capability })
+          .from(roleCapabilities)
+          .where(eq(roleCapabilities.roleId, id))
+      ).map((row) => row.capability);
       await tx
         .update(roles)
         .set({
@@ -115,7 +122,14 @@ export class RolesService {
             );
         }
       }
-      await recordAudit(tx, actor.userId, 'role.updated', 'role', id, patch);
+      await recordAudit(
+        tx,
+        actor.userId,
+        'role.updated',
+        'role',
+        id,
+        roleChange(role, held, patch),
+      );
     });
     return this.get(id);
   }

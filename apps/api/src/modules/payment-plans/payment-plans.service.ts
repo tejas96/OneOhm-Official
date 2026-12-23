@@ -18,6 +18,9 @@ const present = (row: Row): PaymentPlan => ({
   active: row.active,
 });
 
+/** "50 / 50" and " 50 /  50 " read the same in a list. */
+const sameName = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
 function toSteps(input: PaymentPlanInput): MilestoneShare[] {
   const steps = input.steps.map((step, index) => ({ ...step, key: stepKey(step.label, index) }));
   const errors = checkPaymentPlan(steps);
@@ -60,6 +63,7 @@ export class PaymentPlansService {
 
   async create(actor: Actor, input: PaymentPlanInput): Promise<PaymentPlan> {
     const steps = toSteps(input);
+    await this.assertNameFree(input.name);
     const [row] = await this.db
       .insert(paymentPlans)
       .values({ name: input.name, steps, active: input.active })
@@ -79,6 +83,7 @@ export class PaymentPlansService {
       throw invalid('The default plan stays in use. Make another plan the default first.', {
         active: 'Default plan.',
       });
+    if (sameName(current.name) !== sameName(input.name)) await this.assertNameFree(input.name);
     const [row] = await this.db
       .update(paymentPlans)
       .set({ name: input.name, steps, active: input.active, updatedAt: new Date() })
@@ -89,6 +94,13 @@ export class PaymentPlansService {
       name: row.name,
     });
     return present(row);
+  }
+
+  /** Two plans with one name cannot be told apart in the pick list. */
+  private async assertNameFree(name: string): Promise<void> {
+    const rows = await this.db.select({ name: paymentPlans.name }).from(paymentPlans);
+    if (rows.some((row) => sameName(row.name) === sameName(name)))
+      throw invalid('Another payment plan has this name.', { name: 'This name is already used.' });
   }
 
   /** Exactly one default: the chosen plan gains the flag and every other plan loses it. */

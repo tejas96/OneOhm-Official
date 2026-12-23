@@ -99,6 +99,8 @@ export const vendorAdvances = pgTable(
     paidAt: instant('paid_at'),
     cancelledAt: instant('cancelled_at'),
     adjustedPaise: money('adjusted_paise').notNull().default(0),
+    /** Sent back by the vendor: the sum of this advance's refunds. */
+    refundedPaise: money('refunded_paise').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -129,4 +131,22 @@ export const vendorAdvanceAdjustments = pgTable(
     uniqueIndex('vendor_advance_adjustments_pair_unique').on(table.advanceId, table.payableId),
     index('vendor_advance_adjustments_payable_idx').on(table.payableId),
   ],
+);
+
+/** Advance money a vendor sent back, for an order that was cancelled or closed short. */
+export const vendorAdvanceRefunds = pgTable(
+  'vendor_advance_refunds',
+  {
+    id: primaryId(),
+    advanceId: uuid('advance_id')
+      .notNull()
+      .references(() => vendorAdvances.id),
+    amountPaise: money('amount_paise').notNull(),
+    method: paymentMethodEnum('method').notNull(),
+    receivedOn: calendarDate('received_on').notNull(),
+    reference: text('reference'),
+    recordedByUserId: uuid('recorded_by_user_id').references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (table) => [index('vendor_advance_refunds_advance_idx').on(table.advanceId)],
 );

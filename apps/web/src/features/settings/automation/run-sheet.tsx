@@ -3,8 +3,9 @@
 import type { JobRunRecord } from '@oneohm/api-contracts';
 import { Button, Sheet } from '@oneohm/design-system/web';
 import { RotateCcw } from 'lucide-react';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { RunPill } from './run-columns';
 import { minutesAndSeconds, runsTodaysJob, took } from './run-format';
 

@@ -3,7 +3,8 @@
 import type { ReportStatus } from '@oneohm/api-contracts';
 import { Button } from '@oneohm/design-system/web';
 import { CircleAlert, Send, Undo2 } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /**
  * Where a report stands in the project documents (PRD 3.18): saved when, handed in

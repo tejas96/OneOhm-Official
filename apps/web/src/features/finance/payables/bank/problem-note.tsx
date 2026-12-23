@@ -3,7 +3,8 @@
 import type { PayoutOptions } from '@oneohm/api-contracts';
 import { Button } from '@oneohm/design-system/web';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { AddBankDetails } from './add-bank-details';
 import { payeeHref } from './payee-link';
 

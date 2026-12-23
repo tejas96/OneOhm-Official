@@ -32,6 +32,7 @@ import { costingView, type QuotedLine, quoteTotals } from './quotation-totals';
 import { assertCostsKnown, assertPriceable, assertQuotable } from './quote-checks';
 import { type SiteFacts, siteFactsWithoutProperty } from './site-facts';
 import { stateRuleToday } from './state-support-line';
+import { subsidyTakenBy } from './subsidy-claim';
 import { type SurveyRepricing, surveyRepricing } from './survey-repricing';
 
 type ProductRow = typeof products.$inferSelect;
@@ -80,7 +81,7 @@ export class QuotationPricingService {
 
   async price(input: QuotationPreviewInput, options: PriceOptions = {}): Promise<PricedQuotation> {
     const against = options.against;
-    const site = await this.siteFacts(input);
+    const site = await this.siteFacts(input, !against);
     const panel = await this.product(input.panelProductId, 'panel', 'panelProductId', !against);
     const picks = requiredInverterPicks(input);
     const inverterProducts = await Promise.all(
@@ -187,13 +188,12 @@ export class QuotationPricingService {
     return ruleInForce(rules, input.subsidyCategory, todayIn());
   }
 
-  /**
-   * The site facts the subsidy depends on: from the property when there is one, else
-   * from the preview's own fields (a fresh lead quoted in the field).
-   */
-  private async siteFacts(input: QuotationPreviewInput): Promise<SiteFacts> {
-    if (input.propertyId) return this.customers.property(input.propertyId);
-    return siteFactsWithoutProperty(input);
+  /** The site facts the subsidy depends on: the property's, else what the preview says. */
+  private async siteFacts(input: QuotationPreviewInput, fresh: boolean): Promise<SiteFacts> {
+    if (!input.propertyId) return siteFactsWithoutProperty(input);
+    const site = await this.customers.property(input.propertyId);
+    const taken = fresh && (await subsidyTakenBy(this.db, input.propertyId)) !== null;
+    return taken ? { ...site, subsidyClaimed: true } : site;
   }
 
   /** Catalog products picked for optional items and gifts. */

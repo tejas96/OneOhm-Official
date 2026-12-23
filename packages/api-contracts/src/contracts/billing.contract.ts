@@ -9,6 +9,7 @@ import {
   refundMethodSchema,
   taxInvoiceSchema,
 } from '../schemas/billing.schema';
+import { cashSourceSchema } from '../schemas/finance.schema';
 
 const c = initContract();
 const idParams = z.object({ id: idSchema });
@@ -73,6 +74,7 @@ export const billingContract = c.router({
       /** Null: out of the customer's credit. Set: money paid towards that milestone. */
       milestoneId: idSchema.nullable().optional(),
       amountPaise: paiseSchema.positive('Enter an amount above zero.'),
+      cashFrom: cashSourceSchema.optional(),
       method: refundMethodSchema,
       paidOn: calendarDateSchema,
       reference: z.string().trim().max(120).nullable().optional(),

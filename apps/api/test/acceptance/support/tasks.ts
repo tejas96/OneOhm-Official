@@ -57,6 +57,7 @@ function valueFor(field: { key: string; input: string }): string {
   // A bill's consumer number: digits, and each site's own (PRD 3.2).
   if (field.key === 'consumer_number')
     return `27${String(Math.random()).slice(2, 12).padEnd(10, '0')}`;
+  if (field.key === 'inverter_year_of_manufacturing') return today().slice(0, 4);
   if (field.input === 'date') return today();
   if (field.input === 'number') return '3';
   return `${field.key.replace(/_/g, '-').toUpperCase().slice(0, 18)}-TEST`;
@@ -69,8 +70,16 @@ export function factsFor(task: ProjectTask, overrides: Record<string, string> = 
     facts[field.key] = task.knownFacts[field.key] ?? valueFor(field);
   }
   for (const item of task.checklist) facts[item.key] = 'yes';
+  // Every panel has its own serial number, so the list is as long as the panel count.
+  if (facts.module_serial_numbers !== undefined && !task.knownFacts.module_serial_numbers)
+    facts.module_serial_numbers = serialsFor(Number(overrides.module_count ?? facts.module_count));
   return { ...facts, ...overrides };
 }
+
+const serialsFor = (panels: number): string => {
+  const lot = String(Math.random()).slice(2, 8);
+  return Array.from({ length: panels }, (_, at) => `SN${lot}-${at + 1}`).join(', ');
+};
 
 /** Makes sure the task has a person: a proposed one is confirmed by the admin. */
 async function assigneeOf(admin: Session, task: ProjectTask): Promise<string> {

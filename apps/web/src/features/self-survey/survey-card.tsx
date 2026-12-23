@@ -5,9 +5,10 @@ import { Button, Checkbox, Dialog, StatusPill } from '@oneohm/design-system/web'
 import { SURVEY_ITEMS } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { CalendarCheck, Check, RotateCcw } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { useTaskSteps } from '@/features/projects/tasks/use-task-steps';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { useSelfSurvey, useSurveyChoices } from './use-self-survey';
 

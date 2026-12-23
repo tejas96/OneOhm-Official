@@ -10,6 +10,7 @@ import { RequestValidationError } from '@ts-rest/nest';
 import type { Response } from 'express';
 import type { ZodError } from 'zod';
 import { AppError } from './errors';
+import { isNumberTooBig } from './number-too-big';
 import { plainIssue, validationSentence } from './zod-words';
 
 function fieldErrors(...errors: Array<ZodError | null | undefined>): Record<string, string> {
@@ -22,6 +23,9 @@ function fieldErrors(...errors: Array<ZodError | null | undefined>): Record<stri
   }
   return result;
 }
+
+/** The id in the address is broken, so there is no box to check. */
+const BAD_ADDRESS = 'This link is not right. Open it again from its list.';
 
 /** Every error leaves as `{ message, code, fieldErrors }`; unexpected ones are logged and hidden. */
 @Catch()
@@ -41,8 +45,9 @@ export class ErrorFilter implements ExceptionFilter {
     }
     if (exception instanceof RequestValidationError) {
       const fields = fieldErrors(exception.body, exception.query, exception.pathParams);
+      const onlyAddress = Boolean(exception.pathParams) && !exception.body && !exception.query;
       response.status(400).json({
-        message: validationSentence(fields),
+        message: onlyAddress ? BAD_ADDRESS : validationSentence(fields),
         code: 'invalid',
         fieldErrors: fields,
       });
@@ -59,6 +64,17 @@ export class ErrorFilter implements ExceptionFilter {
         return;
       }
       response.status(exception.getStatus()).json({ message: exception.message, code: 'http' });
+      return;
+    }
+    // An update with nothing in it: Drizzle refuses to write it.
+    if (exception instanceof Error && exception.message === 'No values to set') {
+      response.status(400).json({ message: 'There is nothing to change.', code: 'invalid' });
+      return;
+    }
+    if (isNumberTooBig(exception)) {
+      response
+        .status(400)
+        .json({ message: 'A number is too big. Type a smaller one.', code: 'invalid' });
       return;
     }
     if (exception instanceof Error) {

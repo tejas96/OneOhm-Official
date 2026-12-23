@@ -22,6 +22,7 @@ export * from './project-health';
 export * from './purchasing';
 export * from './reports';
 export * from './settings';
+export * from './solar-limits';
 export * from './subsidy';
 export * from './survey';
 export * from './tasks';

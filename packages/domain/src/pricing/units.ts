@@ -15,6 +15,10 @@ export const UNITS = [
   'trip',
   'lot',
 ] as const;
+
+/** Counted things: half a panel or half a set cannot be bought. */
+const WHOLE_UNITS: readonly string[] = ['nos', 'pair', 'set'];
+export const isWholeUnit = (unit: string): boolean => WHOLE_UNITS.includes(unit);
 export type Unit = (typeof UNITS)[number];
 
 /** How each unit reads in a list. */

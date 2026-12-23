@@ -29,6 +29,8 @@ export function useSaveQuote(input: QuotationInput | null) {
     queryKey: quotationKey(savedId),
     queryFn: () => unwrap(api.quotations.getQuotation({ params: { id: savedId ?? '' } })),
     enabled: savedId !== null,
+    // Just sent: look again until its message has gone out, or not.
+    refetchInterval: ({ state }) => (state.data?.delivery?.state === 'waiting' ? 5000 : false),
   });
   const remember = (quotation: QuotationDetail) =>
     client.setQueryData(quotationKey(quotation.id), quotation);

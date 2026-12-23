@@ -1,6 +1,7 @@
 'use client';
 
-import { useCan } from '@/providers/current-user';
+import { isPrivatePaper, privatePaperReach } from '@oneohm/domain';
+import { useCan, useCurrentUser } from '@/providers/current-user';
 
 /** What the signed-in person may do with documents (PRD 3.14). Manage covers every right. */
 export interface DocumentRights {
@@ -17,4 +18,15 @@ export function useDocumentRights(): DocumentRights {
     print: useCan('documents.print', 'documents.manage'),
     manage: useCan('documents.manage'),
   };
+}
+
+/**
+ * Whether this person's work lets them open a customer's paper of a kind (ID, bank or loan
+ * papers are private). The server decides; this only hides a link that would be refused.
+ */
+export function useMayOpenPaper(): (category: string, onProject: boolean) => boolean {
+  const { capabilities } = useCurrentUser();
+  const reach = privatePaperReach((capability) => capabilities.includes(capability));
+  return (category, onProject) =>
+    !isPrivatePaper({ category }) || reach === 'all' || (reach === 'before_project' && !onProject);
 }

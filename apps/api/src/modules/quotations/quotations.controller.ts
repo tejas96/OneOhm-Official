@@ -5,10 +5,13 @@ import { CurrentActor } from '../../common/auth/auth.decorators';
 import { DATABASE, type Database } from '../../config/core.module';
 import { apiContract } from '../../contract';
 import { CatalogService } from '../catalog/catalog.service';
+import { assertMayQuote, assertSiteAccess } from '../crm/site-access';
+import { keepHiddenCosts } from './hidden-costs';
 import { assertQuotationAccess, detailFor, previewFor, quotationScope } from './quotation-access';
 import { setQuotationNotes } from './quotation-notes';
 import { QuotationPricingService } from './quotation-pricing.service';
 import { QuotationsService } from './quotations.service';
+import { assertWorthSelling } from './quote-checks';
 import { siteDistance } from './site-distance';
 import { setSubsidyClaimed } from './subsidy-claim';
 
@@ -26,11 +29,16 @@ export class QuotationsController {
     return tsRestHandler(apiContract.quotations, {
       previewQuotation: async ({ body }) => {
         assertCan(actor, 'quotations.create');
-        return { status: 200, body: previewFor(actor, (await this.pricing.price(body)).preview) };
+        if (body.propertyId) await assertSiteAccess(this.db, actor, body.propertyId);
+        const { preview } = await this.pricing.price(body);
+        assertWorthSelling(body, preview.totals);
+        return { status: 200, body: previewFor(actor, preview) };
       },
       createQuotation: async ({ body }) => {
         assertCan(actor, 'quotations.create');
-        return { status: 201, body: detailFor(actor, await this.quotations.create(actor, body)) };
+        await assertMayQuote(this.db, actor, body);
+        const input = await keepHiddenCosts(this.db, actor, body);
+        return { status: 201, body: detailFor(actor, await this.quotations.create(actor, input)) };
       },
       listQuotations: async ({ query }) => {
         assertCan(actor, 'quotations.view', 'quotations.create');
@@ -66,6 +74,7 @@ export class QuotationsController {
       },
       siteDistance: async ({ params }) => {
         assertCan(actor, 'quotations.create');
+        await assertSiteAccess(this.db, actor, params.id);
         return { status: 200, body: await siteDistance(this.db, this.catalog, params.id) };
       },
       setSubsidyClaimed: async ({ params, body }) => {

@@ -46,12 +46,15 @@ export function AddDocumentSheet({
   const upload = useAddDocument(scope);
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
+  /** The person typed a title, so another file does not change it. */
+  const [titleTyped, setTitleTyped] = useState(false);
   const [folder, setFolder] = useState<DocumentCategory>(defaultFolder ?? 'other');
   const [folderTouched, setFolderTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reset = () => {
     setFile(null);
     setTitle('');
+    setTitleTyped(false);
     setFolder(defaultFolder ?? 'other');
     setFolderTouched(false);
     setError(null);
@@ -59,17 +62,16 @@ export function AddDocumentSheet({
   };
   const choose = (chosen: File) => {
     upload.reset();
-    if (!acceptable(chosen)) {
-      setError(t('errors.type'));
-      return;
-    }
-    if (chosen.size > MAX_UPLOAD_BYTES) {
-      setError(t('errors.size', { size: fileSize(chosen.size) }));
-      return;
-    }
-    setError(null);
-    setFile(chosen);
-    if (!title.trim()) setTitle(titleOf(chosen.name));
+    const refused = !acceptable(chosen)
+      ? t('errors.type')
+      : chosen.size > MAX_UPLOAD_BYTES
+        ? t('errors.size', { size: fileSize(chosen.size) })
+        : null;
+    // A refused file also clears the one before it: the message must not sit on another file.
+    setError(refused);
+    setFile(refused ? null : chosen);
+    if (!titleTyped) setTitle(refused ? '' : titleOf(chosen.name));
+    if (refused) return;
     if (!defaultFolder && !folderTouched && chosen.type.startsWith('image/')) {
       setFolder('site_photo');
     }
@@ -127,7 +129,10 @@ export function AddDocumentSheet({
         <Field label={t('title')} hint={t('titleHint')}>
           <Input
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              setTitleTyped(event.target.value.trim() !== '');
+            }}
             maxLength={150}
             disabled={upload.isPending}
           />

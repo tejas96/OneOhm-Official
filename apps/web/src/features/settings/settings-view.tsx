@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ComponentType, useEffect, useSyncExternalStore } from 'react';
 import { ListSkeleton } from '@/components/query-state';
+import { leaveSafely } from '@/lib/forms/leave-page';
 import { useCurrentUser } from '@/providers/current-user';
 import { ActivityPanel } from './activity/activity-panel';
 import { AmcPlansPanel } from './after-sales/amc-plans-panel';
@@ -129,7 +130,7 @@ export function SettingsView() {
           <SettingsNav
             groups={groups}
             current={current.value}
-            onSelect={select}
+            onSelect={(value) => leaveSafely(() => select(value))}
             labelOf={(value) => t(`tabs.${value}`)}
           />
           <div className="min-w-0">

@@ -9,6 +9,11 @@ export function ageingBucket(daysSinceDue: number): AgeingBucket {
   return 'days_over_90';
 }
 
+/** The first day of the financial year a date is in: 2026-11-02 → "2026-04-01". */
+export function financialYearStart(date: string): string {
+  return `${financialYear(date).slice(0, 4)}-04-01`;
+}
+
 /** Indian financial year (April to March) for a calendar date: 2026-11-02 → "2026-27". */
 export function financialYear(date: string): string {
   const year = Number(date.slice(0, 4));

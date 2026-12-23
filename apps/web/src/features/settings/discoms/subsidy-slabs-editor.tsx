@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Field, IconButton } from '@oneohm/design-system/web';
+import { Button, Field, GroupError, IconButton } from '@oneohm/design-system/web';
 import { formatKwp } from '@oneohm/shared';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -80,7 +80,7 @@ export function SubsidySlabsEditor({
           );
         })}
       </ol>
-      {errors.slabs && <p className="type-body-sm text-overdue">{errors.slabs}</p>}
+      <GroupError message={errors.slabs} value={slabs} />
       <Button
         type="button"
         variant="secondary"

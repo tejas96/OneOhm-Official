@@ -10,9 +10,11 @@ import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { type PastMember, pastMemberOf } from './past-member';
 import { type PastMemberChoice, PastMemberPrompt } from './past-member-prompt';
-import { bodyFrom, EMPTY_PERSON, type PersonDraft, PersonFields } from './person-fields';
+import { bodyFrom, EMPTY_PERSON, type PersonDraft } from './person-draft';
+import { PersonFields } from './person-fields';
 import { NewPersonPhoto, uploadPersonPhoto } from './profile/person-photo';
 import {
   EMPTY_PROFILE,
@@ -61,7 +63,7 @@ export function AddPersonDialog({
   const [draft, setDraft] = useState(EMPTY_PERSON);
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [photo, setPhoto] = useState<File | null>(null);
-  const [problems, setProblems] = useState<Record<string, string>>({});
+  const [problems, setProblems] = useFoundChecks();
   const [phoneMissing, setPhoneMissing] = useState(false);
   const [pastMember, setPastMember] = useState<PastMember | null>(null);
   const [choice, setChoice] = useState<PastMemberChoice | null>(null);

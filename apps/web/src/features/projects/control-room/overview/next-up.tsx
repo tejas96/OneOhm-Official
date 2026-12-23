@@ -3,7 +3,8 @@
 import type { ProjectTask } from '@oneohm/api-contracts';
 import { Card, CardHeader, cn, StatusPill } from '@oneohm/design-system/web';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { hrefWithTask } from '../../task-panel/task-panel-url';
 import { PriorityIcon } from '../../tasks/priority-icon';
 import { taskStatusKey, taskTone } from '../../tasks/task-status';

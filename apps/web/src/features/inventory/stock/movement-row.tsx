@@ -12,7 +12,8 @@ import {
   Undo2,
   Unlock,
 } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { formatQuantity } from '../use-inventory';
 
 const ICON: Readonly<Record<StockMovement['kind'], LucideIcon>> = {

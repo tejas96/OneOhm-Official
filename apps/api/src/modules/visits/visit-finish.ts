@@ -1,4 +1,5 @@
 import { type DatabaseExecutor, visits } from '@oneohm/database';
+import { VISIT_NOT_NEEDED } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { eq } from 'drizzle-orm';
 import { currentCalendar } from '../../common/calendar';
@@ -41,6 +42,35 @@ export async function finishVisit(
     `${title}: visit on ${say(row.day, row.slot, row.startMin, row.endMin)} done`,
   );
   return updated ?? row;
+}
+
+/**
+ * The work of this visit is finished (its task was completed). On or after its day the visit
+ * happened; before it nobody went, so it is not needed any more (QA A-73).
+ */
+export async function closeWithWork(
+  tx: DatabaseExecutor,
+  row: VisitRow,
+  userId: string | null,
+  title: string,
+): Promise<void> {
+  const now = new Date();
+  if (row.day <= todayIn(currentCalendar().timeZone, now)) {
+    await finishVisit(tx, row, userId, title);
+    return;
+  }
+  await tx
+    .update(visits)
+    .set({ status: 'cancelled', cancelledAt: now, cancelReason: VISIT_NOT_NEEDED, updatedAt: now })
+    .where(eq(visits.id, row.id));
+  await settleVisitActions(tx, row, 'cancelled');
+  await logVisit(
+    tx,
+    row,
+    userId,
+    'visit.not_needed',
+    `${title}: visit on ${say(row.day, row.slot, row.startMin, row.endMin)} is not needed, the work is finished`,
+  );
 }
 
 /** The customer said [Confirm] / [I'll be there]. */

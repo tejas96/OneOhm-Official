@@ -17,6 +17,7 @@ import { DATABASE } from '../../config/core.module';
 import { logAction } from '../documents/customer-action-log';
 import { languageOfPhone } from '../documents/document-request-messages';
 import { chatOpenFor } from '../send-to-customer/send-context';
+import { templateOn } from '../send-to-customer/send-deliver';
 import { workWords } from '../visits/visit-words';
 import { inLanguage } from '../whatsapp/assistant/language';
 import { conversationForPhone } from '../whatsapp/chat-store';
@@ -100,14 +101,14 @@ export class SurveyStaffService {
       );
     });
     const person = await this.customer(ask);
+    let told = true;
     if (await chatOpenFor(this.db, person.phone)) {
       const chat = await conversationForPhone(this.db, person.phone);
       await inLanguage(await languageOfPhone(this.db, person.phone), () =>
         this.chat.askAgain(chat, id, items),
       );
     } else {
-      await queueCustomerMessage(
-        this.db,
+      told = await this.byTemplate(
         person.phone,
         'self_survey_reminder',
         {
@@ -119,7 +120,8 @@ export class SurveyStaffService {
       );
     }
     const [fresh] = await this.db.select().from(customerActions).where(eq(customerActions.id, id));
-    return viewOf(this.db, fresh ?? { ...ask, status });
+    const view = await viewOf(this.db, fresh ?? { ...ask, status });
+    return { ...view, told };
   }
 
   /** Turns the survey into a visit pick: no discount; the customer is sent the days (or the template). */
@@ -131,14 +133,14 @@ export class SurveyStaffService {
     if (!task || !visitKindOfTask(task.templateKey))
       throw conflict('No visit can be booked for this step.', 'no_visit');
     const person = await this.customer(ask);
+    let told = true;
     const language = await languageOfPhone(this.db, person.phone);
     if (await chatOpenFor(this.db, person.phone)) {
       const chat = await conversationForPhone(this.db, person.phone);
       await inLanguage(language, () => this.chat.sendDays(chat, ask.customerId, task));
     } else {
       const { pick, target } = await this.chat.pickFor(ask.customerId, task);
-      await queueCustomerMessage(
-        this.db,
+      told = await this.byTemplate(
         person.phone,
         'visit_pick',
         {
@@ -151,6 +153,17 @@ export class SurveyStaffService {
       );
     }
     const [fresh] = await this.db.select().from(customerActions).where(eq(customerActions.id, id));
-    return viewOf(this.db, fresh ?? ask);
+    return { ...(await viewOf(this.db, fresh ?? ask)), told };
+  }
+
+  /** The approved message, for a closed chat; false when it is switched off (they see the app only). */
+  private async byTemplate(
+    phone: string,
+    key: string,
+    payload: Record<string, string>,
+    dedupeKey: string,
+  ): Promise<boolean> {
+    const queued = await queueCustomerMessage(this.db, phone, key, payload, dedupeKey);
+    return queued && (await templateOn(this.db, key));
   }
 }

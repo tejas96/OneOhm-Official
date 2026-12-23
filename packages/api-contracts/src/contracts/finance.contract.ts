@@ -1,9 +1,16 @@
+import { BILL_COST_KINDS } from '@oneohm/domain';
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, noteSchema, paiseSchema } from '../common/primitives';
 import {
+  calendarDateSchema,
+  idSchema,
+  noteSchema,
+  paiseSchema,
+  typedPaiseSchema,
+} from '../common/primitives';
+import {
+  cashSourceSchema,
   financeOverviewSchema,
-  journalEntrySchema,
   lendingPartnerSchema,
   loanStatusSchema,
   moneyOutMethodSchema,
@@ -12,8 +19,8 @@ import {
   projectLoanSchema,
   receivableSchema,
   receivedPaymentSchema,
-  trialBalanceSchema,
 } from '../schemas/finance.schema';
+import { journalEntrySchema, trialBalanceSchema } from '../schemas/ledger.schema';
 import { payablePaymentSchema, undoPaymentBodySchema } from '../schemas/payable-payment.schema';
 
 const c = initContract();
@@ -88,8 +95,10 @@ export const financeContract = c.router({
       partyName: z.string().trim().min(2, 'Name the vendor or crew.').max(160),
       description: z.string().trim().min(3, 'Say what the bill is for.').max(300),
       billNumber: shortText(60).nullable().optional(),
-      amountPaise: paiseSchema.positive('Enter an amount above zero.'),
+      amountPaise: typedPaiseSchema.positive('Enter an amount above zero.'),
       dueOn: calendarDateSchema,
+      /** Site work and material, or an office cost (rent, power, phone). */
+      costKind: z.enum(BILL_COST_KINDS).default('work'),
       /** TDS to hold on the bill, in basis points (1% = 100). */
       tdsBp: payableReviewSchema.shape.tdsBp.default(0),
     }),
@@ -110,6 +119,14 @@ export const financeContract = c.router({
     body: c.noBody(),
     responses: { 200: payableSchema },
   },
+  cancelPayable: {
+    method: 'POST',
+    path: '/finance/payables/:id/cancel',
+    pathParams: idParams,
+    body: z.object({ reason: z.string().trim().min(5, 'Say why, in a few words.').max(300) }),
+    responses: { 200: payableSchema },
+    summary: 'A wrong or double bill nobody has paid: cancelled with a reason, never deleted.',
+  },
   payPayable: {
     method: 'POST',
     path: '/finance/payables/:id/pay',
@@ -120,6 +137,7 @@ export const financeContract = c.router({
       reference: shortText(120).nullable().optional(),
       /** A part of the bill; leave out to pay all that is left. */
       amountPaise: paiseSchema.optional(),
+      cashFrom: cashSourceSchema.optional(),
     }),
     responses: { 200: payableSchema },
   },

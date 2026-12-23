@@ -127,3 +127,34 @@ export function freeTimes(
       busy.filter((span) => overlaps(span, slot)).length < visits.visitsPerSlot,
   );
 }
+
+/** Why a day has no free time for `who`; null when the person who comes is simply busy. */
+export type NoTimeReason =
+  | 'past'
+  | 'too_far'
+  | 'day_off'
+  | 'too_late'
+  /** The time asked for is not one that visits start at. */
+  | 'not_a_time'
+  /** The day has later times, but this one is over or too soon. */
+  | 'time_over'
+  | null;
+
+export function whyNoTime(
+  cal: BusinessCalendar,
+  visits: VisitSettings,
+  day: string,
+  now: Date,
+  who: Booker,
+  startMin?: number,
+): NoTimeReason {
+  const today = todayIn(cal.timeZone, now);
+  if (day < today) return 'past';
+  if (day > addDays(today, visits.daysAhead)) return 'too_far';
+  const slots = daySlots(cal, visits, day);
+  if (slots.length === 0) return 'day_off';
+  const open = slots.filter((slot) => slotOpenFor(cal, visits, day, slot, now, who));
+  if (open.length === 0) return 'too_late';
+  if (startMin === undefined || open.some((slot) => slot.startMin === startMin)) return null;
+  return slots.some((slot) => slot.startMin === startMin) ? 'time_over' : 'not_a_time';
+}

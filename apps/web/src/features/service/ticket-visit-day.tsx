@@ -5,11 +5,12 @@ import { Button, Field, Input, useToast } from '@oneohm/design-system/web';
 import { todayIn } from '@oneohm/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarCheck } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { VisitCard } from '@/features/visits/visit-card';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { SERVICE_KEY } from './use-service-desk';
 
@@ -30,7 +31,9 @@ function useSaveVisitDay(id: string, onSaved: (visitOn: string | null) => void) 
       toast({
         tone: 'success',
         title: ticket.visitOn
-          ? t('saved', { date: format.dateTime(new Date(ticket.visitOn), DAY) })
+          ? t(ticket.visitTold === false ? 'savedQuiet' : 'saved', {
+              date: format.dateTime(new Date(ticket.visitOn), DAY),
+            })
           : t('cleared'),
       });
     },

@@ -21,6 +21,7 @@ import { projectAwaiting } from './project-revision';
 import { quoteHasProject, startProjectNote } from './quotation-project';
 import { freezeQuotedTerms } from './quoted-terms';
 import { applyAcceptedRevision } from './revision-accept';
+import { subsidyTakenBy } from './subsidy-claim';
 
 /** Past its last day, or its discount still waits for approval. */
 const lapsed = (quotation: QuotationDetail) =>
@@ -132,7 +133,32 @@ export async function customerVerdict(
   if (lapsed(quotation) || (await hasNewerRevision(tx, row))) return 'not_open';
   if ((await projectAwaiting(tx, quotation.id)) || (await changeAwaiting(tx, quotation.id)))
     return 'not_open';
+  // The home's one subsidy went to another project since: this price is not true any more.
+  if (
+    quotation.subsidyPaise > 0 &&
+    (await subsidyTakenBy(tx, quotation.input.propertyId, quotation.number))
+  )
+    return 'not_open';
   return 'open';
+}
+
+/** The customer's own "Yes, accept": checked, accepted, and the team told to start. */
+export async function acceptAsCustomer(
+  tx: Transaction,
+  quotation: QuotationDetail,
+  phoneE164: string,
+): Promise<CustomerAcceptance> {
+  const verdict = await customerVerdict(tx, quotation, phoneE164);
+  if (verdict !== 'open') return verdict;
+  const accepted = await acceptInTx(tx, quotation, null, {
+    by: 'customer',
+    phone: phoneE164,
+    channel: 'whatsapp',
+    totalPaise: quotation.totalPaise,
+  });
+  if (!accepted) return 'already';
+  await tellStartProject(tx, quotation);
+  return 'accepted';
 }
 
 /**

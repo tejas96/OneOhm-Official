@@ -10,7 +10,7 @@ import {
 import { paymentReminderRound } from '@oneohm/domain';
 import { formatInr, todayIn } from '@oneohm/shared';
 import { signPayToken } from '@oneohm/shared/pay-token';
-import { and, eq, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lte, ne, or } from 'drizzle-orm';
 
 /** What signs a reminder's Pay now link, and for how long it works. */
 export interface PayLinkSettings {
@@ -47,6 +47,7 @@ export async function queuePaymentReminders(
     .where(
       and(
         eq(paymentMilestones.payer, 'customer'),
+        ne(projects.status, 'cancelled'),
         inArray(paymentMilestones.status, ['due', 'partly_paid']),
         isNotNull(paymentMilestones.dueAt),
         lte(paymentMilestones.dueAt, new Date()),

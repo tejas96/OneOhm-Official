@@ -111,4 +111,5 @@ export const FEEDBACK = {
   submit: 'Send rating',
   sent: 'Thank you for your rating.',
   pickRating: 'Choose a rating first.',
+  notYet: 'You can rate us once your system is switched on.',
 } as const;

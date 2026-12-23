@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { ApiError, describeError } from '@/lib/api/api-error';
+import { CashSourceField, useCashSource } from '../cash-source';
 import { useCreateDeposit } from './use-cash';
 
 /** One bank slip for the ticked cash and cheques: the date, the slip number and a note. */
@@ -32,6 +33,9 @@ export function DepositSheet({
     setNote('');
     onDone();
   });
+  const cash = useCashSource('cash', {
+    code: create.error instanceof ApiError ? (create.error.code ?? null) : null,
+  });
   const total = (method: 'cash' | 'cheque') =>
     items.filter((item) => item.method === method).reduce((sum, item) => sum + item.amountPaise, 0);
   const fieldErrors = create.error instanceof ApiError ? create.error.fieldErrors : {};
@@ -49,6 +53,7 @@ export function DepositSheet({
       bankReference: bankReference.trim() || null,
       note: note.trim(),
       paymentIds: items.map((item) => item.paymentId),
+      ...cash.body,
     });
   };
   return (
@@ -107,6 +112,7 @@ export function DepositSheet({
             onChange={(event) => setNote(event.target.value)}
           />
         </Field>
+        <CashSourceField cash={cash} />
         <p className="type-body-sm text-ink-faint">{t('chequesNote')}</p>
         <FormError
           message={create.isError ? `${t('failed')}: ${describeError(create.error)}` : null}

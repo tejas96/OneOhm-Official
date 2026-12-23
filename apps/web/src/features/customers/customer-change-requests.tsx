@@ -3,7 +3,8 @@
 import type { ChangeRequestSummary } from '@oneohm/api-contracts';
 import { Card, CardHeader, type PillTone, StatusPill } from '@oneohm/design-system/web';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const TONE: Readonly<Record<ChangeRequestSummary['status'], PillTone>> = {
   open: 'waiting',

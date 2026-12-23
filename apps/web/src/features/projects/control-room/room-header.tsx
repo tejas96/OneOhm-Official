@@ -3,10 +3,12 @@
 import type { ProjectDetail } from '@oneohm/api-contracts';
 import { cn, StageTracker, StatusPill } from '@oneohm/design-system/web';
 import { formatKwp } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { ProjectChangeRequestButton } from '@/features/discom/project-change-request-button';
 import { ChangeScopeButton } from '@/features/project-changes/change-scope-button';
 import { SendToCustomerButton } from '@/features/send-to-customer/send-to-customer-button';
+import { useFormatter } from '@/lib/format/use-formatter';
+import { CancelProjectButton } from './cancel-project-button';
 import { RoomAlerts } from './room-alerts';
 import { RoomFacts } from './room-facts';
 import type { ProjectSignals } from './room-signals';
@@ -65,6 +67,7 @@ export function RoomHeader({
           <SendToCustomerButton scope={{ projectId: project.id }} />
           <ProjectChangeRequestButton projectId={project.id} />
           <ChangeScopeButton project={project} />
+          <CancelProjectButton project={project} />
         </div>
       </div>
       <RoomFacts project={project} />
