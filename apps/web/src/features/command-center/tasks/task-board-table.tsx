@@ -8,10 +8,11 @@ import {
   type TableColumn,
 } from '@oneohm/design-system/web';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
 import { TaskTitleButton } from '@/features/projects/task-panel/task-title-button';
 import { PriorityIcon } from '@/features/projects/tasks/priority-icon';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const TONE: Readonly<Record<TaskBoardRow['status'], PillTone>> = {
   pending: 'neutral',

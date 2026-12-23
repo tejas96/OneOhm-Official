@@ -143,6 +143,8 @@ describe('Project team change', () => {
         [projectId],
       );
     const rate = async (customerPhone: string, projectId: string, rating: number) => {
+      // The whole journey is rated only once the system is switched on.
+      await rows('UPDATE projects SET operational_at = now() WHERE id = $1', [projectId]);
       const customer = await Session.code(customerPhone, 'customer');
       await customer.post('/customer/feedback', { projectId, rating });
     };

@@ -118,7 +118,8 @@
       "serialsHint": "One per unit. Paste a list, one per line or separated by commas.",
       "serialCount": "{count, plural, one {# serial} other {# serials}}",
       "save": "Save adjustment",
-      "saved": "Stock updated"
+      "saved": "Stock updated",
+      "dcr": "DCR"
     },
     "threshold": {
       "title": "Minimum stock",
@@ -213,7 +214,22 @@
       },
       "failed": "That did not work",
       "totals": "Before GST {subtotal} · GST {tax}",
-      "pdf": "Purchase order PDF"
+      "pdf": "Purchase order PDF",
+      "end": {
+        "keep": "Keep the order",
+        "cancel": {
+          "title": "Cancel {number}?",
+          "body": "No goods can be received on it after this.",
+          "confirm": "Cancel order"
+        },
+        "close": {
+          "title": "Close {number} short?",
+          "body": "The goods that have not come will not come.",
+          "confirm": "Close short"
+        },
+        "held": "{vendor} holds {amount} paid in advance for goods that did not come. Get it back, or move it to another order, in Finance → Vendor advances.",
+        "waiting": "{count, plural, one {# advance not paid yet is} other {# advances not paid yet are}} cancelled with it."
+      }
     },
     "receive": {
       "title": "Receive goods on {number}",
@@ -313,7 +329,8 @@
       "pan": "PAN",
       "panHint": "Used for TDS. If left empty and there is a GSTIN, the PAN inside it is used.",
       "panFromGstin": "Read from the GSTIN. Change it if the vendor gave a different PAN.",
-      "panWrong": "A PAN is 5 letters, 4 digits, 1 letter, like ABCDE1234F."
+      "panWrong": "A PAN is 5 letters, 4 digits, 1 letter, like ABCDE1234F.",
+      "saveAnyway": "Save anyway"
     },
     "dispatches": {
       "loading": "Loading dispatches",
@@ -364,7 +381,10 @@
       "saved": "Dispatched on {number}",
       "contractor": "Handed to",
       "contractorHint": "The crew taking the material at site. It then counts as with them.",
-      "noContractor": "Nobody yet"
+      "noContractor": "Nobody yet",
+      "warnings": "Check before it leaves",
+      "sendAnyway": "I know. Send it anyway.",
+      "sendAnywayHint": "Your name is kept with this."
     },
     "custody": {
       "reconcileTitle": "Reconciliation",

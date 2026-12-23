@@ -148,6 +148,12 @@
       "title": "OneOhm is starting up",
       "body": "You are still signed in. This page opens by itself in a moment.",
       "retry": "Try now"
+    },
+    "notFound": {
+      "title": "This page does not exist",
+      "body": "The address may be old, or a letter may be missing. Nothing is lost.",
+      "home": "Go to the home page",
+      "logo": "OneOhm"
     }
   },
   "checks": {
@@ -160,7 +166,8 @@
     "positiveAmount": "Enter an amount greater than zero.",
     "positiveNumber": "Enter a number greater than zero.",
     "notNegative": "Enter zero or more.",
-    "fixFields": "Check the highlighted fields."
+    "fixFields": "Check the highlighted fields.",
+    "maxKw": "Enter {kw, number} kW or less."
   },
   "productSearch": {
     "choose": "Choose…",

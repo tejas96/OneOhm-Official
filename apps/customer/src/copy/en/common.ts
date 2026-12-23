@@ -35,6 +35,11 @@ export const COMMON = {
     subsidy: 'Subsidy',
   },
   projectType: { residential: 'Home', society: 'Housing society', commercial: 'Business' },
+  notFound: {
+    title: 'This page is not here',
+    body: 'The link is old or not complete. Go to Home and open it from there.',
+    home: 'Go to Home',
+  },
   reconnect: {
     title: 'OneOhm is out of reach',
     body: 'You are still signed in. Check your internet connection, then try again.',

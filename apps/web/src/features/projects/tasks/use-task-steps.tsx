@@ -25,6 +25,7 @@ export function useTaskRights(task: ProjectTask): TaskRights {
   const user = useCurrentUser();
   const manage = useCan('tasks.assign', 'projects.manage');
   const assign = useCan('tasks.assign');
+  if (task.projectCancelled) return { work: false, manage: false, assign: false, review: false };
   return {
     work: task.assignee?.id === user.id || manage,
     manage,

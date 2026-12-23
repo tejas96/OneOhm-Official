@@ -166,7 +166,6 @@ export class ContractorsService {
     patch: Patch<ContractorInput> & { active?: boolean | undefined },
   ): Promise<ContractorDetail> {
     if (patch.name) await this.assertNameFree(patch.name, id);
-    await assertKnownSkills(this.db, patch.skills);
     await this.db.transaction(async (tx) => {
       const [existing] = await tx
         .select()
@@ -174,6 +173,7 @@ export class ContractorsService {
         .where(eq(contractors.id, id))
         .for('update');
       if (!existing) throw notFound('That contractor');
+      await assertKnownSkills(tx, patch.skills, existing.skills);
       assertNameWithNumber(
         patch.bankAccountNumber,
         patch.bankAccountName === undefined ? existing.bankAccountName : patch.bankAccountName,

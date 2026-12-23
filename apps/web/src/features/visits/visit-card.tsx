@@ -1,24 +1,19 @@
 'use client';
 
 import type { Visit, VisitScope, VisitsOf } from '@oneohm/api-contracts';
-import {
-  Button,
-  cn,
-  Field,
-  Input,
-  type PillTone,
-  Select,
-  StatusPill,
-} from '@oneohm/design-system/web';
+import { Button, cn, Field, Input, Select } from '@oneohm/design-system/web';
 import type { Capability } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
-import { CalendarCheck, Check, X } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { CalendarCheck, Check } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useSendAction } from '@/features/send-to-customer/use-send-to-customer';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
+import { CancelVisitButton } from './cancel-visit-button';
 import { useVisitMutations, useVisits } from './use-visits';
 import { showsTaskDifference, visitActions } from './visit-actions';
+import { VisitLine } from './visit-line';
 
 const rightsOf = (scope: VisitScope): Capability[] =>
   scope.taskId
@@ -29,14 +24,6 @@ const rightsOf = (scope: VisitScope): Capability[] =>
 
 const DAY = { weekday: 'short', day: 'numeric', month: 'short' } as const;
 const OPEN = new Set(['proposed', 'confirmed']);
-
-const TONE: Readonly<Record<Visit['status'], PillTone>> = {
-  proposed: 'review',
-  confirmed: 'done',
-  done: 'done',
-  cancelled: 'neutral',
-  missed: 'atRisk',
-};
 
 /**
  * The visit to the customer's home for a task, a lead's survey or a service request (redesign
@@ -198,14 +185,11 @@ function VisitBody({
           </Button>
         )}
         {open && (
-          <Button
-            variant="quiet"
-            leadingIcon={<X />}
+          <CancelVisitButton
+            told={data.customerMessages}
             pending={mutations.cancel.isPending}
-            onClick={() => mutations.cancel.mutate(open.id)}
-          >
-            {t('cancel')}
-          </Button>
+            onCancel={() => mutations.cancel.mutate(open.id)}
+          />
         )}
       </div>
     </section>
@@ -239,27 +223,4 @@ function withCurrent(
   return !current || days.some((one) => one.value === current)
     ? [...days]
     : [{ value: current, label: label(current) }, ...days];
-}
-
-function VisitLine({ visit, label }: { readonly visit: Visit; readonly label: string }) {
-  const t = useTranslations('visits');
-  const crew = visit.crew.map((person) => person.name).join(', ');
-  const note = visit.customerCannotAt
-    ? t('cannot')
-    : visit.customerConfirmedAt
-      ? t('customerConfirmed')
-      : null;
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="type-body font-medium text-ink">
-        {label}
-        {visit.kind === 'inspection' || visit.kind === 'net_meter'
-          ? ''
-          : `, ${visit.time ?? t(`slots.${visit.slot}`)}`}
-      </span>
-      <StatusPill size="sm" tone={TONE[visit.status]} label={t(`status.${visit.status}`)} />
-      {crew && <span className="type-body-sm text-ink-faint">{crew}</span>}
-      {note && <span className="type-body-sm text-ink-muted">{note}</span>}
-    </div>
-  );
 }

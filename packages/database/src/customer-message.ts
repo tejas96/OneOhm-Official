@@ -18,6 +18,12 @@ import { customers } from './schema/crm.schema';
 type Payload = Readonly<Record<string, string>>;
 
 /**
+ * A value written for the middle of a WhatsApp sentence ("no electricity from solar") can
+ * open an alert, where it starts with a capital like any sentence (QA A-80).
+ */
+const startsBig = (text: string) => text.charAt(0).toLocaleUpperCase('en-IN') + text.slice(1);
+
+/**
  * The in-app alert for a customer message, or null when the message has none. With the
  * customer's language (mr-IN, hi-IN) the words are Marathi or Hindi; English otherwise.
  */
@@ -33,7 +39,13 @@ export function customerNotice(
   const said = asked ? 'paper_again' : template;
   const words = localWords(language, said) ?? NOTICE_WORDS[said];
   if (!words) return null;
-  return { kind: template, ...words(payload), dedupeKey: `notice:${dedupeKey}` };
+  const { title, body } = words(payload);
+  return {
+    kind: template,
+    title: startsBig(title),
+    body: startsBig(body),
+    dedupeKey: `notice:${dedupeKey}`,
+  };
 }
 
 /**

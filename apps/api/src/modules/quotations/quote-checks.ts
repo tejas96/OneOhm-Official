@@ -1,4 +1,4 @@
-import type { QuotationPreviewInput } from '@oneohm/api-contracts';
+import type { QuotationPreviewInput, QuotationTotals } from '@oneohm/api-contracts';
 import { detailProblems, type RateCard, structureKindProblem, zeroCostLines } from '@oneohm/domain';
 import { invalid } from '../../common/http/errors';
 import type { QuotedLine } from './quotation-totals';
@@ -41,6 +41,27 @@ export function assertPriceable(
     'Some of this quotation’s detail names rates that are no longer on the rate card.',
     Object.fromEntries(problems.map((problem) => [problem.path.join('.'), problem.message])),
   );
+}
+
+/**
+ * A quotation must cost the customer something (QA A-31, A-32). The engine stops a discount
+ * at the price, so one that did not fit whole was larger than it; price cuts by hand have
+ * no such stop and took the total below zero.
+ */
+export function assertWorthSelling(
+  input: Pick<QuotationPreviewInput, 'discountPaise' | 'extras'>,
+  totals: Pick<QuotationTotals, 'discountPaise' | 'totalPaise'>,
+): void {
+  const ONE_RUPEE = 100;
+  if (totals.totalPaise > 0 && input.discountPaise - totals.discountPaise < ONE_RUPEE) return;
+  const cuts = (input.extras ?? []).some((extra) => extra.unitPricePaise < 0);
+  if (cuts && totals.totalPaise <= 0)
+    throw invalid('The price cut is more than the price.', {
+      extras: 'The price cut is more than the price. Make it smaller.',
+    });
+  throw invalid('The discount is as much as the price, or more.', {
+    discountPaise: 'Type a discount smaller than the price.',
+  });
 }
 
 /** Cost plus target margin prices from cost: an item with no cost would sell at ₹0. */

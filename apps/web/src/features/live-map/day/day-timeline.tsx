@@ -3,9 +3,10 @@
 import type { DutyDaySegment } from '@oneohm/api-contracts';
 import { cn } from '@oneohm/design-system/web';
 import { Building2, Car, CircleQuestionMark, Home, MapPin, WifiOff } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type CSSProperties, memo } from 'react';
 import { VisitProof } from '@/features/site-activity/visit-proof';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /** Each kind's colour on the rail, from the duty tokens. */
 function toneOf(segment: DutyDaySegment): string {

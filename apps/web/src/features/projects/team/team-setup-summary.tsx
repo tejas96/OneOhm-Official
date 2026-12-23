@@ -2,13 +2,14 @@
 
 import type { ProjectDetail } from '@oneohm/api-contracts';
 import { Badge } from '@oneohm/design-system/web';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /** The project's contractor, target finish and outside-team work, under its people (PRD 3.8). */
 export function TeamSetupSummary({ project }: { readonly project: ProjectDetail }) {
   const t = useTranslations('projectTeam.panel');
   const format = useFormatter();
-  const { contractor, targetFinishDate } = project.setup;
+  const { contractor, targetFinishDate, workOrderContractors = [] } = project.setup;
   const outside = project.tasks.filter(
     (task) => task.outsideTeam && task.status !== 'completed',
   ).length;
@@ -17,7 +18,7 @@ export function TeamSetupSummary({ project }: { readonly project: ProjectDetail 
       <div className="flex flex-col gap-0.5">
         <dt className="type-body-sm text-ink-faint">{t('contractor')}</dt>
         <dd className="flex flex-wrap items-center gap-2 type-body-sm text-ink">
-          {contractor?.name ?? t('noContractor')}
+          {contractor?.name ?? (workOrderContractors.join(', ') || t('noContractor'))}
           {contractor && !contractor.active && <Badge variant="soft">{t('contractorOff')}</Badge>}
         </dd>
       </div>

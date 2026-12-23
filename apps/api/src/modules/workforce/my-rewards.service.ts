@@ -86,7 +86,7 @@ export class MyRewardsService {
         onTime: onTime(),
         waitingParty: projectTasks.waitingParty,
         // Came over already late in a leave hand-over: the lateness was not theirs.
-        inheritedLate: sql<boolean>`exists (select 1 from ${projectActivities} where ${projectActivities.taskId} = ${projectTasks.id} and ${projectActivities.kind} = 'task_handover' and ${projectActivities.data}->>'toUserId' = ${userId} and coalesce((${projectActivities.data}->>'lateDays')::int, 0) > 0)`,
+        inheritedLate: sql<boolean>`exists (select 1 from ${projectActivities} a where a.task_id = ${projectTasks}.id and a.kind = 'task_handover' and a.data->>'toUserId' = ${userId} and coalesce((a.data->>'lateDays')::int, 0) > 0)`,
       })
       .from(projectTasks)
       .where(

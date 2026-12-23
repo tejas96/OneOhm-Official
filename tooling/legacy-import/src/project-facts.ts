@@ -1,6 +1,8 @@
 // Step 16 report facts: what the new app sets when a project is made (project-setup.ts
 // initialFacts + productSpecFacts), then the old app's own values over them (owner Q14).
+import { isSecretFact, shownFact } from '@oneohm/domain';
 import type pg from 'pg';
+import { seal } from './customer-map.js';
 import { oldFacts } from './project-notes.js';
 import type { Row } from './project-steps.js';
 import { one } from './shared.js';
@@ -12,6 +14,7 @@ export async function writeFacts(
   q: Row,
   start: string,
   old: unknown,
+  key: string,
 ) {
   const { rows } = await target.query<Row>(
     `select c.name, c.phone_e164, c.email, pr.address_line, pr.city, pr.district, pr.state,
@@ -58,11 +61,16 @@ export async function writeFacts(
     sanctioned_capacity_kw: r.sanctioned_load_w ? String(Number(r.sanctioned_load_w) / 1000) : '',
   };
   const all = { ...base, ...oldFacts(old) };
-  for (const [key, value] of Object.entries(all))
+  for (const [name, value] of Object.entries(all))
     if (value !== '')
-      await target.query('insert into project_facts (project_id, key, value) values ($1,$2,$3)', [
-        projectId,
-        key,
-        value,
-      ]);
+      await target.query(
+        'insert into project_facts (project_id, key, value, value_enc) values ($1,$2,$3,$4)',
+        [projectId, name, ...factColumns(name, value, key)],
+      );
 }
+
+/** An Aadhaar number is locked, as the app does: only its last four digits stay readable. */
+export const factColumns = (name: string, value: string, key: string): [string, string | null] => [
+  shownFact(name, value),
+  isSecretFact(name) ? seal(value, key) : null,
+];

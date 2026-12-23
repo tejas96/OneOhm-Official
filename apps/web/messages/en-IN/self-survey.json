@@ -43,6 +43,8 @@
       "save": "Mark as given",
       "settled": "Marked as given. It is in the log.",
       "failed": "Could not save"
-    }
+    },
+    "askedQuiet": "Asked again in the app only: the WhatsApp message is off. Tell the customer yourself.",
+    "visitedQuiet": "No discount. The customer sees the days in the app only: the WhatsApp message is off. Tell them yourself."
   }
 }

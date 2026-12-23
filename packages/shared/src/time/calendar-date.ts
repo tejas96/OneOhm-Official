@@ -23,3 +23,23 @@ export function todayIn(timeZone = 'Asia/Kolkata', now: Date = new Date()): stri
     day: '2-digit',
   }).format(now);
 }
+
+const DAY_TEXT = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** A calendar date in words for a message, always with its year: "20 Dec 2026". */
+export function dayText(date: string): string {
+  return DAY_TEXT.format(new Date(`${date}T00:00:00Z`));
+}
+
+/**
+ * The year part of a short date: shown only for a day of another year, so "5 May" is always
+ * this year's and a wrong year is seen (QA A-76). Spread it into Intl.DateTimeFormat options.
+ */
+export function otherYear(date: string, today: string = todayIn()): { year?: 'numeric' } {
+  return date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' };
+}

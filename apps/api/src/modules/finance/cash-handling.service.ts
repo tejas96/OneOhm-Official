@@ -1,24 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { CashPosition, HandledPayment, MoneyDeposit, NewDeposit } from '@oneohm/api-contracts';
 import {
-  customers,
   moneyDeposits,
-  notify,
   paymentHandling,
   postCashDeposit,
   postChequeCleared,
-  projects,
-  queueCustomerMessage,
 } from '@oneohm/database';
 import { CASH_HELD_ALERT_DAYS, canDeposit, canSettleCheque, depositNumber } from '@oneohm/domain';
-import { formatInr } from '@oneohm/shared';
+import { dayText } from '@oneohm/shared';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, assertCan } from '../../common/auth/actor';
-import { assertNotFuture } from '../../common/dates';
+import { assertMoneyDate } from '../../common/dates';
 import { conflict, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { readHandled } from './cash-handling-read';
+import { bookCashSource, type CashOut, cashMissing } from './cash-source';
+import { tellChequeBounced } from './cheque-bounced';
 import { collectorsOf, readDeposits } from './deposit-read';
 import { PaymentReversalService } from './payment-reversal.service';
 
@@ -60,7 +58,7 @@ export class CashHandlingService {
   }
 
   async createDeposit(actor: Actor, input: NewDeposit): Promise<MoneyDeposit> {
-    assertNotFuture(input.depositedOn, 'depositedOn');
+    assertMoneyDate(input.depositedOn, 'depositedOn');
     assertCan(actor, 'finance.record_payments');
     const ids = [...new Set(input.paymentIds)];
     const items = await readHandled(this.db, inArray(paymentHandling.paymentId, ids));
@@ -85,7 +83,24 @@ export class CashHandlingService {
     const chequePaise = items
       .filter((item) => item.method === 'cheque')
       .reduce((total, item) => total + item.amountPaise, 0);
+    const early = items.find((item) => item.chequeDate && item.chequeDate > input.depositedOn);
+    if (early?.chequeDate) {
+      throw invalid(`Cheque ${early.chequeNumber ?? ''} is dated ${dayText(early.chequeDate)}.`, {
+        depositedOn: 'The bank takes a cheque from its own date on.',
+      });
+    }
     const id = await this.db.transaction(async (tx) => {
+      // One slip at a time: two people with the same cash take turns, and each slip gets its number.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('oneohm:deposits'))`);
+      // Cash that was already spent cannot go to the bank: say where the rest came from.
+      const cash: CashOut = {
+        method: 'cash',
+        amountPaise: cashPaise,
+        paidOn: input.depositedOn,
+        cashFrom: input.cashFrom,
+        otherWay: 'take a payment off this slip',
+      };
+      const missing = cashPaise > 0 ? await cashMissing(tx, cash) : 0;
       const prefix = depositNumber(input.depositedOn, 0).slice(0, -4);
       const [count] = await tx
         .select({ n: sql<number>`count(*)::int` })
@@ -111,6 +126,7 @@ export class CashHandlingService {
         .where(and(inArray(paymentHandling.paymentId, ids), eq(paymentHandling.status, 'in_hand')))
         .returning({ id: paymentHandling.paymentId });
       if (moved.length !== ids.length) throw conflict('Someone deposited some of these just now.');
+      await bookCashSource(tx, cash, missing, { id: deposit.id, userId: actor.userId });
       await postCashDeposit(
         tx,
         { id: deposit.id, number, depositedOn: input.depositedOn, cashPaise },
@@ -130,9 +146,17 @@ export class CashHandlingService {
   }
 
   async clearCheque(actor: Actor, paymentId: string, clearedOn: string): Promise<HandledPayment> {
-    assertNotFuture(clearedOn, 'clearedOn');
+    assertMoneyDate(clearedOn, 'clearedOn');
     assertCan(actor, 'finance.record_payments');
     const cheque = await this.openCheque(paymentId);
+    if (cheque.status === 'in_hand') {
+      throw conflict('Put this cheque on a deposit slip first.', 'not_deposited');
+    }
+    if (cheque.chequeDate && clearedOn < cheque.chequeDate) {
+      throw invalid('A cheque cannot clear before its own date.', {
+        clearedOn: `The cheque is dated ${dayText(cheque.chequeDate)}.`,
+      });
+    }
     if (clearedOn < cheque.receivedOn) {
       throw invalid('A cheque cannot clear before it was received.', {
         clearedOn: 'Check the date.',
@@ -165,7 +189,7 @@ export class CashHandlingService {
     paymentId: string,
     input: { bouncedOn: string; reason: string },
   ): Promise<HandledPayment> {
-    assertNotFuture(input.bouncedOn, 'bouncedOn');
+    assertMoneyDate(input.bouncedOn, 'bouncedOn');
     assertCan(actor, 'finance.approve_payments');
     const cheque = await this.openCheque(paymentId);
     const label = `Cheque ${cheque.chequeNumber ?? ''} bounced: ${input.reason}`;
@@ -180,44 +204,7 @@ export class CashHandlingService {
           updatedAt: new Date(),
         })
         .where(eq(paymentHandling.paymentId, paymentId));
-      const [project] = await tx
-        .select({ manager: projects.managerUserId })
-        .from(projects)
-        .where(eq(projects.id, cheque.projectId));
-      if (project?.manager) {
-        await notify(
-          tx,
-          { userId: project.manager },
-          {
-            kind: 'cheque_bounced',
-            title: `Cheque bounced on ${cheque.projectCode}`,
-            body: `${formatInr(cheque.amountPaise)} from ${cheque.customer}. The milestone is due again.`,
-            subject: { type: 'project', id: cheque.projectId, projectId: cheque.projectId },
-            dedupeKey: `cheque_bounced:${paymentId}`,
-          },
-        );
-      }
-      // QA F50: the customer heard "payment received" for it, so they hear it came back.
-      const [payer] = await tx
-        .select({ phone: customers.phoneE164 })
-        .from(projects)
-        .innerJoin(customers, eq(customers.id, projects.customerId))
-        .where(eq(projects.id, cheque.projectId))
-        .limit(1);
-      if (payer) {
-        const number = cheque.chequeNumber ? ` number ${cheque.chequeNumber}` : '';
-        await queueCustomerMessage(
-          tx,
-          payer.phone,
-          'project_milestone',
-          {
-            customer: cheque.customer,
-            project: cheque.projectCode,
-            milestone: `the bank returned your cheque${number} for ${formatInr(cheque.amountPaise)}, so this payment is due again. Please pay another way or give us a new cheque`,
-          },
-          `cheque_bounced:${paymentId}`,
-        );
-      }
+      await tellChequeBounced(tx, cheque);
       await recordAudit(tx, actor.userId, 'cheque.bounced', 'payment', paymentId, input);
     });
     return this.one(paymentId);

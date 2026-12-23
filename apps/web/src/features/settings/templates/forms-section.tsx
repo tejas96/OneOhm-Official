@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { UnsavedMark } from '@/components/unsaved-guard';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { SettingsSection } from '../settings-section';
@@ -54,6 +55,7 @@ function FormRow({ form }: { readonly form: WhatsappForm }) {
           </Button>
         </div>
       </Field>
+      <UnsavedMark dirty={dirty} />
       <FormError message={api_.error} />
     </li>
   );

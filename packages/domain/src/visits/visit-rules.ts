@@ -28,6 +28,15 @@ export type VisitStatus = (typeof VISIT_STATUSES)[number];
 /** A visit is open while it still has to happen. */
 export const OPEN_VISIT_STATUSES = ['proposed', 'confirmed'] as const;
 
+/** Why a visit was closed when its work was finished before its day: nobody went (QA A-73). */
+export const VISIT_NOT_NEEDED = 'Not needed: the work was finished before this visit';
+
+/** A visit closed because nobody had to go any more; the screens say "Not needed". */
+export const visitNotNeeded = (visit: {
+  readonly status: VisitStatus;
+  readonly cancelReason: string | null;
+}): boolean => visit.status === 'cancelled' && visit.cancelReason === VISIT_NOT_NEEDED;
+
 export const VISIT_SLOTS = ['morning', 'afternoon'] as const;
 export type VisitSlot = (typeof VISIT_SLOTS)[number];
 

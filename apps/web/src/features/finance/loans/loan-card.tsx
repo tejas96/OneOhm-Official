@@ -5,9 +5,10 @@ import { Button, Card, cn, type PillTone, StatusPill } from '@oneohm/design-syst
 import { formatInr } from '@oneohm/shared';
 import { BellRing, Circle, CircleCheck, PencilLine, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useDocumentRequests } from '@/features/documents/requests/use-document-requests';
 import { SendToCustomerButton } from '@/features/send-to-customer/send-to-customer-button';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const TONE: Readonly<Record<ProjectLoan['status'], PillTone>> = {
   collecting_documents: 'review',

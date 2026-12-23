@@ -13,13 +13,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
  */
 export function FormError({ message }: { readonly message: string | null }) {
   const t = useTranslations('states');
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [boxed, setBoxed] = useState(false);
+  // The message whose red boxes were all changed since: nothing is left to point at.
+  const [pointed, setPointed] = useState<string | null>(null);
   useEffect(watchSubmits, []);
   // After every render: the boxes' errors are in the page by then.
   useLayoutEffect(() => {
     const form = ref.current?.closest('form') ?? null;
-    setBoxed(Boolean(form?.querySelector('[data-field-error]')));
+    const red = Boolean(form?.querySelector('[data-field-error]'));
+    setBoxed(red);
+    if (red || !message) setPointed(message);
   });
   useEffect(() => {
     const element = ref.current;
@@ -30,15 +34,18 @@ export function FormError({ message }: { readonly message: string | null }) {
     if (form?.querySelector('[data-field-error]')) return;
     element.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   }, [message]);
-  if (!message) return null;
+  const shown = message !== null && (boxed || pointed !== message);
   return (
-    <p
-      ref={ref}
-      role="alert"
-      className="flex items-start gap-2 rounded-md bg-overdue-tint px-3 py-2.5 type-body-sm text-overdue"
-    >
-      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-      {boxed ? t('checkBoxes') : message}
-    </p>
+    <div ref={ref} hidden={!shown}>
+      {shown && (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-md bg-overdue-tint px-3 py-2.5 type-body-sm text-overdue"
+        >
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {boxed ? t('checkBoxes') : message}
+        </p>
+      )}
+    </div>
   );
 }

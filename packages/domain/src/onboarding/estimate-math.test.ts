@@ -12,9 +12,14 @@ describe('pricingInputsFor', () => {
       kind: 'priceable',
       subsidyCategory: 'individual',
       structureType: 'rcc_elevated',
-      floors: 2,
+      floors: 1,
       targetWp: 3000,
     });
+  });
+  it('prices "Ground only" with no floor to climb, as the office form counts', () => {
+    expect(
+      pricingInputsFor({ site: 'home', bill: '2000_3000', roof: 'rcc', floors: 1 }, d),
+    ).toMatchObject({ kind: 'priceable', floors: 0 });
   });
   it('prices a business on a tin roof as commercial, one floor when not asked', () => {
     expect(pricingInputsFor({ site: 'business', bill: 'up_to_1000', roof: 'tin' }, d)).toEqual({

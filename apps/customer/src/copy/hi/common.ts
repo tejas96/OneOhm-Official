@@ -37,6 +37,11 @@ export const COMMON: Copy<typeof en.COMMON> = {
     subsidy: 'सब्सिडी',
   },
   projectType: { residential: 'घर', society: 'हाउसिंग सोसाइटी', commercial: 'बिज़नेस' },
+  notFound: {
+    title: 'यह पेज यहाँ नहीं है',
+    body: 'लिंक पुराना है या पूरा नहीं है। होम पर जाएँ और वहाँ से खोलें।',
+    home: 'होम पर जाएँ',
+  },
   reconnect: {
     title: 'OneOhm से जुड़ नहीं पा रहे',
     body: 'आप अभी भी साइन इन हैं। इंटरनेट चेक करें, फिर दोबारा कोशिश करें।',

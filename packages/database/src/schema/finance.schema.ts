@@ -1,3 +1,4 @@
+import { BILL_COST_KINDS } from '@oneohm/domain';
 import {
   type AnyPgColumn,
   boolean,
@@ -130,6 +131,12 @@ export const payables = pgTable(
     tdsPaise: money('tds_paise').notNull().default(0),
     /** Paid so far: the sum of this bill's payments that were not reversed (kept with them). */
     paidPaise: money('paid_paise').notNull().default(0),
+    /** What it pays for: site work and material, or the office (rent, power, phone). */
+    costKind: text('cost_kind', { enum: BILL_COST_KINDS }).notNull().default('work'),
+    /** A wrong or double bill is cancelled with a reason, never deleted. */
+    cancelledAt: instant('cancelled_at'),
+    cancelledByUserId: uuid('cancelled_by_user_id').references(() => users.id),
+    cancelReason: text('cancel_reason'),
   },
   (table) => [index('payables_due_idx').on(table.dueOn)],
 );

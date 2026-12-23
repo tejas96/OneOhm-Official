@@ -1,4 +1,5 @@
 import {
+  advanceOpen,
   leftToPay,
   type MoneyOutMethod,
   planAdvanceAdjustments,
@@ -68,7 +69,10 @@ export async function applyVendorAdvances(
       and(
         eq(vendorAdvances.purchaseOrderId, purchaseOrderId),
         eq(vendorAdvances.status, 'paid'),
-        gt(vendorAdvances.amountPaise, vendorAdvances.adjustedPaise),
+        gt(
+          vendorAdvances.amountPaise,
+          sql`${vendorAdvances.adjustedPaise} + ${vendorAdvances.refundedPaise}`,
+        ),
       ),
     )
     .orderBy(asc(vendorAdvances.paidAt), asc(vendorAdvances.number))
@@ -91,7 +95,7 @@ export async function applyVendorAdvances(
     .orderBy(asc(payables.createdAt))
     .for('update', { of: payables });
   const plan = planAdvanceAdjustments(
-    advances.map((row) => ({ id: row.id, openPaise: row.amountPaise - row.adjustedPaise })),
+    advances.map((row) => ({ id: row.id, openPaise: advanceOpen(row) })),
     bills.map(({ payable }) => ({
       id: payable.id,
       balancePaise: leftToPay(payable),

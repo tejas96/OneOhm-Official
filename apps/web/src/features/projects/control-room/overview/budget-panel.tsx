@@ -5,8 +5,9 @@ import { Card, CardHeader, type PillTone, StatusPill } from '@oneohm/design-syst
 import { formatInr } from '@oneohm/shared';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { BudgetActions } from '@/features/projects/team/budget-actions';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const TONE: Readonly<Record<ProjectDetail['budget']['status'], PillTone>> = {
   awaiting_survey: 'neutral',

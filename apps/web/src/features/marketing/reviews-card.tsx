@@ -5,9 +5,10 @@ import { Badge, Button, cn, listItemEnter, Sheet } from '@oneohm/design-system/w
 import { useQueryClient } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { starsOf } from './marketing-words';
 import { marketingKeys } from './use-marketing';
 

@@ -8,10 +8,11 @@ import type { Actor } from '../../common/auth/actor';
 import { DATABASE, type Database } from '../../config/core.module';
 import { AttendanceService } from './attendance.service';
 import { staffCalendar } from './holiday-days';
+import { balancesOf, crossYearHolidays } from './leave-balances';
 import { lifetimePoints } from './points-total';
 import { loadPolicy } from './policy';
 import { trackingFor } from './tracking';
-import { balancesOf, readDays, readLeave, readOpenDay, readPoints } from './workforce-read';
+import { readDays, readLeave, readOpenDay, readPoints } from './workforce-read';
 
 /** The person's own day for the field app's Today screen (PRD 4.1). */
 @Injectable()
@@ -40,6 +41,7 @@ export class WorkdayService {
     // India months, the same rule as My rewards and the monthly review.
     const month = monthOf(new Date());
     const total = await lifetimePoints(this.db, actor.userId);
+    const leaveRows = leave.map((item) => item.row);
     return {
       // Today's day, else the day left open from before (A2): Check out still shows after
       // midnight, and a check-out then ends that day instead of starting a new one.
@@ -63,8 +65,9 @@ export class WorkdayService {
       },
       balances: balancesOf(
         policy,
-        leave.map((item) => item.row),
+        leaveRows,
         today.slice(0, 4),
+        await crossYearHolidays(this.db, leaveRows),
       ),
       calendar,
       leave: leave

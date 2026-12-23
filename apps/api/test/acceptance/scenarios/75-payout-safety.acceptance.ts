@@ -10,6 +10,7 @@ import {
   providerId,
   signedWebhook,
 } from '../support/money';
+import { roomForAdvances } from '../support/payout-desk';
 import { type Sale, sellProject, today } from '../support/sales';
 
 // RazorpayX bank payouts must never lose or double-book money: late "processed" wins,
@@ -30,6 +31,7 @@ describe('Bank payout safety', () => {
     );
     orderId = order?.id ?? '';
     orderNumber = order?.number ?? '';
+    await roomForAdvances(admin, orderId);
   });
   afterAll(closeDb);
 
@@ -140,7 +142,11 @@ describe('Bank payout safety', () => {
     const doomed = await send(twice);
     const doomedId = await providerId('bank_payouts', doomed.id);
     await event('failed', { id: doomedId, status: 'failed' });
-    await admin.post(`/finance/payables/${twice}/pay`, { method: 'cash', paidOn: today() });
+    await admin.post(`/finance/payables/${twice}/pay`, {
+      method: 'cash',
+      paidOn: today(),
+      cashFrom: 'owner',
+    });
     await event('processed', { id: doomedId, status: 'processed', utr: 'UTRSAFE5' });
     const [warn] = await alertsFor(twice, 'payout_paid_twice');
     expect(warn?.title).toContain('more than the bill');

@@ -4,10 +4,11 @@ import type { DocumentRecord } from '@oneohm/api-contracts';
 import { cn, useToast } from '@oneohm/design-system/web';
 import { useMutation } from '@tanstack/react-query';
 import { Download, ExternalLink, FileText, LoaderCircle, RefreshCw } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { SendDocumentButton } from '@/features/send-to-customer/send-document-button';
 import { describeError } from '@/lib/api/api-error';
 import { documentThumbUrl, documentUrl, replaceDocument } from '@/lib/api/upload';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { previewable } from './document-thumb';
 
 const ACTION =

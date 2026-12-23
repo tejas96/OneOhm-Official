@@ -47,6 +47,14 @@ describe('surveyedInput', () => {
     });
   });
 
+  it('takes 0 floors from the survey: the building has the ground floor only', () => {
+    expect(surveyedInput(quote, new Map([['site_floors', '0']]))).toMatchObject({ floors: 0 });
+    // A cable of 0 m is not a measurement.
+    expect(surveyedInput(quote, new Map([['dc_cable_meters', '0']]))).toMatchObject({
+      dcCableMeters: null,
+    });
+  });
+
   it('keeps the quote where the survey said nothing usable', () => {
     expect(surveyedInput(quote, new Map([['site_floors', 'two']]))).toMatchObject({
       floors: 1,

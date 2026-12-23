@@ -7,11 +7,14 @@ import {
 import {
   type Booker,
   bookableDays,
+  clockText,
   type DaySlot,
+  daySlots,
   freeTimes,
   OPEN_VISIT_STATUSES,
   type Span,
   type WordsLang,
+  whyNoTime,
 } from '@oneohm/domain';
 import { addDays, todayIn } from '@oneohm/shared';
 import { and, gte, inArray, lte, ne, sql } from 'drizzle-orm';
@@ -111,6 +114,33 @@ export async function timesFor(
   const now = query.now ?? new Date();
   const busy = await busySpans(db, query.crew, todayIn(cal.timeZone, now), query.exceptVisitId);
   return freeTimes(cal, settings, day, busy[day] ?? [], now, query.who, query.lang ?? 'en');
+}
+
+/** The sentence for a day or time that cannot be booked: the real reason, not always "busy" (QA A-55). */
+export async function noTimeWords(
+  db: DatabaseExecutor,
+  day: string,
+  query: Pick<TimesQuery, 'who' | 'now' | 'timeZone'> & { readonly startMin?: number | undefined },
+): Promise<string> {
+  const { cal, settings } = await visitRules(db, query.timeZone);
+  switch (whyNoTime(cal, settings, day, query.now ?? new Date(), query.who, query.startMin)) {
+    case 'past':
+      return 'This day has passed. Pick today or a later day.';
+    case 'too_far':
+      return `You can book up to ${settings.daysAhead} days ahead (Settings → Visits & bookings). Pick an earlier day.`;
+    case 'day_off':
+      return 'There are no visit times on this day. Pick a working day.';
+    case 'too_late':
+      return 'There is no visit time left on this day. Pick a later day.';
+    case 'time_over':
+      return 'This time is over, or too soon. Pick a later time.';
+    case 'not_a_time': {
+      const starts = daySlots(cal, settings, day).map((slot) => clockText(slot.startMin));
+      return `Visits on this day start at ${starts.join(', ')}. Pick one of these times.`;
+    }
+    default:
+      return 'The person who comes already has a visit or leave then. Pick another time.';
+  }
 }
 
 /** The first "days shown" days with at least one free time for the crew, soonest first. */

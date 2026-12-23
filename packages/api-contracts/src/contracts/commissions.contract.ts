@@ -10,10 +10,9 @@ import {
   payoutDetailsSchema,
   payoutInputSchema,
   rejectInputSchema,
-  resellerCustomerSchema,
-  resellerEarningsSchema,
   resellerPerformanceSchema,
 } from '../schemas/incentives.schema';
+import { resellerCustomerSchema, resellerEarningsSchema } from '../schemas/reseller-portal.schema';
 
 const c = initContract();
 const idParams = z.object({ id: idSchema });

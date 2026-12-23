@@ -1,4 +1,4 @@
-import { addDays, daysBetween, todayIn } from '@oneohm/shared';
+import { addDays, daysBetween, otherYear, todayIn } from '@oneohm/shared';
 
 export const BUSINESS_TIME_ZONE = 'Asia/Kolkata';
 
@@ -7,12 +7,13 @@ export function businessToday(): string {
   return todayIn(BUSINESS_TIME_ZONE);
 }
 
-/** "Tue, 4 Nov" for a calendar date. */
+/** "Tue, 4 Nov" ("Tue, 5 May 2020" in another year) for a calendar date. */
 export function shortDate(date: string): string {
   return new Intl.DateTimeFormat('en-IN', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    ...otherYear(date),
     timeZone: 'UTC',
   }).format(new Date(`${date}T00:00:00Z`));
 }
@@ -41,6 +42,7 @@ export function shortMoment(instant: string): string {
   return new Intl.DateTimeFormat('en-IN', {
     day: 'numeric',
     month: 'short',
+    ...otherYear(todayIn(BUSINESS_TIME_ZONE, new Date(instant))),
     hour: 'numeric',
     minute: '2-digit',
     timeZone: BUSINESS_TIME_ZONE,

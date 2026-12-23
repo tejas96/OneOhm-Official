@@ -198,7 +198,7 @@ export function ProductsPanel() {
       )}
       {visible.length > 0 && (
         <ResponsiveTable
-          caption={t('intro')}
+          caption={t('caption')}
           columns={columns}
           rows={visible}
           rowKey={(product) => product.id}

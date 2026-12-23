@@ -1,10 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { documents, projectTasks } from '@oneohm/database';
+import { documents } from '@oneohm/database';
 import { eq } from 'drizzle-orm';
 import type { Actor } from '../../common/auth/actor';
 import { forbidden, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { canViewDocument } from './document-access';
+import { linksOf } from './document-reach';
 import { ObjectStorageService, type StoredObject } from './object-storage.service';
 import { canThumbnail, makeThumbnail, THUMBNAIL_TYPE, thumbnailKeyOf } from './thumbnail-image';
 
@@ -54,24 +55,11 @@ export class DocumentThumbnailsService {
     return kept;
   }
 
-  /** The same rule as opening the file: the office, the uploader or the task's assignee. */
+  /** The same rule as opening the file. */
   private async viewable(actor: Actor, id: string): Promise<DocumentRow> {
     const [row] = await this.db.select().from(documents).where(eq(documents.id, id)).limit(1);
     if (!row) throw notFound('That document');
-    const [task] = row.taskId
-      ? await this.db
-          .select({ assignee: projectTasks.assigneeUserId, status: projectTasks.status })
-          .from(projectTasks)
-          .where(eq(projectTasks.id, row.taskId))
-          .limit(1)
-      : [];
-    const links = {
-      uploadedByUserId: row.uploadedByUserId,
-      category: row.category,
-      taskAssigneeId: task?.assignee ?? null,
-      taskCompleted: task?.status === 'completed',
-    };
-    if (!canViewDocument(actor, links)) throw forbidden();
+    if (!canViewDocument(actor, await linksOf(this.db, row))) throw forbidden();
     return row;
   }
 }

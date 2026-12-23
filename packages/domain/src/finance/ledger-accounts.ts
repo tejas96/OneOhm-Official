@@ -39,6 +39,7 @@ export const LEDGER_ACCOUNTS = [
   { code: '5040', name: 'Reseller commission', type: 'expense' },
   { code: '5050', name: 'Staff travel and conveyance', type: 'expense' },
   { code: '5060', name: 'Staff bonuses and incentives', type: 'expense' },
+  { code: '5070', name: 'Office and other costs', type: 'expense' },
 ] as const satisfies readonly LedgerAccount[];
 
 export type LedgerAccountCode = (typeof LEDGER_ACCOUNTS)[number]['code'];
@@ -70,6 +71,7 @@ export const ACCOUNT = {
   resellerCommission: '5040',
   staffTravel: '5050',
   staffBonuses: '5060',
+  officeCosts: '5070',
 } as const satisfies Record<string, LedgerAccountCode>;
 
 /** Assets and expenses grow with debits; liabilities, equity and income with credits. */

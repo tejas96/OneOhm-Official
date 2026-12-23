@@ -17,10 +17,12 @@
       "default": "./src/web/styles/components.css"
     },
     "./web": "./src/web/index.ts",
+    "./forms": "./src/forms/index.ts",
     "./illustrations": "./src/illustrations/index.ts"
   },
   "files": [
     "dist",
+    "src/forms",
     "src/web",
     "src/illustrations"
   ],

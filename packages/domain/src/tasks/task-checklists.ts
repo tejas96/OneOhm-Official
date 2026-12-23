@@ -81,6 +81,13 @@ const CHECKLISTS: Readonly<Record<string, Items>> = {
   ],
 };
 
+/** What a saved tick says, for the built-in lines; null for one written in Settings. */
+export function checklistFactLabel(factKey: string): string | null {
+  for (const [template, items] of Object.entries(CHECKLISTS))
+    for (const [key, label] of items) if (checklistFactKey(template, key) === factKey) return label;
+  return null;
+}
+
 /** For a template made in Settings that asks for a checklist without naming one. */
 const ANY_TASK: Items = [
   ['work_done', 'Work done as the task describes'],

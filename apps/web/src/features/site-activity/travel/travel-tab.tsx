@@ -3,9 +3,10 @@
 import type { TravelClaim } from '@oneohm/api-contracts';
 import { EmptyState, Select } from '@oneohm/design-system/web';
 import { Route } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useFocusRow } from '@/lib/use-focus-row';
 import { useCan } from '@/providers/current-user';
 import { ClaimSheet } from './claim-sheet';

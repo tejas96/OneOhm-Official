@@ -2,9 +2,10 @@
 
 import { Button, cn } from '@oneohm/design-system/web';
 import { useQuery } from '@tanstack/react-query';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const SHOWN = 10;
 

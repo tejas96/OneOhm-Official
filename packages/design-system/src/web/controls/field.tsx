@@ -2,7 +2,16 @@
 
 import { CircleAlert } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { createContext, type ReactNode, useContext, useEffect, useId, useRef } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import { useOpenError, valuesIn } from '../../forms';
 import { cn } from '../lib/cn';
 import { submittedRecently, watchSubmits } from '../lib/recent-submit';
 
@@ -34,13 +43,16 @@ interface FieldProps {
 export function Field({
   label,
   hint,
-  error,
+  error: given,
   required = false,
   hideLabel = false,
   className,
   children,
 }: FieldProps) {
   const id = useId();
+  // Counts typing too, for boxes made of several controls whose value is not seen here.
+  const [typed, setTyped] = useState(0);
+  const error = useOpenError(given, `${valuesIn(children)}#${typed}`);
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
@@ -64,6 +76,7 @@ export function Field({
       <div
         ref={box}
         data-field-error={hasError ? '' : undefined}
+        onInput={given ? () => setTyped((count) => count + 1) : undefined}
         className={cn('flex flex-col gap-1.5', className)}
       >
         <label htmlFor={id} className={cn('type-label text-ink-muted', hideLabel && 'sr-only')}>

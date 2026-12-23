@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { UnsavedGuard } from '@/components/unsaved-guard';
+import { SessionEndedDialog } from '@/features/auth/session-ended-dialog';
 import { TaskPanel } from '@/features/projects/task-panel/task-panel';
 import { ApiStarting } from '@/features/shell/api-starting';
 import { MobileTopBar } from '@/features/shell/mobile-top-bar';
@@ -22,6 +24,8 @@ export default async function AppLayout({ children }: { readonly children: React
         </div>
       </div>
       <TaskPanel />
+      <SessionEndedDialog />
+      <UnsavedGuard />
     </CurrentUserProvider>
   );
 }

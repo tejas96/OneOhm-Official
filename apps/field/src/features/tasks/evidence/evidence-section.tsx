@@ -35,7 +35,8 @@ export function EvidenceSection({
   const locate = site?.tracking.state === 'on';
   // Site work can always add voice notes and videos, required or not.
   const onSite = Boolean(site?.kind);
-  const open = task.status !== 'completed';
+  // Handed in: the proof stays as it is until the reviewer answers.
+  const open = task.status !== 'completed' && task.status !== 'in_review';
   const wantsPhoto = task.evidence.includes('photo');
   const wantsDocument = task.evidence.includes('document');
   const files = task.attachments.filter((file) => !isSignatureFile(file));

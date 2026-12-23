@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { ApiError, describeError } from '@/lib/api/api-error';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { useSettleCheque } from './use-cash';
 
 export type ChequeAction = { readonly kind: 'clear' | 'bounce'; readonly cheque: HandledPayment };
@@ -27,7 +28,7 @@ export function ChequeDialog({
   const settle = useSettleCheque(onClose);
   const [date, setDate] = useState(todayIn());
   const [reason, setReason] = useState('');
-  const [checks, setChecks] = useState<Record<string, string>>({});
+  const [checks, setChecks] = useFoundChecks();
   const bounce = action?.kind === 'bounce';
   const { reset } = settle;
   useEffect(() => {
@@ -36,7 +37,7 @@ export function ChequeDialog({
     setReason('');
     setChecks({});
     reset();
-  }, [action, reset]);
+  }, [action, reset, setChecks]);
   const serverErrors = settle.error instanceof ApiError ? settle.error.fieldErrors : {};
   const dateKey = bounce ? 'bouncedOn' : 'clearedOn';
   const fieldError = (key: string) => checks[key] ?? serverErrors[key];

@@ -38,6 +38,11 @@ export const COMMON = {
     bank: 'Bank',
     discom: 'DISCOM',
   },
+  notFound: {
+    title: 'This page is not here',
+    body: 'The link is old or not complete. Go to Today and open it from there.',
+    home: 'Go to Today',
+  },
   reconnect: {
     title: 'OneOhm is out of reach',
     body: 'Your session is saved. Check your connection, then try again.',

@@ -37,6 +37,22 @@ export function cashDepositPosting(cashPaise: number): JournalLine[] {
   ];
 }
 
+/** Where cash came from when more was paid out than OneOhm holds. */
+export const CASH_SOURCES = ['bank', 'owner'] as const;
+export type CashSource = (typeof CASH_SOURCES)[number];
+
+/** Cash taken out of the bank, or put in by the owner, before it was paid out. */
+export function cashTopUpPosting(from: CashSource, amountPaise: number): JournalLine[] {
+  return [
+    { account: ACCOUNT.cash, debitPaise: amountPaise, creditPaise: 0 },
+    {
+      account: from === 'bank' ? ACCOUNT.bank : ACCOUNT.capital,
+      debitPaise: 0,
+      creditPaise: amountPaise,
+    },
+  ];
+}
+
 /** A cheque cleared: the money is now in the bank. */
 export function chequeClearedPosting(amountPaise: number): JournalLine[] {
   return [

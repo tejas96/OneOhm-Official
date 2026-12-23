@@ -13,16 +13,18 @@ import { formatInr } from '@oneohm/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Ban, Check, HandCoins, Plus, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useChoiceParam } from '@/lib/use-choice-param';
 import { useFocusRow } from '@/lib/use-focus-row';
 import { useCan } from '@/providers/current-user';
 import { type AdvanceFilter, useAdvances, useRefreshPurchasing } from '../use-purchasing';
 import { AdvanceStatusPill } from './advance-status';
+import { OpenAdvanceActions } from './open-advance-actions';
 import { PayAdvanceDialog } from './pay-advance-dialog';
 import { RecordAdvanceDialog } from './record-advance-dialog';
 
@@ -111,6 +113,11 @@ export function AdvancesTab() {
               {t('openOf', { open: formatInr(advance.openPaise) })}
             </span>
           )}
+          {advance.refundedPaise > 0 && (
+            <span className="type-label text-ink-faint">
+              {t('returned', { amount: formatInr(advance.refundedPaise) })}
+            </span>
+          )}
         </span>
       ),
     },
@@ -139,11 +146,7 @@ export function AdvancesTab() {
       header: t('columns.actions'),
       cell: (advance) => (
         <span className="flex flex-wrap items-center gap-2">
-          {advance.status === 'paid' && (
-            <span className="type-body-sm text-ink-faint">
-              {t(advance.openPaise > 0 ? 'nextBill' : 'allUsed')}
-            </span>
-          )}
+          {advance.status === 'paid' && <OpenAdvanceActions advance={advance} />}
           {advance.status === 'pending' && canApprove && (
             <Button
               size="sm"

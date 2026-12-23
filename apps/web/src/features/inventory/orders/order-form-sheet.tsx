@@ -1,8 +1,15 @@
 'use client';
 
-import type { ProjectMaterial } from '@oneohm/api-contracts';
-import { Button, Field, Input, Select, Sheet, Textarea, useToast } from '@oneohm/design-system/web';
-import { asUnit } from '@oneohm/domain';
+import {
+  Button,
+  Field,
+  GroupError,
+  Input,
+  Select,
+  Sheet,
+  Textarea,
+  useToast,
+} from '@oneohm/design-system/web';
 import { formatInr, todayIn } from '@oneohm/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Wand2 } from 'lucide-react';
@@ -12,25 +19,10 @@ import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useRefreshInventory, useVendors } from '../use-inventory';
-import { draftTotals, type LineDraft, newLineKey, OrderLinesEditor } from './order-lines-editor';
+import { linesFromMaterial } from './material-lines';
+import { draftTotals, type LineDraft, OrderLinesEditor } from './order-lines-editor';
 
 const NO_PROJECT = 'stock';
-
-/** Lines for what the project still needs that is not yet on an order. */
-function linesFromMaterial(material: ProjectMaterial): LineDraft[] {
-  return material.requirements
-    .filter((row) => row.needed - row.ordered > 0)
-    .map((row) => ({
-      key: newLineKey(),
-      kind: 'product',
-      productId: row.productId,
-      description: row.name,
-      unit: asUnit(row.unit),
-      quantity: String(Math.round((row.needed - row.ordered) * 1000) / 1000),
-      ratePaise: row.ratePaise,
-      taxRateBp: row.taxRateBp,
-    }));
-}
 
 /** A new purchase order, saved as a draft; a project link fills its lines from the BOM. */
 export function OrderFormSheet({
@@ -198,10 +190,20 @@ export function OrderFormSheet({
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={t('orderDate')} error={form.fieldErrors.orderDate} required>
-            <Input type="date" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />
+            <Input
+              type="date"
+              max={todayIn()}
+              value={orderDate}
+              onChange={(e) => setOrderDate(e.target.value)}
+            />
           </Field>
           <Field label={t('expectedOn')} error={form.fieldErrors.expectedOn}>
-            <Input type="date" value={expectedOn} onChange={(e) => setExpectedOn(e.target.value)} />
+            <Input
+              type="date"
+              min={orderDate || undefined}
+              value={expectedOn}
+              onChange={(e) => setExpectedOn(e.target.value)}
+            />
           </Field>
         </div>
         <div className="flex flex-wrap items-end justify-between gap-3 border-t border-hairline pt-5">
@@ -219,9 +221,7 @@ export function OrderFormSheet({
             </Button>
           )}
         </div>
-        {form.fieldErrors.lines && (
-          <p className="type-body-sm text-overdue">{form.fieldErrors.lines}</p>
-        )}
+        <GroupError message={form.fieldErrors.lines} value={lines} />
         <OrderLinesEditor
           lines={lines}
           products={products.data ?? []}

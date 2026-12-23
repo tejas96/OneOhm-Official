@@ -1,5 +1,11 @@
 import { type DatabaseExecutor, leads } from '@oneohm/database';
-import type { OnboardAnswers, OnboardingSettings, OnboardStep } from '@oneohm/domain';
+import {
+  floorsAboveGround,
+  floorsInWords,
+  type OnboardAnswers,
+  type OnboardingSettings,
+  type OnboardStep,
+} from '@oneohm/domain';
 import { and, eq, notInArray } from 'drizzle-orm';
 import { type LeadChatChange, updateLeadFromChat } from '../../crm/lead-from-chat';
 import type { LeadIntakeService } from '../../crm/lead-intake.service';
@@ -51,7 +57,6 @@ export const knownFrom = (lead: OpenLead | null): Partial<OnboardAnswers> =>
       }
     : {};
 
-const floorsText = (floors: number) => (floors === 1 ? '1 floor' : `${floors} floors`);
 const roofAnd = (roof: OnboardAnswers['roof']) => (roof ? `${ROOF[roof]}, ` : '');
 
 function billText(bill: string, settings: OnboardingSettings): string {
@@ -69,7 +74,7 @@ export function summaryOf(answers: OnboardAnswers, settings: OnboardingSettings)
     answers.site && `Site: ${SITE[answers.site]}`,
     answers.bill && `Bill: ${billText(answers.bill, settings)}`,
     answers.roof && `Roof: ${ROOF[answers.roof]}`,
-    answers.floors && `Floors: ${answers.floors}`,
+    answers.floors && `Floors: ${floorsInWords(answers.floors)}`,
     answers.photo && `Bill photo: ${answers.photo === 'later' ? 'will send later' : 'sent'}`,
   ].filter(Boolean);
   return `Onboarding answers so far: ${parts.length > 0 ? parts.join('; ') : 'none yet'}`;
@@ -97,7 +102,10 @@ const WRITES: Partial<Record<OnboardStep, (a: OnboardAnswers, s: OnboardingSetti
   // The roof is written with the floors, as one note: "Roof: RCC, 2 floors".
   floors: (a) =>
     a.floors
-      ? { change: { floors: a.floors }, note: `Roof: ${roofAnd(a.roof)}${floorsText(a.floors)}` }
+      ? {
+          change: { floors: floorsAboveGround(a.floors) },
+          note: `Roof: ${roofAnd(a.roof)}${floorsInWords(a.floors)}`,
+        }
       : null,
   photo: (a) => (a.photo === 'later' ? { change: {}, note: 'Bill photo: will send later' } : null),
 };

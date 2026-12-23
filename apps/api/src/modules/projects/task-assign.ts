@@ -6,6 +6,7 @@ import { notFound } from '../../common/http/errors';
 import type { Database } from '../../config/core.module';
 import { syncWorkOrders } from '../contractors/work-order-sync';
 import { followAssignee, lockVisitTarget } from '../visits/follow-assignee';
+import { assertNotCancelled } from './project-open';
 import { tellAssignee } from './task-notices';
 
 /**
@@ -23,6 +24,7 @@ export async function assignTask(
 ): Promise<void> {
   const [task] = await db.select().from(projectTasks).where(eq(projectTasks.id, id));
   if (!task) throw notFound('That task');
+  await assertNotCancelled(db, task.projectId);
   await db.transaction(async (tx) => {
     await lockVisitTarget(tx, { taskId: id });
     await tx

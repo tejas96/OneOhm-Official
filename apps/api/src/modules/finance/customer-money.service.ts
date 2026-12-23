@@ -3,26 +3,27 @@ import type { CustomerMoneyEntry } from '@oneohm/api-contracts';
 import {
   customerCredits,
   customerRefunds,
-  customers,
   paymentMilestones,
   payments,
   postCustomerRefund,
   projectActivities,
   projects,
-  queueCustomerMessage,
   type Transaction,
 } from '@oneohm/database';
-import type { RefundMethod } from '@oneohm/domain';
+import type { CashSource, RefundMethod } from '@oneohm/domain';
 import { formatInr, todayIn } from '@oneohm/shared';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
-import { assertNotFuture } from '../../common/dates';
+import { assertMoneyDate } from '../../common/dates';
 import { invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { FinanceService } from '../projects/finance.service';
+import { assertNotCancelled } from '../projects/project-open';
+import { bookCashSource, cashMissing } from './cash-source';
 import { creditBalance, customerMoneyEntries } from './customer-money-read';
 import { reopenMilestone } from './payment-reversal.service';
+import { tellCustomerRefunded } from './refund-message';
 
 export interface NewRefund {
   readonly milestoneId?: string | null | undefined;
@@ -31,6 +32,7 @@ export interface NewRefund {
   readonly paidOn: string;
   readonly reference?: string | null | undefined;
   readonly reason: string;
+  readonly cashFrom?: CashSource | undefined;
 }
 
 const tooMuch = (left: number, where: string, message = 'That is more than can be refunded.') =>
@@ -58,12 +60,13 @@ export class CustomerMoneyService {
   }
 
   async refund(actor: Actor, projectId: string, input: NewRefund): Promise<CustomerMoneyEntry> {
-    assertNotFuture(input.paidOn, 'paidOn');
+    assertMoneyDate(input.paidOn, 'paidOn');
     const id = await this.db.transaction(async (tx) => {
       await this.lockProject(tx, projectId);
       const release = input.milestoneId
         ? await this.releaseFromMilestone(tx, actor, projectId, input.milestoneId, input)
         : await this.checkCredit(tx, projectId, input.amountPaise);
+      const missing = await cashMissing(tx, input);
       const [refund] = await tx
         .insert(customerRefunds)
         .values({
@@ -79,6 +82,7 @@ export class CustomerMoneyService {
         })
         .returning({ id: customerRefunds.id });
       if (!refund) throw new Error('Refund insert returned nothing.');
+      await bookCashSource(tx, input, missing, { id: refund.id, userId: actor.userId });
       await tx.insert(projectActivities).values({
         projectId,
         kind: 'payment',
@@ -104,6 +108,7 @@ export class CustomerMoneyService {
     projectId: string,
     input: { readonly milestoneId: string; readonly amountPaise: number },
   ): Promise<CustomerMoneyEntry> {
+    await assertNotCancelled(this.db, projectId);
     const held = await creditBalance(this.db, projectId);
     if (input.amountPaise > held) {
       throw tooMuch(held, 'is held as credit on this project', MORE_THAN_CREDIT);
@@ -174,11 +179,20 @@ export class CustomerMoneyService {
       });
     }
     const [paid] = await tx
-      .select({ total: sql<string>`coalesce(sum(${payments.amountPaise}), 0)` })
+      .select({
+        // Only money that reached OneOhm goes back: TDS the customer kept never arrived.
+        total: sql<string>`coalesce(sum(${payments.amountPaise} - ${payments.tdsPaise}), 0)`,
+        tds: sql<string>`coalesce(sum(${payments.tdsPaise}), 0)`,
+      })
       .from(payments)
       .where(eq(payments.milestoneId, milestoneId));
     const left = Number(paid?.total ?? 0);
-    if (input.amountPaise > left) throw tooMuch(left, `was paid towards ${milestone.label}`);
+    const tds = Number(paid?.tds ?? 0);
+    if (input.amountPaise > left)
+      throw tooMuch(
+        left,
+        `was received towards ${milestone.label}${tds > 0 ? ` (${formatInr(tds)} TDS stayed with the customer)` : ''}`,
+      );
     const [row] = await tx
       .insert(payments)
       .values({
@@ -207,43 +221,4 @@ export class CustomerMoneyService {
     if (!found) throw notFound('That entry');
     return found;
   }
-}
-
-const REFUND_WAY: Readonly<Record<RefundMethod, string>> = {
-  bank_transfer: 'to you by bank transfer',
-  upi: 'to you by UPI',
-  razorpay: 'to the card or account you paid from',
-  cheque: 'to you by cheque',
-  cash: 'to you in cash',
-};
-
-/**
- * QA F35: the customer hears that money went back to them, on the approved project update
- * template (WhatsApp, then SMS), once per refund.
- */
-async function tellCustomerRefunded(
-  tx: Transaction,
-  projectId: string,
-  refundId: string,
-  input: NewRefund,
-): Promise<void> {
-  const [row] = await tx
-    .select({ code: projects.code, name: customers.name, phone: customers.phoneE164 })
-    .from(projects)
-    .innerJoin(customers, eq(customers.id, projects.customerId))
-    .where(eq(projects.id, projectId))
-    .limit(1);
-  if (!row) return;
-  const reference = input.reference?.trim() ? ` (reference ${input.reference.trim()})` : '';
-  await queueCustomerMessage(
-    tx,
-    row.phone,
-    'project_milestone',
-    {
-      customer: row.name,
-      project: row.code,
-      milestone: `we refunded ${formatInr(input.amountPaise)} ${REFUND_WAY[input.method]}${reference}`,
-    },
-    `refund:${refundId}`,
-  );
 }

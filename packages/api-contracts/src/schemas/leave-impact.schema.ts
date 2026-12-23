@@ -28,6 +28,16 @@ export const leaveImpactSchema = z.object({
   halfDays: z.number().int(),
   /** What is left of this kind of leave if this request is approved. */
   balanceAfterHalfDays: z.number().int(),
+  /** Leave across New Year: what it takes from each year, and what is left there. */
+  years: z
+    .array(
+      z.object({
+        year: z.number().int(),
+        halfDays: z.number().int(),
+        balanceAfterHalfDays: z.number().int(),
+      }),
+    )
+    .default([]),
   /** The kind is paid; unpaid leave has no balance to run out of (show the days instead). */
   paid: z.boolean().default(true),
   overlapsExisting: z.boolean(),

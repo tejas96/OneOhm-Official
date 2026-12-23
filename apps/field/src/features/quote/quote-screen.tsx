@@ -62,10 +62,11 @@ export function QuoteScreen() {
   const canCreate = useCan('quotations.create');
   const society = site?.subsidyCategory === 'society';
   // The server's messages land under the matching inputs; the footer keeps the sentence.
-  const errors = {
+  const checks = quoteFormChecks(form, society);
+  const errors: Readonly<Record<string, string>> = {
     ...fieldErrorsOf(preview.error),
     ...fieldErrorsOf(quote.save.error ?? quote.send.error),
-    ...quoteFormChecks(form, society),
+    ...checks,
   };
 
   return (
@@ -87,6 +88,7 @@ export function QuoteScreen() {
         error={preview.error}
         dcr={form.dcr}
         approved={quote.approved}
+        problem={Object.values(checks)[0]}
       />
       <QuoteInputs
         form={form}
@@ -98,7 +100,11 @@ export function QuoteScreen() {
         society={society}
         errors={errors}
       />
-      <ExtrasBlock extras={form.extras} onChange={(extras) => set('extras', extras)} />
+      <ExtrasBlock
+        extras={form.extras}
+        onChange={(extras) => set('extras', extras)}
+        error={errors.extras}
+      />
       {preview.data && ready ? <QuoteLines lines={preview.data.lines} /> : null}
       <SiteSheet open={picking} onClose={() => setPicking(false)} onPick={setSite} />
     </Screen>

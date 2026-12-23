@@ -54,6 +54,10 @@ function RootNavigator() {
   useEffect(() => {
     if (settled) void SplashScreen.hideAsync();
   }, [settled]);
+  // Nothing routes while the saved session is checked (the splash is up), so the link the
+  // app opened with (an alert, a web address) is still the page shown after it; routing at
+  // once sent everyone to sign-in and then to Home (QA A-81).
+  if (!settled) return null;
   return (
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
@@ -67,7 +71,7 @@ function RootNavigator() {
         <Stack.Protected guard={state.status === 'signedIn'}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        <Stack.Protected guard={state.status === 'signedOut' || state.status === 'restoring'}>
+        <Stack.Protected guard={state.status === 'signedOut'}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
         <Stack.Protected guard={state.status === 'unreachable'}>

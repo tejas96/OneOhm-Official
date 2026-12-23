@@ -141,7 +141,7 @@
       "nextVisit": "Next visit {date}",
       "cancel": "Cancel AMC",
       "cancelTitle": "Cancel this AMC?",
-      "cancelBody": "Visits not yet opened are dropped. Visit requests already with the service team stay open.",
+      "cancelBody": "It cannot be started again. Visits not yet opened are dropped. Visit requests already with the service team stay open.",
       "cancelled": "AMC cancelled",
       "keep": "Keep it",
       "asset": {
@@ -166,7 +166,9 @@
         "money": "The price is kept on the contract only. Record the payment in Finance if it was paid.",
         "submit": "Sell AMC",
         "sold": "AMC sold — {count, plural, one {# visit} other {# visits}} planned"
-      }
+      },
+      "cancelReason": "Why is it cancelled?",
+      "cancelledWhy": "Cancelled: {reason}"
     }
   }
 }

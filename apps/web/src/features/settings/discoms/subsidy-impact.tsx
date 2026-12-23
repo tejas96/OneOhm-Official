@@ -12,8 +12,9 @@ import {
 import { formatInr, formatKwp } from '@oneohm/shared';
 import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useSubsidyImpact } from './use-subsidy-rules';
 
 function Change({ now, was }: { readonly now: number; readonly was: number }) {

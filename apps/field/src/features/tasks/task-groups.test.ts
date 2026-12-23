@@ -87,7 +87,7 @@ describe('onTimeShare', () => {
       [task({ dueDate: '2026-11-01' }), task({ dueDate: TODAY }), task({ dueDate: '2026-11-08' })],
       TODAY,
     );
-    expect(onTimeShare(groups)).toBeCloseTo(2 / 3);
+    expect(onTimeShare(groups, TODAY)).toBeCloseTo(2 / 3);
   });
 
   it('counts late help requests and returned work as late', () => {
@@ -99,11 +99,13 @@ describe('onTimeShare', () => {
       ],
       TODAY,
     );
-    expect(onTimeShare(groups)).toBeCloseTo(1 / 2);
+    expect(onTimeShare(groups, TODAY)).toBeCloseTo(1 / 2);
   });
 
-  it('is full with nothing assigned', () => {
-    expect(onTimeShare(groupTasks([], TODAY))).toBe(1);
+  it('says nothing before any work has come due', () => {
+    expect(onTimeShare(groupTasks([], TODAY), TODAY)).toBeNull();
+    expect(onTimeShare(groupTasks([task({ dueDate: '2026-11-08' })], TODAY), TODAY)).toBeNull();
+    expect(onTimeShare(groupTasks([task({ dueDate: TODAY })], TODAY), TODAY)).toBe(1);
   });
 });
 
@@ -117,6 +119,21 @@ describe('do-next order', () => {
       TODAY,
     );
     expect(groups.overdue.map((entry) => entry.id)).toEqual(['high', 'plain']);
+  });
+});
+
+describe('coming up', () => {
+  it('goes by day, with work that can start first', () => {
+    const groups = groupTasks(
+      [
+        // Holds up two others, so the do-next rule would lift it above the earlier work.
+        task({ id: 'panels', dueDate: '2026-11-12', blockedBy: ['x'], blocking: ['a', 'b'] }),
+        task({ id: 'structure', dueDate: '2026-11-10', blockedBy: ['y'], blocking: ['a'] }),
+        task({ id: 'photos', dueDate: '2026-11-20' }),
+      ],
+      TODAY,
+    );
+    expect(groups.upcoming.map((entry) => entry.id)).toEqual(['photos', 'structure', 'panels']);
   });
 });
 

@@ -11,6 +11,7 @@ import { DATABASE, type Database } from '../../config/core.module';
 import { bankAfterSave, bankFieldsOf, recordBankChange } from '../bank-payouts/bank-hold';
 import { assertNameWithNumber } from '../banking/bank-input';
 import { type PayeeBankView, payeeBankViews } from './payee-bank-view';
+import { assertNewVendorName } from './vendor-name';
 
 type VendorRow = typeof vendors.$inferSelect;
 type VendorValues = Omit<VendorData, 'productIds'>;
@@ -59,7 +60,8 @@ export class VendorsService {
   }
 
   async create(actor: Actor, input: VendorData): Promise<Vendor> {
-    const { productIds, ...values } = input;
+    const { productIds, allowSameName, ...values } = input;
+    if (!allowSameName) await assertNewVendorName(this.db, input.name);
     assertNameWithNumber(values.bankAccountNumber, values.bankAccountName);
     const id = await this.db.transaction(async (tx) => {
       const [row] = await tx
@@ -88,10 +90,12 @@ export class VendorsService {
   }
 
   async update(actor: Actor, id: string, patch: Patch<VendorPatchData>): Promise<Vendor> {
-    const { productIds, ...values } = patch;
+    const { productIds, allowSameName, ...values } = patch;
     await this.db.transaction(async (tx) => {
       const [existing] = await tx.select().from(vendors).where(eq(vendors.id, id)).for('update');
       if (!existing) throw notFound('That vendor');
+      if (values.name && values.name !== existing.name && !allowSameName)
+        await assertNewVendorName(tx, values.name, id);
       assertNameWithNumber(
         values.bankAccountNumber,
         values.bankAccountName === undefined ? existing.bankAccountName : values.bankAccountName,

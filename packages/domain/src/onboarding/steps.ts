@@ -25,6 +25,7 @@ export interface OnboardAnswers {
   /** Id of the chosen bill band. */
   bill?: string;
   roof?: RoofChoice;
+  /** Every floor of the building, the ground floor too; 3 is three or more. */
   floors?: 1 | 2 | 3;
   photo?: 'sent' | 'later';
 }
@@ -112,9 +113,10 @@ function parseBillText(text: string, bands: readonly BillBand[]): Parsed<string>
 
 function parseFloors(text: string): Parsed<1 | 2 | 3> {
   const word = norm(text).replace(/\s/gu, '');
-  const match = /^(?:g\+)?(\d+)$/u.exec(word);
+  const match = /^(g\+)?(\d+)$/u.exec(word);
   if (!match) return NO;
-  const count = Number(match[1]);
+  // "G+2" is the ground floor and two more.
+  const count = Number(match[2]) + (match[1] ? 1 : 0);
   if (count < 1) return NO;
   return yes(Math.min(count, 3) as 1 | 2 | 3);
 }

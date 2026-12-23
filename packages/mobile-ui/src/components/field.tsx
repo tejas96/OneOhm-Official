@@ -1,3 +1,4 @@
+import { useOpenError, valuesIn } from '@oneohm/design-system/forms';
 import { MIN_TOUCH_TARGET, RADIUS } from '@oneohm/design-system/tokens';
 import { forwardRef, type ReactNode, useState } from 'react';
 import {
@@ -20,7 +21,8 @@ export interface FieldProps {
 }
 
 /** A label, the control, then either the error (in words) or a hint. */
-export function Field({ label, hint, error, optional, children }: FieldProps) {
+export function Field({ label, hint, error: given, optional, children }: FieldProps) {
+  const error = useOpenError(given, valuesIn(children));
   const errorColor = useTheme().status.overdue.fg;
   return (
     <View style={styles.field}>

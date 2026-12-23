@@ -169,7 +169,10 @@ export async function pickVisitSlot(
       body: `${chat.phone}. The lead's owner comes for the visit.`,
       key: `ob_visit_chat:${row.id}:${day}:${time.startMin}`,
     });
-  if (booked) return tellBooked(tx, target, row, moved, null);
+  if (booked) {
+    await tellBooked(tx, target, row, moved, null);
+    return;
+  }
   const name = await answererName(tx, owned);
   const by = VISIT_WORDS.pick.by[callDay(at.now, await loadCalendar(tx, at.zone)).day];
   await queueReply(tx, chat, {

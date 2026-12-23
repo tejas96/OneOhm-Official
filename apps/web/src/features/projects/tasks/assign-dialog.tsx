@@ -5,13 +5,14 @@ import { Badge, Button, Checkbox, cn, Dialog } from '@oneohm/design-system/web';
 import { onLeaveOn } from '@oneohm/domain';
 import { useQuery } from '@tanstack/react-query';
 import { Check, CircleAlert, MapPin, TriangleAlert, UserX } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PersonAvatar } from '@/components/person-avatar';
 import { ListSkeleton } from '@/components/query-state';
 import { OverloadBadge } from '@/features/team/capacity/overload-badge';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 interface AssignMutation {
   readonly isPending: boolean;

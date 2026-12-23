@@ -127,4 +127,5 @@ export const FEEDBACK: Copy<typeof en.FEEDBACK> = {
   submit: 'रेटिंग भेजें',
   sent: 'रेटिंग के लिए धन्यवाद।',
   pickRating: 'पहले रेटिंग चुनें।',
+  notYet: 'आपका सिस्टम चालू होने के बाद आप रेटिंग दे सकते हैं।',
 };

@@ -142,7 +142,7 @@ export const leads = pgTable(
     /** The pin the customer shared on WhatsApp, to pre-fill the site when the lead converts. */
     latitude: doublePrecision('latitude'),
     longitude: doublePrecision('longitude'),
-    /** Floors to the roof as the customer said on WhatsApp. */
+    /** Floors above the ground floor (0: ground floor only), from the customer's WhatsApp answer. */
     floors: integer('floors'),
     source: leadSourceEnum('source').notNull().default('manual'),
     /** Set when an existing customer referred this lead from the customer app. */

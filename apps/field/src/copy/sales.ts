@@ -23,6 +23,19 @@ export const LEADS = {
   kw: (kw: string) => `${kw} kW`,
 } as const;
 
+/** Where a lead came from: the same words as the office sees, in the form and on the lead. */
+const LEAD_SOURCES = {
+  manual: 'Walk-in or call',
+  website: 'Website',
+  whatsapp: 'WhatsApp',
+  employee: 'Employee referral',
+  reseller: 'Reseller',
+  referral: 'Customer referral',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  google: 'Google',
+} as const;
+
 export const NEW_LEAD = {
   title: 'New lead',
   description: 'Capture the person now; the office can complete the rest.',
@@ -31,6 +44,10 @@ export const NEW_LEAD = {
   city: 'Town or city',
   category: 'Who is it for?',
   categories: { individual: 'Home', society: 'Housing society', commercial: 'Business' },
+  source: 'Came from',
+  sources: LEAD_SOURCES,
+  matchCustomer: (name: string) => `This number is already customer ${name}.`,
+  matchLead: (name: string) => `${name} already has an open lead with this number.`,
   size: 'Rough system size (kW)',
   sizeHint: 'From the electricity bill or what the customer asked for.',
   followUp: 'Next follow-up',
@@ -45,6 +62,7 @@ export const NEW_LEAD = {
   phoneInvalid: 'Enter a 10-digit mobile number.',
   cityRequired: 'Enter the town or city.',
   sizeInvalid: 'Enter the size in kW, like 3 or 4.5.',
+  sizeTooBig: (kw: number) => `Enter ${kw.toLocaleString('en-IN')} kW or less.`,
 } as const;
 
 export const FOLLOW_UP_DATES = {
@@ -62,17 +80,7 @@ export const LEAD = {
   details: 'Details',
   city: 'City',
   source: 'Source',
-  sources: {
-    manual: 'Office',
-    website: 'Website',
-    whatsapp: 'WhatsApp',
-    employee: 'Employee referral',
-    reseller: 'Reseller',
-    referral: 'Referral',
-    facebook: 'Facebook ad',
-    instagram: 'Instagram ad',
-    google: 'Google ad',
-  },
+  sources: LEAD_SOURCES,
   size: 'Size',
   owner: 'Owner',
   history: 'History',

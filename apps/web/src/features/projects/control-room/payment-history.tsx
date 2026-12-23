@@ -2,8 +2,9 @@
 
 import type { CustomerMoneyEntry, ProjectDetail } from '@oneohm/api-contracts';
 import { formatInr } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useProjectBilling } from '@/features/finance/billing/use-billing';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 
 type Payment = ProjectDetail['payments'][number];

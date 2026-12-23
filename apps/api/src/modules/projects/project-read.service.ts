@@ -12,6 +12,7 @@ import {
   quotations,
   users,
 } from '@oneohm/database';
+import { shownFact } from '@oneohm/domain';
 import { asc, desc, eq } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
 import { userRefOf } from '../../common/photo-url';
@@ -117,15 +118,14 @@ export class ProjectReadService {
       },
       tasks: await presentTasks(this.db, eq(projectTasks.projectId, id)),
       milestones: milestones.map((milestone) => {
-        const paid = paymentRows
-          .filter((payment) => payment.milestoneId === milestone.id)
-          .reduce((sum, payment) => sum + payment.amountPaise, 0);
+        const own = paymentRows.filter((payment) => payment.milestoneId === milestone.id);
         return {
           id: milestone.id,
           label: milestone.label,
           payer: milestone.payer,
           amountPaise: milestone.amountPaise,
-          paidPaise: paid,
+          paidPaise: own.reduce((sum, payment) => sum + payment.amountPaise, 0),
+          tdsPaise: own.reduce((sum, payment) => sum + payment.tdsPaise, 0),
           status: milestone.status,
           fallenDue: milestone.dueAt !== null,
           trigger: milestone.trigger,
@@ -141,7 +141,7 @@ export class ProjectReadService {
         receivedOn: payment.receivedOn,
         reference: payment.reference,
       })),
-      facts: Object.fromEntries(facts.map((fact) => [fact.key, fact.value])),
+      facts: Object.fromEntries(facts.map((fact) => [fact.key, shownFact(fact.key, fact.value)])),
       activities: activities.map(({ activity, userName }) => ({
         id: activity.id,
         kind: activity.kind,

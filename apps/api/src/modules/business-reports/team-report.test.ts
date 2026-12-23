@@ -1,6 +1,6 @@
-import { reportBuckets } from '@oneohm/domain';
+import { leaveWithin, reportBuckets } from '@oneohm/domain';
 import { describe, expect, it } from 'vitest';
-import { leaveWithin, type TeamLeave, type TeamTask } from './team-report.read';
+import type { TeamLeave, TeamTask } from './team-report.read';
 import { buildTeam, tally } from './team-report.service';
 
 const range = { start: '2026-11-01', end: '2026-11-20' };

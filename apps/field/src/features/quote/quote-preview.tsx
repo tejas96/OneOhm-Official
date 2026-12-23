@@ -13,6 +13,7 @@ export function QuotePreviewBlock({
   error,
   dcr,
   approved,
+  problem,
 }: {
   readonly data: QuotationPreview | undefined;
   readonly ready: boolean;
@@ -21,13 +22,15 @@ export function QuotePreviewBlock({
   readonly dcr: boolean;
   /** The saved quotation's discount is already approved: no approval note. */
   readonly approved: boolean;
+  /** The first typed number that cannot be right; it says why there is no price. */
+  readonly problem?: string | undefined;
 }) {
   const theme = useTheme();
   if (!data || !ready) {
     return (
       <Card tone="sunken">
         <Text variant="bodySm" tone="secondary">
-          {error ? describeError(error) : QUOTE.fillIn}
+          {error ? describeError(error) : (problem ?? QUOTE.fillIn)}
         </Text>
       </Card>
     );

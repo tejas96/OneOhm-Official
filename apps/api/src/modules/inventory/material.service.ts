@@ -13,11 +13,14 @@ import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { assertNotCancelled } from '../projects/project-open';
 import { finishStoreTask } from '../projects/store-task-link';
 import { milestonesFallDue } from '../projects/task-completion';
 import { contractorOnProject } from './custody-checks';
 import { handOverDispatch } from './custody-handover';
+import { checkDispatch } from './dispatch-checks';
 import { projectMaterial, projectNeeds } from './material-read';
+import { releaseReserved } from './release-reserved';
 import {
   activeReservations,
   assertCovered,
@@ -41,6 +44,7 @@ export class MaterialService {
 
   async reserve(actor: Actor, projectId: string, locationId: string | null, partial = false) {
     await this.db.transaction(async (tx) => {
+      await assertNotCancelled(tx, projectId);
       const location = await resolveLocation(tx, locationId);
       const { needs, catalog } = await projectNeeds(tx, projectId);
       const wanted = await outstandingNeeds(tx, projectId, needs);
@@ -79,41 +83,16 @@ export class MaterialService {
 
   async release(actor: Actor, projectId: string) {
     await this.db.transaction(async (tx) => {
-      const active = await activeReservations(tx, projectId);
-      if (active.length === 0) throw conflict('Nothing is reserved for this project.');
-      for (const row of active) {
-        await moveStock(tx, {
-          productId: row.productId,
-          label: 'this item',
-          locationId: row.locationId,
-          kind: 'release',
-          onHand: 0,
-          reserved: -row.quantity,
-          projectId,
-          referenceId: row.id,
-          userId: actor.userId,
-        });
-      }
-      await tx
-        .update(stockReservations)
-        .set({ status: 'released', updatedAt: new Date() })
-        .where(
-          inArray(
-            stockReservations.id,
-            active.map((row) => row.id),
-          ),
-        );
-      await tx
-        .update(stockSerials)
-        .set({ status: 'in_stock', projectId: null, updatedAt: new Date() })
-        .where(and(eq(stockSerials.projectId, projectId), eq(stockSerials.status, 'reserved')));
-      await recordAudit(tx, actor.userId, 'material.released', 'project', projectId);
+      if (!(await releaseReserved(tx, projectId, actor.userId)))
+        throw conflict('Nothing is reserved for this project.');
     });
     return this.get(projectId);
   }
 
-  async dispatch(actor: Actor, projectId: string, input: DispatchData) {
+  async dispatch(actor: Actor, projectId: string, body: DispatchData) {
+    const { acknowledged: _read, ...input } = body;
     await this.db.transaction(async (tx) => {
+      const warnings = await checkDispatch(tx, projectId, body);
       const active = await activeReservations(tx, projectId);
       if (active.length === 0) throw conflict('Reserve the material before dispatching it.');
       const crew = input.contractorId
@@ -200,7 +179,10 @@ export class MaterialService {
           : `Material dispatched to site on ${number}.`,
         userId: actor.userId,
       });
-      await recordAudit(tx, actor.userId, 'material.dispatched', 'project', projectId, { number });
+      await recordAudit(tx, actor.userId, 'material.dispatched', 'project', projectId, {
+        number,
+        ...(warnings.length > 0 ? { sentAnywayWith: warnings } : {}),
+      });
     });
     return this.get(projectId);
   }

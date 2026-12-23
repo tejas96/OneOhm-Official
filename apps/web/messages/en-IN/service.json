@@ -35,7 +35,7 @@
     "done": {
       "open": "Updated",
       "in_progress": "Marked in progress",
-      "resolved": "Resolved — the customer has been told"
+      "resolved": "Request resolved"
     },
     "failed": "That did not save",
     "feedback": {
@@ -146,7 +146,8 @@
       "noChatYet": "No WhatsApp chat yet. Messages you send come from the business number.",
       "customerChat": "Customer chat",
       "openChat": "Open chat",
-      "salesAnswers": "Sales team answers"
+      "salesAnswers": "Sales team answers",
+      "cannotOpen": "You cannot open this file. It may be a private paper."
     },
     "log": {
       "loading": "Loading messages",
@@ -170,7 +171,7 @@
         "sms": "SMS",
         "push": "App alert"
       },
-      "appUser": "App user {id}",
+      "someone": "Someone no longer on file",
       "state": {
         "pending": "Sending",
         "skipped": "Not sent",
@@ -296,7 +297,8 @@
       "clear": "Clear day",
       "saved": "Visit booked for {date}",
       "cleared": "Visit day cleared",
-      "failed": "The visit day did not save"
+      "failed": "The visit day did not save",
+      "savedQuiet": "Visit booked for {date}. The customer is not told on WhatsApp. Tell them yourself."
     },
     "logRequest": {
       "open": "Log a request",

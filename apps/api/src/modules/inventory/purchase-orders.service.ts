@@ -6,21 +6,20 @@ import type {
   PurchaseOrderSummary,
 } from '@oneohm/api-contracts';
 import {
-  products,
   projectActivities,
-  projects,
   purchaseOrderLines,
   purchaseOrders,
   type Transaction,
-  vendors,
 } from '@oneohm/database';
 import { purchaseOrderTotals } from '@oneohm/domain';
-import { and, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, eq, type SQL } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
-import { conflict, invalid, notFound } from '../../common/http/errors';
+import { conflict, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { buysPanelsOrInverter, finishStoreTask } from '../projects/store-task-link';
+import { stopOrderAdvances } from '../purchasing/vendor-advance-back';
+import { checkOrderInput } from './order-checks';
 import { purchaseOrderDetail, purchaseOrderSummaries } from './purchase-order-read';
 import { nextNumber, suggestFacts } from './stock-ledger';
 
@@ -89,6 +88,7 @@ export class PurchaseOrdersService {
       if (order.status !== 'draft' && order.status !== 'sent') {
         throw conflict('Goods have arrived on this order; close it instead.', 'has_receipts');
       }
+      await stopOrderAdvances(tx, actor, id);
       await tx
         .update(purchaseOrders)
         .set({ status: 'cancelled', closedAt: new Date(), updatedAt: new Date() })
@@ -104,6 +104,7 @@ export class PurchaseOrdersService {
       if (order.status !== 'partly_received') {
         throw conflict('Only a partly received order can be closed short.', 'not_partly_received');
       }
+      await stopOrderAdvances(tx, actor, id);
       await tx
         .update(purchaseOrders)
         .set({ status: 'closed', closedAt: new Date(), updatedAt: new Date() })
@@ -121,35 +122,6 @@ export class PurchaseOrdersService {
       .for('update');
     if (!order) throw notFound('That purchase order');
     return order;
-  }
-}
-
-/** The vendor, project, dates and products on a new order, checked before writing. */
-export async function checkOrderInput(
-  db: Pick<Database, 'select'>,
-  input: PurchaseOrderData,
-): Promise<void> {
-  const [vendor] = await db.select().from(vendors).where(eq(vendors.id, input.vendorId));
-  if (!vendor?.active) throw invalid('Pick an active vendor.', { vendorId: 'Pick a vendor.' });
-  if (input.projectId) {
-    const [project] = await db
-      .select({ id: projects.id })
-      .from(projects)
-      .where(eq(projects.id, input.projectId));
-    if (!project) throw invalid('That project was not found.', { projectId: 'Pick a project.' });
-  }
-  if (input.expectedOn && input.expectedOn < input.orderDate) {
-    throw invalid('Delivery cannot be before the order.', {
-      expectedOn: 'Pick a date on or after the order date.',
-    });
-  }
-  const productIds = input.lines.flatMap((line) => (line.productId ? [line.productId] : []));
-  if (productIds.length > 0) {
-    const found = await db
-      .select({ id: products.id })
-      .from(products)
-      .where(inArray(products.id, productIds));
-    if (found.length !== new Set(productIds).size) throw invalid('A line has an unknown product.');
   }
 }
 

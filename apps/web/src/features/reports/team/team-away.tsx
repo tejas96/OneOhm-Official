@@ -3,7 +3,8 @@
 import type { TeamReport } from '@oneohm/api-contracts';
 import { Button, Card, CardHeader, StatusPill } from '@oneohm/design-system/web';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /** Who is away today and who has approved leave coming, soonest first. */
 export function AwayList({ rows }: { readonly rows: TeamReport['away'] }) {

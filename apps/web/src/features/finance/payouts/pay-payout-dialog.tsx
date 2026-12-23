@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { CashSourceField, useCashSource } from '../cash-source';
 import { useInvalidateFinance } from '../use-finance';
 import { type PayoutTarget, payPayout } from './use-payouts';
 
@@ -29,10 +30,12 @@ export function PayPayoutDialog({
   const [method, setMethod] = useState<Method>('upi');
   const [paidOn, setPaidOn] = useState(todayIn());
   const [reference, setReference] = useState('');
+  const cash = useCashSource(method, form);
 
   const close = () => {
     setReference('');
     setPaidOn(todayIn());
+    cash.clear();
     form.reset();
     onClose();
   };
@@ -47,6 +50,7 @@ export function PayPayoutDialog({
           paidOn,
           reference: reference.trim() || null,
           ...(method === 'upi' && target.upiId ? { upiId: target.upiId } : {}),
+          ...cash.body,
         }),
       async () => {
         await invalidate();
@@ -82,7 +86,12 @@ export function PayPayoutDialog({
           />
         </Field>
         <Field label={t('paidOn')} required error={form.fieldErrors.paidOn}>
-          <Input type="date" value={paidOn} onChange={(event) => setPaidOn(event.target.value)} />
+          <Input
+            type="date"
+            max={todayIn()}
+            value={paidOn}
+            onChange={(event) => setPaidOn(event.target.value)}
+          />
         </Field>
         <Field
           label={t('reference')}
@@ -92,6 +101,7 @@ export function PayPayoutDialog({
         >
           <Input value={reference} onChange={(event) => setReference(event.target.value)} />
         </Field>
+        <CashSourceField cash={cash} className="sm:col-span-2" />
         <div className="sm:col-span-2">
           <FormError message={form.error} />
         </div>

@@ -56,6 +56,8 @@ export class StockService {
         name: product.name,
         brand: product.brand,
         category: product.category,
+        watts: product.wattageWp ?? product.ratedW,
+        dcr: product.dcr,
         unit: product.unit,
         serialised: isSerialised(product.category),
         onHand,

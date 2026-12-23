@@ -144,7 +144,7 @@ export class ProjectAfterSalesService {
     return this.contract(projectId, id);
   }
 
-  async cancelAmc(actorId: string, id: string): Promise<AmcContract> {
+  async cancelAmc(actorId: string, id: string, reason: string): Promise<AmcContract> {
     const [contract] = await this.db
       .select({ projectId: amcContracts.projectId, cancelledAt: amcContracts.cancelledAt })
       .from(amcContracts)
@@ -154,7 +154,7 @@ export class ProjectAfterSalesService {
       await this.db.transaction(async (tx) => {
         await tx
           .update(amcContracts)
-          .set({ cancelledAt: new Date(), updatedAt: new Date() })
+          .set({ cancelledAt: new Date(), cancelReason: reason, updatedAt: new Date() })
           .where(eq(amcContracts.id, id));
         // Visits already opened stay with the desk; the rest are dropped.
         await tx
@@ -166,7 +166,7 @@ export class ProjectAfterSalesService {
               gte(amcVisits.dueOn, todayIn()),
             ),
           );
-        await recordAudit(tx, actorId, 'amc.cancelled', 'amc_contract', id);
+        await recordAudit(tx, actorId, 'amc.cancelled', 'amc_contract', id, { reason });
       });
     }
     return this.contract(contract.projectId, id);

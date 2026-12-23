@@ -9,13 +9,14 @@ export function DayCard({
   today,
   upcoming,
 }: {
-  readonly onTime: number;
+  /** Null while no work has come due: there is nothing to judge yet. */
+  readonly onTime: number | null;
   readonly overdue: number;
   readonly today: number;
   readonly upcoming: number;
 }) {
   const theme = useTheme();
-  const percent = Math.round(onTime * 100);
+  const percent = onTime === null ? null : Math.round(onTime * 100);
   const counts = [
     {
       key: 'overdue',
@@ -48,9 +49,14 @@ export function DayCard({
             ))}
           </View>
         </View>
-        <ProgressRing value={onTime} size={84} thickness={8} label={TODAY.onTimeAria(percent)}>
+        <ProgressRing
+          value={onTime ?? 0}
+          size={84}
+          thickness={8}
+          label={percent === null ? TODAY.onTimeNone : TODAY.onTimeAria(percent)}
+        >
           <Text variant="titleLg" color={theme.ocean.onPanel}>
-            {percent}%
+            {percent === null ? '–' : `${percent}%`}
           </Text>
           <Text variant="label" color={theme.ocean.onPanelMuted}>
             {TODAY.onTime}

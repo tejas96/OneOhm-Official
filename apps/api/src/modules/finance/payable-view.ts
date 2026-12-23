@@ -48,5 +48,7 @@ export function presentPayable(
     toPayPaise: row.status === 'cancelled' ? 0 : billToPay(row),
     paidPaise: row.paidPaise,
     leftPaise: row.status === 'cancelled' ? 0 : leftToPay(row),
+    costKind: row.costKind,
+    cancelReason: row.cancelReason,
   };
 }

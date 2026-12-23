@@ -27,6 +27,21 @@ export interface ProfileContext {
   readonly isReseller: boolean;
 }
 
+/** An edit of one of the two dates is checked against the other one already saved. */
+async function bothDates(
+  db: DatabaseExecutor,
+  userId: string | null,
+  input: PersonProfileInput,
+): Promise<PersonProfileInput> {
+  if (!userId || (input.joinedOn === undefined) === (input.dateOfBirth === undefined)) return input;
+  const saved = (await profilesOf(db, [userId])).get(userId);
+  return {
+    ...input,
+    joinedOn: input.joinedOn === undefined ? saved?.joinedOn : input.joinedOn,
+    dateOfBirth: input.dateOfBirth === undefined ? saved?.dateOfBirth : input.dateOfBirth,
+  };
+}
+
 /**
  * Refuses a profile edit that breaks a rule: age 16 to 80, joining day not ahead, experience
  * 0 to 60, a 6-digit pincode, an alternate phone other than the main one, a firm only for a
@@ -39,7 +54,7 @@ export async function assertProfile(
   context: ProfileContext,
 ): Promise<void> {
   const problems = profileProblems(
-    { ...input, mainPhone: context.mainPhone },
+    { ...(await bothDates(db, userId, input)), mainPhone: context.mainPhone },
     todayIn(currentCalendar().timeZone),
   );
   const fields = Object.fromEntries(

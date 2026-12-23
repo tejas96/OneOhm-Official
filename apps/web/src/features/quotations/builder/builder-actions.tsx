@@ -17,10 +17,13 @@ import { useCan } from '@/providers/current-user';
  */
 export function BuilderActions({
   input,
+  refused,
   needsApproval,
   onFieldErrors,
 }: {
   readonly input: QuotationInput | null;
+  /** The API refused to price it; the reason shows at the field. */
+  readonly refused: boolean;
   /** The discount is above the limit; approvers' own discounts are approved as they save. */
   readonly needsApproval: boolean;
   readonly onFieldErrors: (errors: Readonly<Record<string, string>>) => void;
@@ -92,7 +95,7 @@ export function BuilderActions({
         <Button
           variant="secondary"
           leadingIcon={<Save />}
-          disabled={!input || save.isPending || save.isSuccess}
+          disabled={!input || refused || save.isPending || save.isSuccess}
           pending={saving}
           onClick={() => run(false)}
         >
@@ -101,7 +104,7 @@ export function BuilderActions({
         <Button
           variant="primary"
           leadingIcon={<Send />}
-          disabled={!input || save.isPending || save.isSuccess}
+          disabled={!input || refused || save.isPending || save.isSuccess}
           pending={sending}
           onClick={() => run(true)}
         >

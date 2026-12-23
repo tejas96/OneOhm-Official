@@ -10,7 +10,8 @@ import { DATABASE, type Database } from '../../config/core.module';
 import { signedCopyChecked } from '../journey/journey-signature';
 import { loanPapersChecked } from '../journey/loan-papers';
 import { logAction } from './customer-action-log';
-import { canUploadDocuments } from './document-access';
+import { canUploadDocuments, canViewDocument } from './document-access';
+import { linksOf } from './document-reach';
 import { presentDocuments } from './document-read';
 import { reaskCount } from './document-request-home';
 import { languageOfPhone, tellChecked } from './document-request-messages';
@@ -28,10 +29,12 @@ export class DocumentCheckService {
   async check(actor: Actor, id: string): Promise<DocumentRecord> {
     if (!canUploadDocuments(actor)) throw forbidden();
     const [paper] = await this.db
-      .select({ name: documents.name, checkedAt: documents.checkedAt })
+      .select()
       .from(documents)
       .where(and(eq(documents.id, id), isNull(documents.removedAt), isNull(documents.replacedAt)));
     if (!paper) throw notFound('That document');
+    // Nobody can say "looks good" about a paper they may not open.
+    if (!canViewDocument(actor, await linksOf(this.db, paper))) throw forbidden();
     if (!paper.checkedAt) await this.db.transaction((tx) => this.markChecked(tx, actor, id));
     const [record] = await presentDocuments(this.db, eq(documents.id, id));
     if (!record) throw notFound('That document');

@@ -23,6 +23,7 @@ export function VendorBankFields({
   savedAccount,
   showRequired = false,
   bare = false,
+  hint,
 }: {
   readonly values: BankValues;
   readonly onChange: (key: keyof BankValues, value: string) => void;
@@ -34,6 +35,8 @@ export function VendorBankFields({
   readonly showRequired?: boolean;
   /** No frame or heading, for forms that already have their own. */
   readonly bare?: boolean;
+  /** What the account is for, when the payee is not a vendor. */
+  readonly hint?: string;
 }) {
   const t = useTranslations('inventory.vendorForm.bank');
   const newNumber = cleanAccountNumber(values.bankAccountNumber) !== '';
@@ -64,7 +67,7 @@ export function VendorBankFields({
       }
     >
       {!bare && <legend className="px-1 type-label text-ink-faint">{t('title')}</legend>}
-      {!bare && <p className="type-body-sm text-ink-faint">{t('hint')}</p>}
+      {!bare && <p className="type-body-sm text-ink-faint">{hint ?? t('hint')}</p>}
       <Field label={t('name')} error={errorOf('name')}>
         <Input
           autoComplete="off"

@@ -3,8 +3,9 @@
 import type { ProjectTask } from '@oneohm/api-contracts';
 import { cn, ResponsiveTable, StatusPill, type TableColumn } from '@oneohm/design-system/web';
 import { Lock, RotateCcw } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { TaskTitleButton } from '../task-panel/task-title-button';
 import { PriorityIcon } from '../tasks/priority-icon';
 import { StaleBadge } from '../tasks/stale-badge';

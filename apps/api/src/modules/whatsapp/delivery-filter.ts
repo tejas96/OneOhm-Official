@@ -20,11 +20,12 @@ export function deliveryStateWhere(state: Delivery['state'] | undefined): SQL | 
 }
 
 /**
- * Who a message went to by name: the customer with that WhatsApp or SMS number, or the
- * person an app alert was for. Written by hand: a one-table select leaves columns unqualified.
+ * Who a message went to by name: the customer (else the team member) with that WhatsApp or SMS
+ * number, or the person an app alert was for. Written by hand: a one-table select leaves columns unqualified.
  */
-const recipientName = sql`coalesce(
+export const recipientName = sql<string | null>`coalesce(
   (select c.name from customers c where c.phone_e164 = ${outbox}.recipient limit 1),
+  (select u.full_name from users u where u.phone_e164 = ${outbox}.recipient limit 1),
   (select coalesce(u.full_name, c.name) from notifications n
     left join users u on u.id = n.user_id
     left join customers c on c.id = n.customer_id

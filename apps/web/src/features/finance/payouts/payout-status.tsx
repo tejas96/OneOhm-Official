@@ -3,7 +3,8 @@
 import type { IncentiveStatusValue } from '@oneohm/api-contracts';
 import { Button, type PillTone, StatusPill, Tooltip } from '@oneohm/design-system/web';
 import { Check, Wallet, X } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import type { PayoutParty, PayoutTarget } from './use-payouts';
 
@@ -23,6 +24,8 @@ export interface PayoutRow {
   readonly approvedBy: { readonly fullName: string } | null;
   /** Commission only: false until the reseller's payout details are complete. */
   readonly payoutReady?: boolean;
+  /** The advance that earned it was taken back, or the project was cancelled. */
+  readonly onHold: boolean;
 }
 
 /** What the tables can do with a row; the tab owns the dialogs and the approve call. */
@@ -32,6 +35,25 @@ export interface PayoutActions {
   readonly onReject: (target: PayoutTarget) => void;
   readonly onPay: (target: PayoutTarget) => void;
   readonly onPayoutDetails: (party: PayoutParty) => void;
+}
+
+/** The line under the status: why it waits, how it was paid, why not, or who approved it. */
+function usePayoutDetail(row: PayoutRow): string | null {
+  const t = useTranslations('finance.payouts');
+  const methodT = useTranslations('finance.methods');
+  const format = useFormatter();
+  if (row.onHold) return t('onHoldWhy');
+  if (row.status === 'rejected') return row.rejectReason;
+  if (row.status === 'approved')
+    return row.approvedBy ? t('approvedBy', { name: row.approvedBy.fullName }) : null;
+  if (row.status !== 'paid' || !row.paidOn) return null;
+  const date = format.dateTime(new Date(`${row.paidOn}T12:00:00`), {
+    day: 'numeric',
+    month: 'short',
+  });
+  return [t('paidOn', { date }), row.paidMethod && methodT(row.paidMethod), row.paidReference]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** Status, how it was paid or why it was turned down, and the next action for finance. */
@@ -50,47 +72,33 @@ export function PayoutStatus({
   const { onApprove, onReject, onPay, onPayoutDetails } = actions;
   const approving = actions.approvingId === target.id;
   const t = useTranslations('finance.payouts');
-  const methodT = useTranslations('finance.methods');
-  const format = useFormatter();
   const canApprove = useCan('finance.approve_payments');
   const canPay = useCan('finance.record_payments');
-  const date = (value: string) =>
-    format.dateTime(new Date(`${value}T12:00:00`), { day: 'numeric', month: 'short' });
-  const detail =
-    row.status === 'paid' && row.paidOn
-      ? [
-          t('paidOn', { date: date(row.paidOn) }),
-          row.paidMethod && methodT(row.paidMethod),
-          row.paidReference,
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : row.status === 'rejected'
-        ? row.rejectReason
-        : row.status === 'approved' && row.approvedBy
-          ? t('approvedBy', { name: row.approvedBy.fullName })
-          : null;
+  const detail = usePayoutDetail(row);
   return (
     <span className="flex flex-col gap-2">
       <span className="flex flex-wrap items-center gap-2">
         <StatusPill size="sm" tone={TONE[row.status]} label={t(`status.${row.status}`)} />
+        {row.onHold && <StatusPill size="sm" tone="atRisk" label={t('onHold')} />}
         {row.status === 'pending' && canApprove && (
           <>
-            <Button
-              size="sm"
-              variant="secondary"
-              leadingIcon={<Check />}
-              pending={approving}
-              onClick={() => onApprove(target)}
-            >
-              {t('approve')}
-            </Button>
+            {!row.onHold && (
+              <Button
+                size="sm"
+                variant="secondary"
+                leadingIcon={<Check />}
+                pending={approving}
+                onClick={() => onApprove(target)}
+              >
+                {t('approve')}
+              </Button>
+            )}
             <Button size="sm" variant="quiet" leadingIcon={<X />} onClick={() => onReject(target)}>
               {t('reject')}
             </Button>
           </>
         )}
-        {row.status === 'approved' && canPay && row.payoutReady !== false && (
+        {row.status === 'approved' && !row.onHold && canPay && row.payoutReady !== false && (
           <Button
             size="sm"
             variant="primary"
@@ -100,7 +108,7 @@ export function PayoutStatus({
             {t('pay')}
           </Button>
         )}
-        {row.status === 'approved' && canPay && row.payoutReady === false && (
+        {row.status === 'approved' && !row.onHold && canPay && row.payoutReady === false && (
           <>
             <Tooltip content={t('payoutMissing')}>
               {/* aria-disabled, not disabled: it keeps hover and focus, so the reason shows. */}

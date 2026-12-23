@@ -10,7 +10,7 @@ import { FAMILY } from '@/copy/family';
 import { CoverCard } from '@/features/help/cover-card';
 import { useChosenProject, useHome } from '@/features/home/use-home';
 import { LanguageCard } from '@/features/language/language-card';
-import { businessChatLink, dialDigits } from '@/lib/journey';
+import { businessChatLink, dialDigits, isLive } from '@/lib/journey';
 import { useCustomer, useSession } from '@/session/session-provider';
 import { ReferralList } from './refer-screen';
 
@@ -70,7 +70,7 @@ export function ProfileScreen() {
         />
       </Card>
 
-      {project ? (
+      {project && isLive(project) ? (
         <Card style={styles.card}>
           <Text variant="titleMd">{FEEDBACK.title}</Text>
           <Text variant="bodySm" tone="secondary">

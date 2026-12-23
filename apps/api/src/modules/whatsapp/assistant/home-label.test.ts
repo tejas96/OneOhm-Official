@@ -11,6 +11,7 @@ describe('home label in customer texts', () => {
       CHAT_LISTS[lang].home.paper('Bill', home),
       CHAT_LISTS[lang].home.problem(home),
       CHAT_LISTS[lang].home.visit(home, '5 Nov'),
+      SEND_LISTS[lang].location.ask(home),
       SEND_LISTS[lang].location.saved(home),
       SEND_LISTS[lang].pay.due('₹100', home),
       VISIT_LISTS[lang].pick.homeLine(home),

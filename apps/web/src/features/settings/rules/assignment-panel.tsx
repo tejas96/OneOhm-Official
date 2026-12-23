@@ -1,7 +1,7 @@
 'use client';
 
 import type { AssignmentRulesRecord } from '@oneohm/api-contracts';
-import { SegmentedControl, Switch } from '@oneohm/design-system/web';
+import { GroupError, SegmentedControl, Switch } from '@oneohm/design-system/web';
 import type { AssignmentStrategy } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
@@ -61,9 +61,7 @@ export function AssignmentPanel() {
             />
           ))}
         </div>
-        {form.fieldErrors.strategy && (
-          <p className="type-body-sm text-overdue">{form.fieldErrors.strategy}</p>
-        )}
+        <GroupError message={form.fieldErrors.strategy} value={draft} />
       </SettingsSection>
       <SaveBar
         dirty={rule.dirty}

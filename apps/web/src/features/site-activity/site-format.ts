@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /** Distances, time on site and clock times the way site activity reads everywhere. */
 export function useSiteFormat() {

@@ -2,28 +2,17 @@
 
 import type { DocumentRecord } from '@oneohm/api-contracts';
 import { Button, Field, Select, Sheet } from '@oneohm/design-system/web';
-import {
-  CUSTOMER_DOCUMENT_CATEGORIES,
-  type CustomerDocumentCategory,
-  isCustomerDocumentCategory,
-  isPersonDocumentCategory,
-} from '@oneohm/domain';
+import { type DocumentCategory, isPersonDocumentCategory } from '@oneohm/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
-import { FOLDER_ICONS } from './document-kinds';
+import { FOLDER_ICONS, folderOf } from './document-kinds';
+import { kindsFor, NO_HOME, startHome } from './move-start';
 import { moveTarget } from './move-target';
 import { useMoveDocument } from './use-document-actions';
 import { useFolderLabel } from './use-labels';
-
-/** The paper's kind when the customer keeps it; an internal kind starts as Other. */
-const kindOfPaper = (document: DocumentRecord): CustomerDocumentCategory =>
-  isCustomerDocumentCategory(document.category) ? document.category : 'other';
-
-/** The "no home" choice, open only to an ID or income paper (the person's). */
-const NO_HOME = 'none';
 
 /**
  * Move / change kind: file a customer's paper on another of their homes (one choice per
@@ -82,9 +71,11 @@ function MoveForm({
     description: one.description,
   }));
   const [picked, setHome] = useState<string | null>(null);
-  const home = picked ?? document.propertyId ?? NO_HOME;
-  const [kind, setKind] = useState<CustomerDocumentCategory>(kindOfPaper(document));
+  const own = folderOf(document);
+  const [kind, setKind] = useState<DocumentCategory>(own);
+  const [asked, setAsked] = useState(false);
   const person = isPersonDocumentCategory(kind);
+  const home = picked ?? startHome(document, homeList, person);
   const options = person ? [...homes, { value: NO_HOME, label: t('noHome') }] : homes;
   // A home no longer in the list (its project cancelled) must be picked again.
   const needsHome = home === NO_HOME ? !person : !homeList.some((one) => one.propertyId === home);
@@ -98,6 +89,8 @@ function MoveForm({
       className="flex flex-col gap-6 px-5 py-6 sm:px-6"
       onSubmit={(event) => {
         event.preventDefault();
+        // The message comes with the click on Move, not before anyone has chosen anything.
+        setAsked(needsHome);
         if (needsHome) return;
         const body = { ...moveTarget(homeList, home), category: kind };
         move.mutate({ id: document.id, body });
@@ -108,17 +101,13 @@ function MoveForm({
           value={kind}
           disabled={move.isPending}
           onValueChange={setKind}
-          options={CUSTOMER_DOCUMENT_CATEGORIES.map((value) => {
+          options={kindsFor(own).map((value) => {
             const Icon = FOLDER_ICONS[value];
             return { value, label: folderLabel(value), icon: <Icon aria-hidden /> };
           })}
         />
       </Field>
-      <Field
-        label={t('home')}
-        error={needsHome && homesQuery.isSuccess ? t('needsHome') : failure}
-        required
-      >
+      <Field label={t('home')} error={asked && needsHome ? t('needsHome') : failure} required>
         <Select
           value={options.some((option) => option.value === home) ? home : undefined}
           placeholder={t('homePlaceholder')}
@@ -131,7 +120,12 @@ function MoveForm({
         <Button type="button" variant="quiet" disabled={move.isPending} onClick={onClose}>
           {t('cancel')}
         </Button>
-        <Button type="submit" variant="primary" pending={move.isPending} disabled={needsHome}>
+        <Button
+          type="submit"
+          variant="primary"
+          pending={move.isPending}
+          disabled={!homesQuery.isSuccess}
+        >
           {t('save')}
         </Button>
       </div>

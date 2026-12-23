@@ -5,6 +5,7 @@ import {
   Button,
   Checkbox,
   Field,
+  GroupError,
   Input,
   Sheet,
   Textarea,
@@ -137,9 +138,7 @@ export function AnnouncementSheet({
                 />
               ))}
           </div>
-          {form.fieldErrors.audienceRoleKeys && (
-            <p className="type-body-sm text-overdue">{form.fieldErrors.audienceRoleKeys}</p>
-          )}
+          <GroupError message={form.fieldErrors.audienceRoleKeys} value={audience} />
         </fieldset>
         <FormError message={form.error} />
       </form>

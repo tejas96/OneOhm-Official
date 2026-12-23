@@ -16,7 +16,7 @@ import { eq } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { loadCalendar } from '../../common/calendar';
-import { conflict, invalid, notFound } from '../../common/http/errors';
+import { invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { assertVariantOffered } from '../business-settings/project-variant-check';
 import { syncWorkOrders } from '../contractors/work-order-sync';
@@ -34,6 +34,7 @@ import { fillSiteDiscom } from './project-site-discom';
 import { tellProjectStarted } from './project-started-message';
 import { resolveProjectTeam, saveProjectTeam, type TeamChoice } from './project-team';
 import { checkManagerCandidate } from './project-team-rules';
+import { quotationToStart } from './quotation-to-start';
 import { loadAssigneeCandidates, loadTaskLibrary } from './task-library.loader';
 import { tellTeam } from './task-notices';
 
@@ -79,28 +80,6 @@ export class ProjectCreationService {
     private readonly aadhaar: CustomerAadhaarService,
   ) {}
 
-  private async acceptedQuotation(quotationId: string) {
-    const [quotation] = await this.db
-      .select()
-      .from(quotations)
-      .where(eq(quotations.id, quotationId))
-      .limit(1);
-    if (!quotation) throw notFound('That quotation');
-    if (quotation.status !== 'accepted')
-      throw conflict('Only an accepted quotation can become a project.', 'not_accepted');
-    const [existing] = await this.db
-      .select({ id: projects.id })
-      .from(projects)
-      .where(eq(projects.quotationId, quotation.id))
-      .limit(1);
-    if (existing)
-      throw conflict(
-        'A project already exists for this quotation.',
-        `project_exists:${existing.id}`,
-      );
-    return quotation;
-  }
-
   private async parts(quotation: typeof quotations.$inferSelect) {
     const [property] = await this.db
       .select()
@@ -122,7 +101,7 @@ export class ProjectCreationService {
   }
 
   async create(actor: Actor, input: NewProject): Promise<CreatedProject> {
-    const quotation = await this.acceptedQuotation(input.quotationId);
+    const quotation = await quotationToStart(this.db, input.quotationId);
     // The bank cannot lend more than the project costs; the schedule would cap it quietly.
     if (input.loan && input.loanPaise > quotation.totalPaise)
       throw invalid('The loan is more than the project price.', {
@@ -160,6 +139,8 @@ export class ProjectCreationService {
 
     await checkManagerCandidate(this.db, managerUserId);
     return this.db.transaction(async (tx) => {
+      // Two people pressing Create at once: the second waits here, then finds the first's.
+      await quotationToStart(tx, input.quotationId, { lock: true });
       const code = await nextCode(tx, input.startDate.slice(0, 4));
       // QA F48: "Farm" alone hides whose farm it is in lists and on phones.
       const name =
@@ -236,15 +217,15 @@ export class ProjectCreationService {
       );
       if (partner) await setUpProjectLoan(tx, project.id, partner, actor.userId);
 
-      const facts = {
-        ...initialFacts(customer, property, quotation, panel, inverters, input.startDate),
-        ...this.aadhaar.reportFact(customer.aadhaarEnc),
-      };
-      await tx
-        .insert(projectFacts)
-        .values(
-          Object.entries(facts).map(([key, value]) => ({ projectId: project.id, key, value })),
-        );
+      const facts = Object.entries(
+        initialFacts(customer, property, quotation, panel, inverters, input.startDate),
+      ).map(([key, value]) => ({ key, value }));
+      await tx.insert(projectFacts).values(
+        [...facts, ...this.aadhaar.reportFacts(customer.aadhaarEnc)].map((fact) => ({
+          projectId: project.id,
+          ...fact,
+        })),
+      );
       await tx.insert(projectActivities).values({
         projectId: project.id,
         kind: 'created',

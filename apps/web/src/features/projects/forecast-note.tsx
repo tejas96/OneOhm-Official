@@ -3,7 +3,8 @@
 import type { ProjectSummary } from '@oneohm/api-contracts';
 import { cn } from '@oneohm/design-system/web';
 import { CalendarClock } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /**
  * The expected finish in one line, with the rule behind it on hover: the last open

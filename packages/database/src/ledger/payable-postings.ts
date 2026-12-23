@@ -38,6 +38,7 @@ export async function postPayableApproved(
       party: payable.party,
       amountPaise: payable.amountPaise,
       tdsPaise: payable.tdsPaise,
+      costKind: payable.costKind,
     }),
   });
 }

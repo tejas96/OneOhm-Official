@@ -2,31 +2,29 @@
 
 import type { Person, Role } from '@oneohm/api-contracts';
 import { Button, Sheet, Switch, useToast } from '@oneohm/design-system/web';
+import { signInOutOfReach } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { UserRoundMinus } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { useWorkforceSettings } from '@/features/settings/workforce/use-workforce-settings';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { useCan, useCurrentUser } from '@/providers/current-user';
-import {
-  PersonWorkFields,
-  parseBase,
-  type WorkDraft,
-  workBodyFrom,
-  workDraftFrom,
-} from './capacity/person-work-fields';
+import { PersonWorkFields } from './capacity/person-work-fields';
+import { parseBase, type WorkDraft, workDraftFrom } from './capacity/work-draft';
+import { personChanges } from './edit-person-changes';
 import { MonthlyPayField } from './monthly-pay-field';
-import { bodyFrom, draftFrom, EMPTY_PERSON, PersonFields } from './person-fields';
+import { draftFrom, EMPTY_PERSON } from './person-draft';
+import { PersonFields } from './person-fields';
 import { PersonPhoto } from './profile/person-photo';
 import {
-  changedProfile,
   EMPTY_PROFILE,
   problemMessages,
-  profileBodyFrom,
   profileDraftFrom,
   profileDraftProblems,
   ticksReseller,
@@ -62,8 +60,9 @@ export function EditPersonSheet({
   const form = useApiForm();
   const [draft, setDraft] = useState(EMPTY_PERSON);
   const [profile, setProfile] = useState(EMPTY_PROFILE);
-  const [loadedProfile, setLoadedProfile] = useState(EMPTY_PROFILE);
-  const [problems, setProblems] = useState<Record<string, string>>({});
+  /** The person as the sheet opened: only what was changed here is saved. */
+  const [loaded, setLoaded] = useState<Person | null>(null);
+  const [problems, setProblems] = useFoundChecks();
   const [onLeave, setOnLeave] = useState(false);
   const [skills, setSkills] = useState<string[]>([]);
   const [work, setWork] = useState<WorkDraft>({
@@ -82,7 +81,7 @@ export function EditPersonSheet({
     if (!person) return;
     setDraft(draftFrom(person));
     setProfile(profileDraftFrom(person));
-    setLoadedProfile(profileDraftFrom(person));
+    setLoaded(person);
     setProblems({});
     setOnLeave(person.onLeave);
     setSkills(person.skills);
@@ -92,10 +91,13 @@ export function EditPersonSheet({
   }, [person?.id, reset]);
   const reseller = ticksReseller(roles, draft.roleIds);
   const joinedOn = person?.profile?.joinedOn;
+  // The server refuses it too: whoever sets the mobile number can sign in as that person.
+  const heldRoles = roles.filter((role) => person?.roles.some((held) => held.id === role.id));
+  const signInLocked = signInOutOfReach(new Set(me.capabilities), heldRoles).length > 0;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!person || parseBase(work.base) === 'invalid') return;
+    if (!person || !loaded || parseBase(work.base) === 'invalid') return;
     const found = profileDraftProblems(profile, {
       mainPhone: draft.phone,
       reseller,
@@ -103,18 +105,11 @@ export function EditPersonSheet({
     });
     setProblems(found);
     if (Object.keys(found).length > 0) return;
-    const body = {
-      ...bodyFrom(draft),
-      profile: changedProfile(
-        profileBodyFrom(profile, reseller),
-        profileBodyFrom(loadedProfile, reseller),
-      ),
-      onLeave,
-      skills,
-      ...workBodyFrom(work),
-      // Sent only when it changed: each change starts a new pay from today in the pay history.
-      ...(mayEditPay && pay !== (person.monthlyPayPaise ?? null) ? { monthlyPayPaise: pay } : {}),
-    } as const;
+    const body = personChanges(
+      { draft, profile, onLeave, skills, work, pay: mayEditPay ? pay : undefined },
+      loaded,
+      reseller,
+    );
     await form.run(
       () =>
         withFirmCodeField(
@@ -179,7 +174,13 @@ export function EditPersonSheet({
         )}
         <section className="flex flex-col gap-4">
           <h3 className="type-overline text-ink-faint uppercase">{t('details')}</h3>
-          <PersonFields draft={draft} onChange={setDraft} roles={roles} errors={errors} />
+          <PersonFields
+            draft={draft}
+            onChange={setDraft}
+            roles={roles}
+            errors={errors}
+            signInLocked={signInLocked}
+          />
         </section>
         <ProfileSections
           draft={profile}
@@ -219,7 +220,7 @@ export function EditPersonSheet({
             label={t('onLeave')}
             description={t('onLeaveHint')}
           />
-          {person && (
+          {person && !signInLocked && (
             <div className="mt-3 flex flex-col">
               <RequireNewPassword person={person} />
             </div>

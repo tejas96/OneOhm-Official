@@ -25,6 +25,9 @@ export function OrderAdvances({ order }: { readonly order: PurchaseOrderDetail }
   const [recording, setRecording] = useState(false);
   const advances = useAdvances('all', order.id, canSee);
   const live = (advances.data ?? []).filter((row) => row.status !== 'cancelled');
+  // Paid for goods that will not come: the vendor owes it back.
+  const ended = order.status === 'cancelled' || order.status === 'closed';
+  const stuck = ended ? live.reduce((sum, row) => sum + row.openPaise, 0) : 0;
   const advanceable = order.status === 'sent' || order.status === 'partly_received';
   if (!canSee || (live.length === 0 && !(canRecord && advanceable))) return null;
 
@@ -65,10 +68,23 @@ export function OrderAdvances({ order }: { readonly order: PurchaseOrderDetail }
                     {t('adjusted', { amount: formatInr(advance.adjustedPaise) })}
                   </span>
                 )}
+                {advance.refundedPaise > 0 && (
+                  <span className="type-label text-ink-faint">
+                    {t('returned', { amount: formatInr(advance.refundedPaise) })}
+                  </span>
+                )}
               </span>
             </li>
           ))}
         </ul>
+      )}
+      {stuck > 0 && (
+        <p className="type-body-sm text-at-risk">
+          {t('stuck', { amount: formatInr(stuck) })}{' '}
+          <Link href="/finance?tab=advances" className="underline underline-offset-4">
+            {t('stuckLink')}
+          </Link>
+        </p>
       )}
       <RecordAdvanceDialog
         open={recording}

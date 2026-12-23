@@ -88,6 +88,7 @@ export async function contractsOf(
       pricePaise: contract.pricePaise,
       note: contract.note,
       state: amcState({ ...contract, cancelled: contract.cancelledAt !== null }, today),
+      cancelReason: contract.cancelReason,
       soldBy,
       createdAt: contract.createdAt.toISOString(),
       visits: visits

@@ -2,6 +2,7 @@ import type { Person } from '@oneohm/api-contracts';
 import {
   type DatabaseExecutor,
   leaveRequests,
+  onWantedProject,
   projectTasks,
   roles,
   userRoles,
@@ -54,7 +55,13 @@ export async function readPeople(
       db
         .select({ userId: projectTasks.assigneeUserId, open: sql<number>`count(*)::int` })
         .from(projectTasks)
-        .where(and(inArray(projectTasks.assigneeUserId, ids), ne(projectTasks.status, 'completed')))
+        .where(
+          and(
+            inArray(projectTasks.assigneeUserId, ids),
+            ne(projectTasks.status, 'completed'),
+            onWantedProject,
+          ),
+        )
         .groupBy(projectTasks.assigneeUserId),
       db
         .select({

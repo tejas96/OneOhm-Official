@@ -30,7 +30,7 @@ import {
 } from '@oneohm/domain';
 import { titleCaseName, todayIn } from '@oneohm/shared';
 import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { alertProposed, markDone, markMissed } from './visit-closing';
+import { alertProposed, closeFinished, markMissed } from './visit-closing';
 import { claimAlert, type Row } from './visit-row';
 
 const PER_TICK = 200;
@@ -101,7 +101,7 @@ export async function queueVisitReminders(
 
 /** What one open visit is due for this tick; true when it did something. */
 async function step(db: Database, row: Row, now: Date, cal: BusinessCalendar): Promise<boolean> {
-  if (row.finished && row.status !== 'proposed') return markDone(db, row, now);
+  if (row.finished) return closeFinished(db, row, now, cal.timeZone);
   if (row.status === 'missed') return false;
   if (visitMissed(row.day, now, cal)) return markMissed(db, row, now);
   if (row.status === 'proposed') return alertProposed(db, row, now, cal);

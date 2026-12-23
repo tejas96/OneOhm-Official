@@ -8,7 +8,7 @@ import {
   projects,
 } from '@oneohm/database';
 import { formatInr } from '@oneohm/shared';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import { proofReceived } from '../../send-to-customer/pay-actions';
 import { filePaper } from '../file-paper';
 import { answersRequests, type KeptFile } from './kept-files';
@@ -58,6 +58,7 @@ export async function takePaymentProof(
     .where(
       and(
         eq(projects.customerId, customerId),
+        ne(projects.status, 'cancelled'),
         eq(paymentMilestones.payer, 'customer'),
         inArray(paymentMilestones.status, ['due', 'partly_paid']),
       ),

@@ -148,7 +148,12 @@ export function ReceiveDialog({
         <FormError message={errors.lines ? t('nothing') : form.error} />
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={t('receivedOn')} error={errors.receivedOn} required>
-            <Input type="date" value={receivedOn} onChange={(e) => setReceivedOn(e.target.value)} />
+            <Input
+              type="date"
+              max={todayIn()}
+              value={receivedOn}
+              onChange={(e) => setReceivedOn(e.target.value)}
+            />
           </Field>
           <Field label={t('location')} error={errors.locationId}>
             <Select
@@ -166,6 +171,7 @@ export function ReceiveDialog({
           <Field label={t('invoiceDate')} error={errors.vendorInvoiceDate}>
             <Input
               type="date"
+              max={todayIn()}
               value={invoiceDate}
               onChange={(e) => setInvoiceDate(e.target.value)}
             />

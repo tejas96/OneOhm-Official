@@ -34,7 +34,7 @@ export function SetPasswordForm() {
   const [password, setPassword] = useState('');
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [firstSentAt, setFirstSentAt] = useState<number | null>(null);
-  const [pending, setPending] = useState<'send' | 'resend' | 'save' | null>(null);
+  const [pending, setPending] = useState<'send' | 'resend' | 'check' | 'save' | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sinceSent = useSecondsSince(sentAt);
@@ -79,12 +79,23 @@ export function SetPasswordForm() {
     }
   };
 
-  const checkCode = () => {
-    if (code.length !== 6) {
+  const checkCode = async () => {
+    if (code.length !== 6 || !mobile) {
       setFieldError(t('code.invalid'));
       return;
     }
-    go('password');
+    setPending('check');
+    setFieldError(null);
+    setError(null);
+    try {
+      await expectStatus(api.auth.checkPasswordCode({ body: { phone: mobile, code } }), 200);
+      go('password');
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.code === 'bad_code') setFieldError(caught.message);
+      else failed(caught, 'code');
+    } finally {
+      setPending(null);
+    }
   };
 
   const save = async () => {
@@ -145,8 +156,8 @@ export function SetPasswordForm() {
               code={code}
               onCode={setCode}
               error={fieldError}
-              pending={false}
-              onSubmit={checkCode}
+              pending={pending === 'check'}
+              onSubmit={() => void checkCode()}
               resendIn={Math.max(0, RESEND_AFTER_SECONDS - sinceSent)}
               resending={pending === 'resend'}
               onResend={() => void sendCode(true)}

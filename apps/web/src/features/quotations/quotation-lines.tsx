@@ -4,7 +4,8 @@ import type { QuotationPreview, QuotationTotals } from '@oneohm/api-contracts';
 import { Badge, cn } from '@oneohm/design-system/web';
 import { LINE_CATEGORIES } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 type Line = QuotationPreview['lines'][number];
 

@@ -4,7 +4,8 @@ import type { WorkingTimeSaved } from '@oneohm/api-contracts';
 import { IconButton } from '@oneohm/design-system/web';
 import { rangeText } from '@oneohm/domain';
 import { TriangleAlert, X } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 type Outside = WorkingTimeSaved['outside'];
 

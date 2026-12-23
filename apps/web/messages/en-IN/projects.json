@@ -133,7 +133,8 @@
         "heldByChange": "{request} is holding {count, plural, one {# task} other {# tasks}}.",
         "waiting": "Waiting on {party} {days, plural, =0 {since today} one {for # day} other {for # days}}.",
         "dueSoonOne": "“{task}” is due {date} and has not started.",
-        "dueSoonMany": "{count} tasks are due by tomorrow and have not started."
+        "dueSoonMany": "{count} tasks are due by tomorrow and have not started.",
+        "cancelled": "This project is cancelled. No work or payment is open on it. The reason is in Activity. Refund any money received from the Payments tab."
       },
       "tabs": {
         "label": "Project sections",
@@ -385,7 +386,8 @@
       "recorded": {
         "title": "Recorded details",
         "description": "Every detail this project has, from its tasks, the reports or the old app.",
-        "empty": "No details recorded yet. Tasks record them as they are done."
+        "empty": "No details recorded yet. Tasks record them as they are done.",
+        "yes": "Yes"
       },
       "factsSaved": "Report details saved",
       "submittedDone": "{name} marked as submitted",
@@ -589,6 +591,16 @@
       "low": "Low",
       "set": "Set priority",
       "failed": "Could not change the priority"
+    },
+    "cancel": {
+      "button": "Cancel project",
+      "title": "Cancel {code}?",
+      "body": "All work on it stops. Its tasks leave everyone’s lists, open requests and visits to the customer close, reserved material goes back to the store, and nothing stays due. Money already received stays on record, so you can refund it. This cannot be undone.",
+      "reason": "Why is it cancelled?",
+      "reasonHint": "The team sees this in the activity.",
+      "keep": "Keep the project",
+      "confirm": "Cancel project",
+      "done": "{code} is cancelled"
     }
   }
 }

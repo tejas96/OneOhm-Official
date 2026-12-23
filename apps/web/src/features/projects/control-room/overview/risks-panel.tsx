@@ -3,8 +3,9 @@
 import type { ProjectTask } from '@oneohm/api-contracts';
 import { Card, CardHeader, cn } from '@oneohm/design-system/web';
 import { CircleAlert, FileCog, Hourglass, type LucideIcon, UserRoundX } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { changeRequestsHolding, type ProjectSignals } from '../room-signals';
 
 const MAX_TASKS = 3;

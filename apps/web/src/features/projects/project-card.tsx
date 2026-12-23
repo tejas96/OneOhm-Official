@@ -5,8 +5,9 @@ import { cn, listItemEnter, StageTracker, StatusPill } from '@oneohm/design-syst
 import { formatKwp } from '@oneohm/shared';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { projectSwatch } from './control-room/room-stages';
 import { ForecastNote } from './forecast-note';
 import { attentionReason, stagesFromSummary } from './project-presentation';

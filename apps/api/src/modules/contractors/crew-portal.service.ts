@@ -28,18 +28,24 @@ type PayableRow = typeof payables.$inferSelect;
 export class CrewPortalService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  private orders(contractorId: string) {
+  /** Money already paid stays visible when its work order is cancelled later. */
+  private orders(contractorId: string, withCancelled = false) {
     return this.db
       .select({ order: workOrders, projectCode: projects.code, projectName: projects.name })
       .from(workOrders)
       .innerJoin(projects, eq(projects.id, workOrders.projectId))
-      .where(and(eq(workOrders.contractorId, contractorId), ne(workOrders.status, 'cancelled')))
+      .where(
+        and(
+          eq(workOrders.contractorId, contractorId),
+          withCancelled ? undefined : ne(workOrders.status, 'cancelled'),
+        ),
+      )
       .orderBy(desc(workOrders.createdAt));
   }
 
   async payments(actor: Actor): Promise<CrewPayments> {
     const contractor = await crewContractor(this.db, actor);
-    const orders = await this.orders(contractor.id);
+    const orders = await this.orders(contractor.id, true);
     const advances = orders.length
       ? await this.db
           .select({
@@ -74,9 +80,12 @@ export class CrewPortalService {
           .select()
           .from(payables)
           .where(
-            inArray(
-              payables.id,
-              links.map((link) => link.payableId),
+            and(
+              inArray(
+                payables.id,
+                links.map((link) => link.payableId),
+              ),
+              ne(payables.status, 'cancelled'),
             ),
           )
       : [];
@@ -102,7 +111,12 @@ export class CrewPortalService {
     const contractor = await crewContractor(this.db, actor);
     const orders = await this.orders(contractor.id);
     const performance = (await contractorPerformance(this.db, [contractor.id])).get(contractor.id);
-    const projectIds = [...new Set(orders.map((row) => row.order.projectId))];
+    // A rating of the whole journey says nothing about a crew whose work is still open (QA A-89).
+    const projectIds = [
+      ...new Set(
+        orders.filter((row) => row.order.status === 'completed').map((row) => row.order.projectId),
+      ),
+    ];
     const ratings = projectIds.length
       ? await this.db
           .select({

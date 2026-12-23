@@ -71,6 +71,22 @@ export async function waitingDays(
   return days;
 }
 
+/**
+ * Quotations that took this step in the period. A revision is the same order, so its number
+ * counts once, on its first time, exactly as the Sales report counts it (QA A-71).
+ */
+function orders(
+  db: Database,
+  step: typeof quotations.sentAt | typeof quotations.acceptedAt,
+  since: Date,
+) {
+  return db
+    .select({ number: quotations.number })
+    .from(quotations)
+    .groupBy(quotations.number)
+    .having(sql`min(${step}) >= ${since.toISOString()}::timestamptz`);
+}
+
 /** Sales in the period: new leads, how far they got, quotations sent and accepted. */
 export async function pipeline(
   db: Database,
@@ -79,8 +95,8 @@ export async function pipeline(
   const since = indiaStart(scope.start);
   const [leadRows, sent, accepted] = await Promise.all([
     db.select({ stage: leads.stage }).from(leads).where(gte(leads.createdAt, since)),
-    db.select({ id: quotations.id }).from(quotations).where(gte(quotations.sentAt, since)),
-    db.select({ id: quotations.id }).from(quotations).where(gte(quotations.acceptedAt, since)),
+    orders(db, quotations.sentAt, since),
+    orders(db, quotations.acceptedAt, since),
   ]);
   return {
     leads: leadRows.length,

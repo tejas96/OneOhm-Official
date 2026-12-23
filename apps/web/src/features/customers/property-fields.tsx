@@ -65,7 +65,7 @@ export function PropertyFields({
       <Field label={t('label')} hint={t('labelHint')} required error={errors('label')}>
         <Input name="label" defaultValue={text('label') ?? defaultLabel ?? t('labelDefault')} />
       </Field>
-      <Field label={t('floors')} error={errors('floors')}>
+      <Field label={t('floors')} hint={t('floorsHint')} error={errors('floors')}>
         <Input
           name="floors"
           type="number"
@@ -186,7 +186,9 @@ export function readPropertyForm(data: FormData): PropertyInput {
     return Number.isFinite(value) ? value : null;
   };
   const category = text('subsidyCategory') as SubsidyCategory;
-  const loadKw = Number.parseFloat(text('sanctionedLoadKw').replace(',', '.'));
+  const load = text('sanctionedLoadKw').replace(',', '.');
+  // Text that is not a size goes as 0, so the API answers with a message on the box.
+  const loadW = /^\d+(\.\d+)?$/.test(load) ? Math.round(Number(load) * 1000) : 0;
   const phase = text('phase');
   const locationSource = readLocationSource(data);
   return {
@@ -202,7 +204,7 @@ export function readPropertyForm(data: FormData): PropertyInput {
     discomOfficeId: readOffice(data),
     consumerNumber: orNull('consumerNumber'),
     meterHolderName: orNull('meterHolderName'),
-    sanctionedLoadW: Number.isFinite(loadKw) && loadKw > 0 ? Math.round(loadKw * 1000) : null,
+    sanctionedLoadW: load ? loadW : null,
     phase: phase === 'single' || phase === 'three' ? phase : null,
     meterInSocietyName: category === 'society' ? text('meterInSocietyName') === 'true' : null,
     floors: whole('floors') ?? 1,

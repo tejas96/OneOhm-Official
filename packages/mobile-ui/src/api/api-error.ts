@@ -1,3 +1,5 @@
+import { noteSaveErrors } from '@oneohm/design-system/forms';
+
 /** A failed API call, carrying the server's sentence and any field messages. */
 export class ApiError extends Error {
   constructor(
@@ -25,6 +27,7 @@ export function apiErrorFrom(status: number, body: unknown): ApiError {
     typeof data.fieldErrors === 'object' && data.fieldErrors !== null
       ? (data.fieldErrors as Record<string, string>)
       : {};
+  noteSaveErrors(fieldErrors);
   return new ApiError(
     status,
     message,

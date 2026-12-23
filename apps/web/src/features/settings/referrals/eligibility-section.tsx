@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReferralProgram, ReferralProgramInput } from '@oneohm/api-contracts';
-import { Checkbox, Field, Input } from '@oneohm/design-system/web';
+import { Checkbox, Field, GroupError, Input } from '@oneohm/design-system/web';
 import { PROJECT_TYPES, type ProjectType } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { SettingsSection } from '../settings-section';
@@ -43,9 +43,7 @@ export function EligibilitySection({
         <p className="type-body-sm text-ink-faint">
           {draft.eligibleTypes.length === 0 ? t('allTypes') : t('someTypes')}
         </p>
-        {errors.eligibleTypes && (
-          <p className="type-body-sm text-overdue">{errors.eligibleTypes}</p>
-        )}
+        <GroupError message={errors.eligibleTypes} value={draft.eligibleTypes} />
       </fieldset>
       <Field
         label={t('shareNumber')}

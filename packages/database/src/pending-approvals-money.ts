@@ -1,8 +1,9 @@
-import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { DatabaseExecutor } from './client';
 import type { PendingApprovalRow } from './pending-approvals';
 import { bankPayoutRows } from './pending-approvals-payouts';
 import { rewardRows } from './pending-approvals-rewards';
+import { priceCutPaise, priceCutWaits } from './price-cut-approval';
 import { readableDay } from './readable-day';
 import { customers } from './schema/crm.schema';
 import { payables } from './schema/finance.schema';
@@ -17,7 +18,7 @@ import { travelReviewersOf } from './travel-approvers';
 const iso = (value: Date) => value.toISOString();
 const noProject = { projectId: null, projectCode: null } as const;
 
-/** Discounts over the limit in Settings that nobody has approved yet (PRD 3.9). */
+/** Price cuts over the limit in Settings that nobody has approved yet (PRD 3.9). */
 async function discountRows(db: DatabaseExecutor): Promise<PendingApprovalRow[]> {
   const rows = await db
     .select({
@@ -26,37 +27,24 @@ async function discountRows(db: DatabaseExecutor): Promise<PendingApprovalRow[]>
       by: quotations.createdByUserId,
       number: quotations.number,
       revision: quotations.revision,
-      amount: quotations.discountPaise,
-      snapshot: quotations.snapshot,
+      amount: priceCutPaise,
       customer: customers.name,
       name: users.fullName,
     })
     .from(quotations)
     .innerJoin(customers, eq(customers.id, quotations.customerId))
     .leftJoin(users, eq(users.id, quotations.createdByUserId))
-    .where(
-      and(
-        inArray(quotations.status, ['draft', 'sent']),
-        isNull(quotations.discountApprovedByUserId),
-        ne(quotations.discountPaise, 0),
-      ),
-    );
-  return rows
-    .filter(
-      (row) =>
-        (row.snapshot as { discountNeedsApproval?: boolean } | null)?.discountNeedsApproval ===
-        true,
-    )
-    .map((row) => ({
-      ...noProject,
-      kind: 'discount',
-      id: row.id,
-      requestedAt: iso(row.at),
-      requestedByUserId: row.by,
-      amountPaise: row.amount,
-      subject: `${row.number}${row.revision > 1 ? ` (rev ${row.revision})` : ''} · ${row.customer}`,
-      requesterName: row.name,
-    }));
+    .where(priceCutWaits);
+  return rows.map((row) => ({
+    ...noProject,
+    kind: 'discount',
+    id: row.id,
+    requestedAt: iso(row.at),
+    requestedByUserId: row.by,
+    amountPaise: row.amount,
+    subject: `${row.number}${row.revision > 1 ? ` (rev ${row.revision})` : ''} · ${row.customer}`,
+    requesterName: row.name,
+  }));
 }
 
 async function claimRows(db: DatabaseExecutor): Promise<PendingApprovalRow[]> {

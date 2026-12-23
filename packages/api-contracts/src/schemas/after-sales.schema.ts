@@ -133,6 +133,8 @@ export const amcContractSchema = z.object({
   pricePaise: paiseSchema,
   note: z.string().nullable(),
   state: z.enum(AMC_STATES),
+  /** Why it was cancelled; null while it runs and for older cancelled ones. */
+  cancelReason: z.string().nullable().optional(),
   soldBy: z.string().nullable(),
   createdAt: instantSchema,
   visits: z.array(amcVisitSchema),
@@ -146,6 +148,11 @@ export const amcSaleInputSchema = z.object({
   note: noteSchema.optional(),
 });
 export type AmcSaleInput = z.infer<typeof amcSaleInputSchema>;
+
+/** A cancelled AMC cannot come back, so the reason is kept. */
+export const amcCancelInputSchema = z.object({
+  reason: z.string().trim().min(3, 'Say why it is cancelled.').max(300),
+});
 
 export const projectAfterSalesSchema = z.object({
   /** When testing and commissioning finished; warranties start then. */

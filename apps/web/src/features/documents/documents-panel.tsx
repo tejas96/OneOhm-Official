@@ -164,7 +164,7 @@ export function DocumentsPanel({
               <DocumentRow
                 key={document.id}
                 document={document}
-                canReplace={rights.manage}
+                canReplace={rights.manage && document.source !== 'system'}
                 canDownload={rights.download}
                 onChanged={refresh}
               />

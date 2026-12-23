@@ -9,15 +9,17 @@ import {
   resellerPayoutDetails,
   users,
 } from '@oneohm/database';
-import { payoutDetailsComplete } from '@oneohm/domain';
+import { type CashSource, payoutDetailsComplete } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { and, desc, eq } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
-import { assertNotFuture } from '../../common/dates';
+import { assertMoneyDate } from '../../common/dates';
 import { conflict, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { bookCashSource, cashMissing, cashOutOf } from '../finance/cash-source';
+import { assertNotOnHold, onHoldIds } from '../referrals/event-lapsed';
 import { outMethod, statusCondition } from '../referrals/incentive-shared';
 import { evaluateCommissions } from './commission-evaluation';
 import { announceCommission } from './commission-messages';
@@ -61,9 +63,14 @@ export class CommissionEntriesService {
         ),
       )
       .orderBy(desc(commissionEntries.earnedAt));
+    const held = await onHoldIds(
+      this.db,
+      rows.map((row) => row.entry),
+    );
     return rows.map(({ entry, reseller, approver, projectCode, customerName, payout }) => ({
       id: entry.id,
       status: entry.status,
+      onHold: held.has(entry.id),
       amountPaise: entry.amountPaise,
       qualifyingEvent: entry.qualifyingEvent,
       earnedAt: entry.earnedAt.toISOString(),
@@ -115,16 +122,22 @@ export class CommissionEntriesService {
   }
 
   async pay(actor: Actor, id: string, input: PayoutInput): Promise<CommissionEntry> {
-    assertNotFuture(input.paidOn, 'paidOn');
+    assertMoneyDate(input.paidOn, 'paidOn');
     await this.requirePayoutDetails(id);
-    await this.step(actor, id, 'approved', {
-      status: 'paid',
-      paidAt: new Date(),
-      paidOn: input.paidOn,
-      paidMethod: input.method,
-      paidReference: input.reference ?? null,
-      paidByUserId: actor.userId,
-    });
+    await this.step(
+      actor,
+      id,
+      'approved',
+      {
+        status: 'paid',
+        paidAt: new Date(),
+        paidOn: input.paidOn,
+        paidMethod: input.method,
+        paidReference: input.reference ?? null,
+        paidByUserId: actor.userId,
+      },
+      input.cashFrom,
+    );
     return this.get(id);
   }
 
@@ -155,18 +168,25 @@ export class CommissionEntriesService {
     id: string,
     from: Status,
     change: Partial<typeof commissionEntries.$inferInsert> & { status: Status },
+    cashFrom?: CashSource,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [updated] = await tx
         .update(commissionEntries)
         .set({ ...change, updatedAt: new Date() })
         .where(and(eq(commissionEntries.id, id), eq(commissionEntries.status, from)))
-        .returning({ amountPaise: commissionEntries.amountPaise });
+        .returning();
       if (!updated) throw await this.notReady(id, from);
+      if (change.status !== 'rejected') await assertNotOnHold(tx, updated);
       if (change.status === 'approved') {
         await postIncentiveApproved(tx, 'commission', id, actor.userId);
       }
-      if (change.status === 'paid') await postIncentivePaid(tx, 'commission', id, actor.userId);
+      if (change.status === 'paid') {
+        const cash = cashOutOf(updated, cashFrom);
+        const missing = await cashMissing(tx, cash);
+        await bookCashSource(tx, cash, missing, { id, userId: actor.userId });
+        await postIncentivePaid(tx, 'commission', id, actor.userId);
+      }
       await recordAudit(tx, actor.userId, `commission.${change.status}`, 'commission', id, {
         amountPaise: updated.amountPaise,
         ...(change.paidMethod ? { method: change.paidMethod } : {}),

@@ -6,10 +6,11 @@ import { addDays, todayIn } from '@oneohm/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Phone } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { formatPhone } from '@/lib/format/contact';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const TONE: Readonly<Record<VisitListRow['status'], PillTone>> = {
   proposed: 'review',
@@ -152,7 +153,11 @@ function VisitRow({ row }: { readonly row: VisitListRow }) {
       {row.customerConfirmed && (
         <span className="type-body-sm text-ink-muted">{t('customerConfirmed')}</span>
       )}
-      <StatusPill size="sm" tone={TONE[row.status]} label={t(`status.${row.status}`)} />
+      <StatusPill
+        size="sm"
+        tone={TONE[row.status]}
+        label={t(`status.${row.notNeeded ? 'notNeeded' : row.status}`)}
+      />
     </li>
   );
 }

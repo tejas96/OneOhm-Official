@@ -1,20 +1,18 @@
 'use client';
 
 import type { Property } from '@oneohm/api-contracts';
-import { suggestPanel } from '@oneohm/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
-import { sameRows } from '../inverter-rows-state';
 import {
   type BuilderState,
   EMPTY_BUILDER,
   fromQuotation,
-  suggestInverter,
   toInput,
   withProperty,
 } from './builder-state';
+import { withGpsDistance, withSuggestions } from './builder-suggestions';
 import { useProperty } from './property-summary';
 import type { Catalog } from './system-fields';
 
@@ -98,17 +96,11 @@ export function useBuilder() {
   }, [lead.data]);
 
   const products = catalog.data;
+  const { panelChosen, inverterChosen, subsidyCategory, targetKw, systemType } = state;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what the suggestion is made from
   useEffect(() => {
-    if (!products || state.panelChosen) return;
-    const suggested = suggestPanel(products.panels, state.subsidyCategory)?.id ?? null;
-    if (suggested !== state.panelProductId) patch({ panelProductId: suggested });
-  }, [products, state.panelChosen, state.subsidyCategory, state.panelProductId, patch]);
-
-  useEffect(() => {
-    if (!products || state.inverterChosen) return;
-    const suggested = suggestInverter(products.inverters, state.targetKw, state.systemType);
-    if (!sameRows(suggested, state.inverters)) patch({ inverters: suggested });
-  }, [products, state.inverterChosen, state.targetKw, state.systemType, state.inverters, patch]);
+    if (products) setState((current) => withSuggestions(current, products));
+  }, [products, panelChosen, inverterChosen, subsidyCategory, targetKw, systemType]);
 
   const selectProperty = useCallback((site: Property) => {
     applied.current = { ...applied.current, property: site.id };
@@ -128,10 +120,10 @@ export function useBuilder() {
     staleTime: 5 * 60_000,
   });
   const gpsKm = distance.data?.distanceKm ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when typing is undone
   useEffect(() => {
-    if (gpsKm === null || state.distanceTouched) return;
-    if (state.distanceKm !== String(gpsKm)) patch({ distanceKm: String(gpsKm) });
-  }, [gpsKm, state.distanceTouched, state.distanceKm, patch]);
+    if (gpsKm !== null) setState((current) => withGpsDistance(current, gpsKm));
+  }, [gpsKm, state.distanceTouched]);
 
   const input = useMemo(() => toInput(state), [state]);
   return {
@@ -141,6 +133,8 @@ export function useBuilder() {
     input,
     catalog,
     revision: revision.data,
+    /** The quotation to revise could not be loaded: an empty form would be a new quote. */
+    revisionFailed: revision.isError ? { error: revision.error, retry: revision.refetch } : null,
     selectProperty,
     clearProperty,
   };

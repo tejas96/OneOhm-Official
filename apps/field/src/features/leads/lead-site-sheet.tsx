@@ -73,7 +73,8 @@ export function LeadSiteSheet({
               subsidyCategory: lead.subsidyCategory,
               consumerNumber: form.consumer.trim() || null,
               discomId,
-              floors: 1,
+              // What the customer told us on WhatsApp; 0 is ground floor only.
+              floors: lead.floors ?? 1,
             },
           },
         }),

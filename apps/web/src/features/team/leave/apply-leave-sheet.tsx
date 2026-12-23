@@ -4,6 +4,7 @@ import type { LeaveBalance } from '@oneohm/api-contracts';
 import {
   Button,
   Field,
+  GroupError,
   Input,
   Select,
   Sheet,
@@ -11,12 +12,14 @@ import {
   Textarea,
   useToast,
 } from '@oneohm/design-system/web';
-import { todayIn } from '@oneohm/shared';
+import { EMERGENCY_LEAVE_BACK_DAYS } from '@oneohm/domain';
+import { addDays, todayIn } from '@oneohm/shared';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { LeaveCoverFields, NO_BACKUP } from './leave-cover-fields';
 import { LeaveImpactPanel } from './leave-impact-panel';
 import { type LeaveWindow, useLeaveImpact, useRefreshLeave } from './use-leave';
@@ -47,6 +50,8 @@ export function ApplyLeaveSheet({
   const toast = useToast();
   const refresh = useRefreshLeave();
   const form = useApiForm();
+  const [missing, setMissing] = useFoundChecks();
+  const checksT = useTranslations('checks');
   const firstKind = kinds[0]?.leaveType ?? '';
   const [draft, setDraft] = useState(() => blank(firstKind));
   const set = (patch: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...patch }));
@@ -55,8 +60,9 @@ export function ApplyLeaveSheet({
   useEffect(() => {
     if (!open) return;
     setDraft(blank(firstKind));
+    setMissing({});
     reset();
-  }, [open, firstKind, reset]);
+  }, [open, firstKind, reset, setMissing]);
 
   const lastDay = draft.toDate || draft.fromDate;
   const singleDay = draft.fromDate !== '' && lastDay === draft.fromDate;
@@ -75,10 +81,14 @@ export function ApplyLeaveSheet({
   const backup = impact.data?.backups.some((person) => person.id === draft.backupUserId)
     ? draft.backupUserId
     : null;
-  const errors = form.fieldErrors;
+  const errors = { ...form.fieldErrors, ...missing };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Only the first day is needed; a missing last day means one day.
+    const found: Record<string, string> = draft.fromDate ? {} : { fromDate: checksT('required') };
+    setMissing(found);
+    if (found.fromDate) return;
     const body = {
       leaveType: draft.leaveType,
       fromDate: draft.fromDate,
@@ -135,7 +145,7 @@ export function ApplyLeaveSheet({
             <Input
               type="date"
               value={draft.fromDate}
-              min={draft.emergency ? undefined : todayIn()}
+              min={addDays(todayIn(), draft.emergency ? -EMERGENCY_LEAVE_BACK_DAYS : 1)}
               onChange={(event) => set({ fromDate: event.target.value })}
             />
           </Field>
@@ -156,7 +166,7 @@ export function ApplyLeaveSheet({
             description={singleDay ? t('halfDayHint') : t('halfDayOneDay')}
             disabled={!singleDay}
           />
-          {errors.halfDay && <p className="type-body-sm text-overdue">{errors.halfDay}</p>}
+          <GroupError message={errors.halfDay} value={draft} />
           <Switch
             checked={draft.emergency}
             onCheckedChange={(emergency) => set({ emergency })}

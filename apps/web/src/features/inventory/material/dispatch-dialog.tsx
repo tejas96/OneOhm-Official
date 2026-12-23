@@ -3,6 +3,7 @@
 import type { ProjectMaterial } from '@oneohm/api-contracts';
 import {
   Button,
+  Checkbox,
   Dialog,
   Field,
   Input,
@@ -39,6 +40,7 @@ export function DispatchDialog({
   const [driverName, setDriverName] = useState('');
   const [driverPhone, setDriverPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [acknowledged, setAcknowledged] = useState(false);
   const [contractorId, setContractorId] = useState(NOBODY);
   const custody = useProjectCustody(material?.projectId ?? null);
   const crews = custody.data?.contractors ?? [];
@@ -51,6 +53,7 @@ export function DispatchDialog({
     setDriverName('');
     setDriverPhone('');
     setNotes('');
+    setAcknowledged(false);
     reset();
   }, [material, reset]);
   // One crew on the project: they are the ones taking it at site.
@@ -74,6 +77,7 @@ export function DispatchDialog({
               driverPhone,
               notes,
               contractorId: contractorId === NOBODY ? null : contractorId,
+              acknowledged,
             },
           }),
           201,
@@ -90,6 +94,7 @@ export function DispatchDialog({
   };
 
   const errors = form.fieldErrors;
+  const warnings = material?.dispatchWarnings ?? [];
   return (
     <Dialog
       open={material !== null}
@@ -98,7 +103,13 @@ export function DispatchDialog({
       description={material ? t('description', { project: material.projectCode }) : undefined}
       autoFocusField
       footer={
-        <Button type="submit" form={formId} variant="primary" pending={form.pending}>
+        <Button
+          type="submit"
+          form={formId}
+          variant="primary"
+          pending={form.pending}
+          disabled={warnings.length > 0 && !acknowledged}
+        >
           {t('save')}
         </Button>
       }
@@ -116,6 +127,7 @@ export function DispatchDialog({
           <Field label={t('date')} error={errors.dispatchedOn} required>
             <Input
               type="date"
+              max={todayIn()}
               value={dispatchedOn}
               onChange={(event) => setDispatchedOn(event.target.value)}
             />
@@ -146,6 +158,22 @@ export function DispatchDialog({
         <Field label={t('notes')} error={errors.notes}>
           <Textarea rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </Field>
+        {warnings.length > 0 && (
+          <div className="flex flex-col gap-3 rounded-2xl bg-at-risk/8 p-4">
+            <p className="type-label font-medium text-at-risk">{t('warnings')}</p>
+            <ul className="flex list-disc flex-col gap-1 pl-5 type-body-sm text-ink">
+              {warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+            <Checkbox
+              checked={acknowledged}
+              onCheckedChange={setAcknowledged}
+              label={t('sendAnyway')}
+              description={t('sendAnywayHint')}
+            />
+          </div>
+        )}
       </form>
     </Dialog>
   );

@@ -3,8 +3,9 @@
 import type { Handover } from '@oneohm/api-contracts';
 import { Button } from '@oneohm/design-system/web';
 import { Check, Printer } from 'lucide-react';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { formatPhone } from '@/lib/format/contact';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { useCompleteHandover } from './use-contact';
 

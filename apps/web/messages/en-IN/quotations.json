@@ -113,7 +113,8 @@
         "effective": "Effective · price",
         "status": "Status",
         "date": "Created"
-      }
+      },
+      "expiredBadge": "Price ended"
     },
     "builder": {
       "back": "Quotations",
@@ -172,7 +173,7 @@
         "structure": "Mounting structure",
         "structureHint": "Sets the structure and labour lines.",
         "floors": "Floors to the roof",
-        "floorsHint": "Sets the default cable run and labour.",
+        "floorsHint": "Above the ground floor. 0 means ground floor only. Sets the default cable run and labour.",
         "distance": "Distance from our base",
         "distanceHint": "Charged once for travel and transport.",
         "measured": "Use measured cable lengths",
@@ -198,6 +199,14 @@
         "waitingApproval": "Waiting for discount approval before it can be sent.",
         "failed": "The quotation was not saved",
         "sendFailed": "The quotation was saved but not sent"
+      },
+      "checks": {
+        "size": "Type a size from 0.5 to 2,000 kW.",
+        "floors": "Type the floors, from 0 to 40.",
+        "distance": "Type the distance, from 0 to 1,000 km.",
+        "inverters": "Type how many inverters, from 1 to 50.",
+        "discount": "Type the discount in rupees, like 5000.",
+        "households": "Type at least 1 household."
       }
     },
     "detail": {
@@ -210,7 +219,15 @@
       "system": "What is quoted",
       "lines": "How the price adds up",
       "rejected": "Turned down",
-      "rejectedReason": "Reason given: {reason}"
+      "rejectedReason": "Reason given: {reason}",
+      "expired": "Price ended",
+      "expiredNote": "This price ended on {date}. Revise it to give a new price. Then the customer can accept.",
+      "delivery": {
+        "waiting": "The message is on its way to the customer.",
+        "sent": "The customer got this quotation on WhatsApp.",
+        "sentSms": "The customer got this quotation by SMS.",
+        "not_sent": "The WhatsApp message did not go out. Open the PDF and send it to the customer yourself."
+      }
     },
     "facts": {
       "size": "System size",
@@ -282,10 +299,11 @@
       "cancel": "Cancel",
       "confirm": "Create project",
       "created": "Project {code} created",
-      "createdDetail": "{tasks, plural, one {# task} other {# tasks}} set up, {unassigned} without an owner yet.",
+      "createdDetail": "{tasks, plural, one {# task} other {# tasks}} set up. {noOwner, plural, =0 {Every task has an owner.} one {# has no owner yet.} other {# have no owner yet.}}",
       "paymentPlan": "Payment terms",
       "paymentPlanHint": "How the customer pays across the project. The bank's share of a loan is always its own payment.",
-      "paymentPlanQuoted": "As in the quotation"
+      "paymentPlanQuoted": "As in the quotation",
+      "otherProject": "This home already has project {code}. One home gets one subsidy, so check that this second project is right."
     },
     "extras": {
       "none": "No extras. Add an optional item the customer may choose, a gift, a charge for this site, or an adjustment.",
@@ -314,6 +332,7 @@
       "quantity": "Quantity",
       "price": "Price per unit, before GST",
       "cost": "Our cost per unit",
+      "costFromCatalog": "The app takes it from the product list.",
       "direction": "Change",
       "lower": "Lower the price",
       "raise": "Raise the price",
@@ -377,6 +396,13 @@
       "cancel": "Cancel",
       "save": "Save notes",
       "saved": "Notes saved"
+    },
+    "accept": {
+      "title": "Mark {number} as accepted?",
+      "description": "Do this only when the customer said yes. The price is then locked, and the lead moves to Won.",
+      "amount": "{customer} pays {amount}.",
+      "cancel": "Not yet",
+      "confirm": "Yes, they accepted"
     }
   }
 }

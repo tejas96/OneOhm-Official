@@ -3,7 +3,8 @@
 import type { JobRunRecord } from '@oneohm/api-contracts';
 import { Button, StatusPill, type TableColumn } from '@oneohm/design-system/web';
 import { RotateCcw } from 'lucide-react';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { runsTodaysJob, took } from './run-format';
 
 export const RUN_TONE = {

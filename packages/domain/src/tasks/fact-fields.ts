@@ -1,3 +1,7 @@
+import { todayIn } from '@oneohm/shared';
+import { isValidAadhaar } from '../people/identity-numbers';
+import { factLimitProblem } from './fact-limits';
+
 /**
  * The facts tasks record (they feed the statutory reports), with the label people read
  * and the kind of input to show. One list for the API's errors, the web and the apps.
@@ -30,7 +34,7 @@ export const STRUCTURE_CHOICES = [
 ] as const;
 
 const SPECS: Readonly<Record<string, FieldSpec>> = {
-  site_floors: ['Number of floors', 'number'],
+  site_floors: ['Number of floors', 'number', 'Above the ground floor. 0 means ground floor only.'],
   structure_type: ['Structure type', 'choice', 'The structure the site needs.', STRUCTURE_CHOICES],
   dc_cable_meters: ['DC cable length (m)', 'number'],
   ac_cable_meters: ['AC cable length (m)', 'number'],
@@ -171,32 +175,38 @@ const isRealDate = (value: string) =>
 
 /**
  * Why a typed value does not fit its fact's kind of input, or null. Numbers are plain and
- * not negative (reports add and print them); dates are real ones written YYYY-MM-DD.
+ * not negative (reports add and print them); dates are real ones written YYYY-MM-DD; both
+ * must be possible on a real site (see `fact-limits.ts`).
  */
-export function factProblem(key: string, value: string): string | null {
+export function factProblem(key: string, value: string, today = todayIn()): string | null {
   const { label, input, options } = factField(key);
   const typed = value.trim();
   if (typed === '') return null;
   if (input === 'number' && !/^\d+(\.\d+)?$/.test(typed))
     return `${label}: enter a number, like 12 or 12.5.`;
-  if (input === 'number' && label.endsWith('(%)') && Number(typed) > 100)
-    return `${label}: enter 100 or less.`;
   if (WHOLE_NUMBERS.has(key) && !/^\d+$/.test(typed)) return `${label}: enter a whole number.`;
-  // Printed on the Work Completion Report: the 12 digits, spaced in fours or not.
-  if (key === 'consumer_aadhaar_number' && !/^\d{4} ?\d{4} ?\d{4}$/.test(typed))
-    return `${label}: enter the 12 digits from the Aadhaar card.`;
+  // Printed on the Work Completion Report; the same check as on the customer page.
+  if (key === 'consumer_aadhaar_number' && !isValidAadhaar(typed))
+    return `${label}: enter the 12-digit number exactly as on the card.`;
   if (input === 'date' && !isRealDate(typed))
     return `${label}: enter a date as YYYY-MM-DD, like 2026-11-04.`;
+  if (input === 'number' || input === 'date') {
+    const limit = factLimitProblem(key, typed, today);
+    if (limit) return `${label}: ${limit}`;
+  }
   if (input === 'choice' && options && !options.some((option) => sameText(option, typed)))
     return `${label}: pick one of ${options.join(', ')}.`;
   return null;
 }
 
 /** Every typed value that does not fit its fact, keyed by fact. */
-export function factProblems(facts: Readonly<Record<string, string>>): Record<string, string> {
+export function factProblems(
+  facts: Readonly<Record<string, string>>,
+  today = todayIn(),
+): Record<string, string> {
   return Object.fromEntries(
     Object.entries(facts)
-      .map(([key, value]) => [key, factProblem(key, value)] as const)
+      .map(([key, value]) => [key, factProblem(key, value, today)] as const)
       .filter((entry): entry is readonly [string, string] => entry[1] !== null),
   );
 }

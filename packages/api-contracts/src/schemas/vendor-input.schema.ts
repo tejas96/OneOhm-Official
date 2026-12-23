@@ -1,3 +1,4 @@
+import { isValidGstin } from '@oneohm/domain';
 import { z } from 'zod';
 import { idSchema, nameSchema } from '../common/primitives';
 import { refineBank } from './bank-details.schema';
@@ -10,8 +11,8 @@ const vendorBase = z.object({
     .trim()
     .toUpperCase()
     .refine(
-      (value) => value === '' || /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(value),
-      'Enter a 15-character GSTIN.',
+      (value) => value === '' || isValidGstin(value),
+      'This GSTIN is not valid. Check it letter by letter.',
     )
     .transform((value) => (value === '' ? null : value))
     .nullable(),
@@ -54,6 +55,8 @@ const vendorBase = z.object({
   notes: optional(1000),
   active: z.boolean().default(true),
   productIds: z.array(idSchema).max(200).default([]),
+  /** The person saw that another vendor has this name and saves it anyway. */
+  allowSameName: z.boolean().optional(),
 });
 
 /** A blank IFSC means none. */

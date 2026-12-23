@@ -11,6 +11,7 @@ import { importChangeRequests } from './project-requests.js';
 import { indiaDay, type Row, type Template } from './project-steps.js';
 import { AREA, type Person, type ProjectCtx, writeProject } from './project-write.js';
 import { connect, ensureShared, groupBy, Ledger, mapped } from './shared.js';
+import { peopleKey } from './target-key.js';
 
 pg.types.setTypeParser(1082, (v: string) => v); // dates stay YYYY-MM-DD
 
@@ -75,6 +76,11 @@ async function context(target: pg.Client, data: Old): Promise<ProjectCtx> {
     quotations: await map('quotes', 'quotations'),
     msedcl: msedcl.rows[0].id,
     defaultManager: manager.rows[0].id,
+    key: await peopleKey(
+      target,
+      process.env.PEOPLE_ENCRYPTION_KEY,
+      process.env.PEOPLE_KEY_FINGERPRINT,
+    ),
     switchDay: process.env.SWITCH_DAY ?? indiaDay(new Date()),
     stepCode: (t) => String(steps.get(String(t.workflow_step_id))?.code ?? '').trim(),
     stepName: (t) =>

@@ -1,6 +1,12 @@
 import { LINE_CATEGORIES } from '@oneohm/domain';
 import { z } from 'zod';
-import { calendarDateSchema, idSchema, paiseSchema, unitSchema } from '../common/primitives';
+import {
+  calendarDateSchema,
+  idSchema,
+  paiseSchema,
+  typedPaiseSchema,
+  unitSchema,
+} from '../common/primitives';
 import { dispatchSchema, quantitySchema } from './inventory.schema';
 
 export const PURCHASE_ORDER_STATUSES = [
@@ -92,7 +98,7 @@ export const purchaseOrderLineInputSchema = z.object({
   description: z.string().trim().min(2, 'Describe the item.').max(200),
   unit: unitSchema,
   quantity: quantitySchema.refine((value) => value > 0, 'Enter a quantity above 0.'),
-  ratePaise: paiseSchema.nonnegative(),
+  ratePaise: typedPaiseSchema.positive('Enter a rate above ₹0.'),
   taxRateBp: z.number().int().min(0).max(2800),
 });
 
@@ -119,7 +125,7 @@ export const receiptInputSchema = z.object({
   vendorInvoiceNumber: optional(60),
   vendorInvoiceDate: calendarDateSchema.nullable(),
   /** The total on the vendor's invoice; checked against the order on the bill. */
-  vendorInvoicePaise: paiseSchema.nonnegative().nullable().default(null),
+  vendorInvoicePaise: typedPaiseSchema.nonnegative().nullable().default(null),
   notes: optional(500),
   lines: z
     .array(
@@ -176,6 +182,8 @@ export const projectMaterialSchema = z.object({
     }),
   ),
   dispatches: z.array(dispatchSchema),
+  /** What should be settled before goods leave: a payment due, the design not approved. */
+  dispatchWarnings: z.array(z.string()),
   /** Report facts filled from purchasing and the store, keyed like task captures. */
   facts: z.record(z.string(), z.string()),
 });

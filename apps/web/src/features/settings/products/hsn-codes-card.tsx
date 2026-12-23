@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
+import { UnsavedMark } from '@/components/unsaved-guard';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { SETTINGS_KEYS, useCompany } from '../use-settings';
@@ -70,6 +71,7 @@ export function HsnCodesCard() {
             </Field>
           ))}
         </div>
+        <UnsavedMark dirty={dirty} />
         <FormError message={form.error} />
         <div>
           <Button type="submit" variant="primary" disabled={!dirty} pending={form.pending}>

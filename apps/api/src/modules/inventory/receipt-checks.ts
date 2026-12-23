@@ -1,7 +1,9 @@
 import type { ReceiptData } from '@oneohm/api-contracts';
 import { products, purchaseOrderLines, stockSerials, type Transaction } from '@oneohm/database';
 import { checkInspection, checkSerials, dcrReceiptProblem, isSerialised } from '@oneohm/domain';
+import { dayText } from '@oneohm/shared';
 import { and, eq, inArray } from 'drizzle-orm';
+import { assertMoneyDate, assertNotFuture } from '../../common/dates';
 import { invalid } from '../../common/http/errors';
 
 const RECEIPT_PROBLEM = {
@@ -26,6 +28,20 @@ const SERIAL_PROBLEM = {
   blank: 'A serial number is blank.',
   duplicate: 'A serial number is repeated.',
 } as const;
+
+/** Goods arrive after they are ordered, and never tomorrow. */
+export function checkReceiptDates(
+  input: Pick<ReceiptData, 'receivedOn' | 'vendorInvoiceDate'>,
+  order: { readonly number: string; readonly orderDate: string },
+): void {
+  assertNotFuture(input.receivedOn, 'receivedOn');
+  if (input.receivedOn < order.orderDate) {
+    throw invalid(`Goods cannot arrive before ${order.number} was made.`, {
+      receivedOn: `The order is dated ${dayText(order.orderDate)}.`,
+    });
+  }
+  if (input.vendorInvoiceDate) assertMoneyDate(input.vendorInvoiceDate, 'vendorInvoiceDate');
+}
 
 export type OrderLine = Awaited<ReturnType<typeof loadLines>>[number];
 export interface CheckedLine {

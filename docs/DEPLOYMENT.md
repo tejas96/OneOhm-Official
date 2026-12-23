@@ -129,6 +129,9 @@ as `deploy`), `DEPLOY_KNOWN_HOSTS`.
 
 - **Roll back**: Actions → CI / Deploy → Run workflow → enter an older commit sha. Database
   migrations are not undone; restore from `/opt/oneohm/backups` if data must go back.
+  Going back to a release from before Aadhaar facts were sealed (migration 0119): that release prints
+  only the last four digits on the Work Completion Report. Deploy the newer release again to print the
+  full number; it also seals any number typed in between.
 - **Change a setting**: edit `/opt/oneohm/.env`, then Run workflow with the current sha (or on
   the VM: `cd /opt/oneohm/current && bash scripts/deploy.sh $(cat /opt/oneohm/current-tag)`).
 - **Logs**: `docker compose -f /opt/oneohm/current/docker/compose.production.yaml --env-file /opt/oneohm/.env logs -f api`

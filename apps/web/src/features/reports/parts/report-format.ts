@@ -2,7 +2,8 @@
 
 import type { ReportMeta } from '@oneohm/api-contracts';
 import { formatInrCompact, formatKwp } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 type Bucket = ReportMeta['buckets'][number];
 const at = (date: string) => new Date(`${date}T00:00:00`);

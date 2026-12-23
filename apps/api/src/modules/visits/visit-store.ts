@@ -13,8 +13,7 @@ import {
 } from './visit-effects';
 import { lockVisitTarget } from './visit-lock';
 import { scopeOfRow, targetOf, type VisitTarget } from './visit-reads';
-import { timesFor, visitRules } from './visit-times';
-
+import { noTimeWords, timesFor, visitRules } from './visit-times';
 import { visitWhen as say } from './visit-when';
 
 export interface SaveVisit {
@@ -82,7 +81,12 @@ export async function saveVisit(
       time = { startMin: kept.startMin, endMin: kept.endMin };
     else
       throw conflict(
-        'The person who comes already has a visit then. Pick another time.',
+        await noTimeWords(tx, input.day, {
+          who: input.by,
+          now,
+          timeZone,
+          startMin: input.startMin,
+        }),
         'slot_taken',
       );
   } else if (input.startMin !== undefined) {
@@ -218,4 +222,4 @@ async function lockCrewDay(tx: DatabaseExecutor, crew: readonly string[], day: s
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`visit:${person}:${day}`}))`);
 }
 
-export { customerConfirmed, finishVisit } from './visit-finish';
+export { closeWithWork, customerConfirmed, finishVisit } from './visit-finish';

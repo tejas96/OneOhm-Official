@@ -9,7 +9,7 @@ import {
   taskReviews,
   users,
 } from '@oneohm/database';
-import { leaveHalfDays, type WaitingParty } from '@oneohm/domain';
+import type { WaitingParty } from '@oneohm/domain';
 import { and, eq, gte, isNotNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { indiaDate, type ReportScope } from './report-scope';
 
@@ -146,25 +146,4 @@ export async function readAttendance(
       ),
     )
     .groupBy(attendanceDays.userId);
-}
-
-/**
- * The half days of a leave that fall inside a window. A leave wholly inside keeps the
- * half days it was approved with; a leave across the edge counts its working days inside.
- */
-export function leaveWithin(
-  leave: Pick<TeamLeave, 'fromDate' | 'toDate' | 'halfDay' | 'halfDays'>,
-  window: { readonly from: string; readonly to: string },
-  weeklyOff: readonly number[],
-  holidays: readonly string[] = [],
-): number {
-  if (leave.toDate < window.from || leave.fromDate > window.to) return 0;
-  if (leave.fromDate >= window.from && leave.toDate <= window.to) return leave.halfDays;
-  return leaveHalfDays({
-    from: leave.fromDate > window.from ? leave.fromDate : window.from,
-    to: leave.toDate < window.to ? leave.toDate : window.to,
-    halfDay: leave.halfDay,
-    weeklyOff,
-    holidays,
-  });
 }

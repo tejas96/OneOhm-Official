@@ -3,6 +3,7 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { DatabaseExecutor } from '../client';
 import { payablePayments, payables } from '../schema';
 import { tellTravelPaid } from '../travel-notices';
+import { reverseCashTopUp } from './cash-top-up';
 import { postPayablePayment, reversePayablePaymentEntry } from './payable-payment-postings';
 
 export interface NewPayablePayment {
@@ -180,6 +181,7 @@ export async function undoManualPayment(
     .set({ reversedAt: new Date(), reversalReason: input.reason })
     .where(eq(payablePayments.id, payment.id));
   await reversePayablePaymentEntry(db, payment, input.userId, input.reason);
+  await reverseCashTopUp(db, payment.id, input.userId, input.reason);
   const change = await refreshPaidState(db, input.payableId);
   return { done: true, amountPaise: payment.amountPaise, reopened: change === 'reopened' };
 }

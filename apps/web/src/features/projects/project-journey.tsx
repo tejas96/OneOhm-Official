@@ -7,7 +7,8 @@ import { formatKwp } from '@oneohm/shared';
 import { Hourglass } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { ForecastNote } from './forecast-note';
 
 /** Project · journey · status, shared by the command centre and the projects list. */

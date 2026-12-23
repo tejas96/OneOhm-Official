@@ -29,12 +29,17 @@ describe('the self survey (redesign §7)', () => {
     expect(isOption('roof', 'glass')).toBe(false);
     expect(isOption('size', 'unknown')).toBe(true);
     expect(surveyFacts({ roof: 'tin', floors: '2', shade: 'lot', size: 's3' })).toEqual({
-      site_floors: '2',
+      site_floors: '1',
       self_survey_roof: 'Tin shed',
       structure_type: 'Tin shed',
       self_survey_shade: 'A lot of shade',
       self_survey_roof_size: '600 to 1000 sq ft',
     });
+  });
+
+  it('counts the floors above the ground floor, as the office form does', () => {
+    expect(surveyFacts({ floors: '1' })).toEqual({ site_floors: '0' });
+    expect(surveyFacts({ floors: '4' })).toEqual({ site_floors: '3' });
   });
 
   it('does not guess a structure for a tiled or other roof: the engineer sets it at Approve', () => {

@@ -53,6 +53,7 @@ export const QUOTE = {
   },
   structureArchived: (name: string) => `${name} (archived)`,
   floors: 'Floors',
+  floorsHint: 'Above the ground floor. 0 means ground floor only.',
   checks: {
     size: 'Enter a size from 0.5 to 2000 kW.',
     floors: 'Enter 0 to 40 floors.',
@@ -127,7 +128,7 @@ export const QUOTE = {
     needsSite:
       'To save this quote, the site must be on record. Pick a lead with a site or a customer’s property.',
     savedToast: (number: string) => `Quotation ${number} saved`,
-    sentToast: (name: string) => `Sent to ${name} on WhatsApp`,
+    sentToast: (name: string) => `Sending the quote to ${name}`,
     changed: 'You changed the quote since saving. Save again to send the new price.',
   },
   saved: {
@@ -155,6 +156,13 @@ export const QUOTE = {
     sendAgain: 'Send again',
     sendNote: (phone: string) => `On WhatsApp to ${phone}, with the PDF link.`,
     waitingNote: 'Sending opens once the discount is approved.',
-    sentNote: 'The customer has it on WhatsApp. You can send it again if they ask.',
+    sentNote: {
+      waiting: 'The message is on its way to the customer.',
+      sent: 'The customer has it on WhatsApp. You can send it again if they ask.',
+      sentSms: 'The customer has it by SMS. You can send it again if they ask.',
+      not_sent:
+        'The WhatsApp message did not go out. Share the PDF with the customer yourself, or send again.',
+      none: 'Marked as sent. You can send it again if they ask.',
+    },
   },
 } as const;

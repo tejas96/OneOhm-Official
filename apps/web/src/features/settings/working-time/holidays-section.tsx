@@ -4,8 +4,9 @@ import type { Holiday } from '@oneohm/api-contracts';
 import { Button, cn, Field, IconButton, Input } from '@oneohm/design-system/web';
 import { todayIn } from '@oneohm/shared';
 import { CircleAlert, X } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { withHoliday, withoutHoliday } from './working-time-draft';
 
 /** Company holidays: add a date and a name, remove one; past days are greyed. */

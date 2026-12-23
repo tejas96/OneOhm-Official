@@ -64,7 +64,7 @@ describe('WhatsApp onboarding form: edges', () => {
       city: 'Satara',
       source: 'whatsapp',
       subsidy_category: 'society',
-      floors: 3,
+      floors: 2,
     });
     expect(lead?.estimated_wp).toBe(3000);
     expect(lead?.owner_user_id).toBeTruthy();
@@ -121,7 +121,7 @@ describe('WhatsApp onboarding form: edges', () => {
       form: { token: form?.token ?? '', fields: { ...answers, site: 'farm' } },
     });
     const [lead] = await leadsOf(phone);
-    expect(lead).toMatchObject({ city: 'Satara', floors: 3 });
+    expect(lead).toMatchObject({ city: 'Satara', floors: 2 });
     const notes = (await notesOf(lead?.id ?? '')).map((row) => row.note);
     expect(notes).toEqual(expect.arrayContaining(['Site: Farm', 'Bill photo: will send later']));
     expect((await chatOf(phone)).state).toBe('human');

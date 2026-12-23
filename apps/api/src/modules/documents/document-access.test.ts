@@ -6,6 +6,8 @@ import {
   canDownloadDocument,
   canDownloadMany,
   canPrintDocuments,
+  canViewDocument,
+  changeProblem,
   type DocumentLinks,
 } from './document-access';
 
@@ -16,7 +18,10 @@ const file = (overrides: Partial<DocumentLinks> = {}): DocumentLinks => ({
   uploadedByUserId: 'someone',
   category: 'electricity_bill',
   taskAssigneeId: null,
-  taskCompleted: false,
+  reportKey: null,
+  projectId: 'project',
+  madeBySystem: false,
+  taskHandedIn: false,
   ...overrides,
 });
 
@@ -53,5 +58,47 @@ describe('document rights (PRD 3.14)', () => {
     expect(canAttach(manager, null)).toBe(true);
     expect(canDownloadDocument(manager, file())).toBe(true);
     expect(canPrintDocuments(manager)).toBe(true);
+  });
+});
+
+describe('ID and bank papers (QA A-79)', () => {
+  const kyc = file({ category: 'customer_kyc' });
+
+  it('stay closed to staff whose work does not need them', () => {
+    const store = actor('staff', ['documents.view', 'documents.download', 'projects.view_all']);
+    expect(canViewDocument(store, kyc)).toBe(false);
+    expect(canDownloadDocument(store, file({ category: 'bank_loan' }))).toBe(false);
+    expect(canViewDocument(store, file({ category: 'electricity_bill' }))).toBe(true);
+  });
+
+  it('open to the people who work with them, whoever added them, and the task’s person', () => {
+    expect(canViewDocument(actor('staff', ['documents.view', 'loans.manage']), kyc)).toBe(true);
+    const clerk = actor('staff', ['documents.view']);
+    expect(canViewDocument(clerk, { ...kyc, uploadedByUserId: 'me' })).toBe(true);
+    expect(canViewDocument(clerk, { ...kyc, taskAssigneeId: 'me' })).toBe(true);
+  });
+
+  it('open to sales only while there is no project yet', () => {
+    const sales = actor('staff', ['documents.view', 'customers.manage']);
+    expect(canViewDocument(sales, { ...kyc, projectId: null })).toBe(true);
+    expect(canViewDocument(sales, kyc)).toBe(false);
+  });
+});
+
+describe('changing a file', () => {
+  const crew = actor('partner', []);
+  const manager = actor('staff', ['documents.manage']);
+
+  it('lets the task’s person change its proof until it is handed in (QA A-44)', () => {
+    expect(changeProblem(crew, file({ taskAssigneeId: 'me' }))).toBeNull();
+    expect(changeProblem(crew, file({ taskAssigneeId: 'me', taskHandedIn: true }))).toMatch(
+      /locked/,
+    );
+    expect(changeProblem(crew, file())).toMatch(/cannot change/);
+  });
+
+  it('never lets anyone remove a paper the app made (QA A-97)', () => {
+    expect(changeProblem(manager, file())).toBeNull();
+    expect(changeProblem(manager, file({ madeBySystem: true }))).toMatch(/Finance/);
   });
 });

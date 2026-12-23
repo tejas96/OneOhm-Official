@@ -3,7 +3,8 @@
 import { Button, SegmentedControl } from '@oneohm/design-system/web';
 import { CONTACT_CHANNELS, type ContactChannel } from '@oneohm/domain';
 import { MessageCircleWarning, RotateCcw } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { HandoverList } from './handover-list';
 import { useCustomerContact, useHandovers, useSetContact } from './use-contact';

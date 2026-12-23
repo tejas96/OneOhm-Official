@@ -13,6 +13,7 @@ import { optional, optionalPhone } from './optional-fields';
 export const quantitySchema = z
   .number()
   .finite()
+  .max(100_000, 'At most 100,000. Check the quantity.')
   .refine(
     (value) => Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6,
     'Use up to 3 decimals.',
@@ -99,6 +100,9 @@ export const stockRowSchema = z.object({
   name: z.string(),
   brand: z.string(),
   category: z.enum(LINE_CATEGORIES),
+  /** Panel watts or inverter output, and DCR: what tells two alike names apart. */
+  watts: z.number().int().nullable(),
+  dcr: z.boolean(),
   unit: z.string(),
   serialised: z.boolean(),
   onHand: z.number(),
@@ -159,6 +163,8 @@ export const dispatchInputSchema = z.object({
   notes: optional(500),
   /** The contractor whose crew takes the material at site; it is then with them. */
   contractorId: idSchema.nullable().default(null),
+  /** The sender read `dispatchWarnings` (payment or design still open) and sends it anyway. */
+  acknowledged: z.boolean().default(false),
 });
 export type DispatchInput = z.input<typeof dispatchInputSchema>;
 export type DispatchData = z.output<typeof dispatchInputSchema>;

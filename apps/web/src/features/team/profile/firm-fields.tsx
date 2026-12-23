@@ -1,6 +1,6 @@
 'use client';
 
-import { Field, Input } from '@oneohm/design-system/web';
+import { Field, GroupError, Input } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
 import type { ProfileDraft } from './profile-draft';
 import { ProfileSection } from './profile-section';
@@ -23,11 +23,7 @@ export function FirmFields({
   const error = (key: string) => errors[`profile.firm.${key}`];
   return (
     <ProfileSection title={t('title')} hint={t('hint')} reveal>
-      {errors['profile.firm'] && (
-        <p role="alert" className="type-body-sm text-overdue">
-          {errors['profile.firm']}
-        </p>
-      )}
+      <GroupError message={errors['profile.firm']} value={draft} />
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t('name')} error={error('name')}>
           <Input

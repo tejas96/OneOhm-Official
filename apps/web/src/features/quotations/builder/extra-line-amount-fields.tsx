@@ -81,7 +81,12 @@ export function AmountFields({
         </Field>
       )}
       {takesCost(draft.kind) && (
-        <Field label={t('cost')} error={error('cost')} className={cell}>
+        <Field
+          label={t('cost')}
+          hint={picked && draft.cost === '' ? t('costFromCatalog') : undefined}
+          error={error('cost')}
+          className={cell}
+        >
           <Input
             inputMode="decimal"
             value={draft.cost}

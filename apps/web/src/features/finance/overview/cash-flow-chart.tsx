@@ -3,8 +3,9 @@
 import type { FinanceOverview } from '@oneohm/api-contracts';
 import { cn } from '@oneohm/design-system/web';
 import { formatInr, formatInrCompact } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 type Month = FinanceOverview['monthly'][number];
 

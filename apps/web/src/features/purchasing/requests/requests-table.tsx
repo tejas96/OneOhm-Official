@@ -4,8 +4,9 @@ import type { PurchaseRequest } from '@oneohm/api-contracts';
 import { ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import { todayIn } from '@oneohm/shared';
 import Link from 'next/link';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { formatQuantity } from '../../inventory/use-inventory';
 import { RequestStatusPill } from './request-status';
 

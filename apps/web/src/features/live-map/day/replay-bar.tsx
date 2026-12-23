@@ -3,8 +3,9 @@
 import type { DutyDaySegment } from '@oneohm/api-contracts';
 import { cn } from '@oneohm/design-system/web';
 import { Pause, Play } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { type CSSProperties, useMemo } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { fractionOf, SPEEDS, segmentTicks, timeAt } from './replay';
 import type { Replay } from './use-replay';
 

@@ -16,6 +16,7 @@ import { type FormEvent, useId, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { CashSourceField, useCashSource } from '../cash-source';
 import { useInvalidateFinance } from '../use-finance';
 import { AmountBox } from './bank/amount-box';
 import { BankTransferPanel } from './bank/bank-transfer-panel';
@@ -46,6 +47,7 @@ export function PayBillDialog({
   const [reference, setReference] = useState('');
   // Until the person types, the amount is all that is left on the bill.
   const [typed, setTyped] = useState<number | null | undefined>(undefined);
+  const cash = useCashSource(method, form);
   const left = bill?.leftPaise ?? 0;
   const amount = typed === undefined ? left : typed;
   // Rules shown while typing; the button waits until every one is met.
@@ -66,6 +68,7 @@ export function PayBillDialog({
     setTyped(undefined);
     setPaidOn(todayIn());
     setWay('bank');
+    cash.clear();
     form.reset();
     onClose();
   };
@@ -84,6 +87,7 @@ export function PayBillDialog({
               paidOn,
               reference: reference.trim() || null,
               amountPaise: amount ?? 0,
+              ...cash.body,
             },
           }),
           200,
@@ -196,6 +200,7 @@ export function PayBillDialog({
               }}
             />
           </Field>
+          <CashSourceField cash={cash} className="sm:col-span-2" />
           {transferOpen && (
             <p
               role="status"

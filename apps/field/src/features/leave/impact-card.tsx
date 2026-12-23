@@ -19,16 +19,32 @@ export function ImpactCard({
   const theme = useTheme();
   // Unpaid leave has no balance to run out of: it shows the days instead.
   const unpaid = impact.paid === false;
+  // An API from before the years were sent: the one balance is shown.
+  const years = impact.years ?? [];
   const over = !unpaid && impact.balanceAfterHalfDays < 0;
   return (
     <Card style={styles.card}>
       <Text variant="titleMd">{REQUEST_LEAVE.impactTitle}</Text>
       <Text variant="body">{REQUEST_LEAVE.counted(impact.halfDays)}</Text>
-      <Text variant="bodySm" color={over ? theme.status.overdue.fg : theme.colors.textSecondary}>
-        {unpaid
-          ? REQUEST_LEAVE.unpaid(impact.halfDays)
-          : REQUEST_LEAVE.after(impact.balanceAfterHalfDays)}
-      </Text>
+      {!unpaid && years.length > 0 ? (
+        years.map((year) => (
+          <Text
+            key={year.year}
+            variant="bodySm"
+            color={
+              year.balanceAfterHalfDays < 0 ? theme.status.overdue.fg : theme.colors.textSecondary
+            }
+          >
+            {REQUEST_LEAVE.inYear(year.year, year.halfDays, year.balanceAfterHalfDays)}
+          </Text>
+        ))
+      ) : (
+        <Text variant="bodySm" color={over ? theme.status.overdue.fg : theme.colors.textSecondary}>
+          {unpaid
+            ? REQUEST_LEAVE.unpaid(impact.halfDays)
+            : REQUEST_LEAVE.after(impact.balanceAfterHalfDays)}
+        </Text>
+      )}
       {impact.holidays.length > 0 ? (
         <View style={styles.warn}>
           <CalendarHeart size={16} color={theme.colors.accent} />

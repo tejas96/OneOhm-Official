@@ -6,14 +6,16 @@ import { formatInr } from '@oneohm/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Ban, FileDown, PackageCheck, Send, SquareCheckBig } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { OrderAdvances } from '../../purchasing/advances/order-advances';
 import { formatQuantity, useOrder, useRefreshInventory } from '../use-inventory';
+import { EndOrderDialog } from './end-order-dialog';
 import { OrderStatusPill } from './order-status';
 import { ReceiptsList } from './receipts-list';
 import { ReceiveDialog } from './receive-dialog';
@@ -135,6 +137,7 @@ function OrderActions({
   const t = useTranslations('inventory.order');
   const toast = useToast();
   const refresh = useRefreshInventory();
+  const [ending, setEnding] = useState<'cancel' | 'close' | null>(null);
   const canBuy = useCan('procurement.manage');
   const canReceive = useCan('inventory.manage') || canBuy;
   const step = useMutation({
@@ -145,6 +148,7 @@ function OrderActions({
       return expectStatus(api.inventory.purchaseOrders.close(params), 200);
     },
     onSuccess: async (updated, which) => {
+      setEnding(null);
       await refresh(updated.projectId);
       toast({ tone: 'success', title: t(`done.${which}`, { number: updated.number }) });
     },
@@ -169,9 +173,8 @@ function OrderActions({
         <Button
           variant="quiet"
           leadingIcon={<Ban />}
-          pending={busy('cancel')}
           disabled={step.isPending}
-          onClick={() => step.mutate('cancel')}
+          onClick={() => setEnding('cancel')}
         >
           {t('cancel')}
         </Button>
@@ -180,9 +183,8 @@ function OrderActions({
         <Button
           variant="secondary"
           leadingIcon={<SquareCheckBig />}
-          pending={busy('close')}
           disabled={step.isPending}
-          onClick={() => step.mutate('close')}
+          onClick={() => setEnding('close')}
           title={t('closeHint')}
         >
           {t('close')}
@@ -204,6 +206,13 @@ function OrderActions({
           {t('receive')}
         </Button>
       )}
+      <EndOrderDialog
+        order={order}
+        step={ending}
+        pending={step.isPending}
+        onConfirm={(which) => step.mutate(which)}
+        onClose={() => setEnding(null)}
+      />
     </div>
   );
 }

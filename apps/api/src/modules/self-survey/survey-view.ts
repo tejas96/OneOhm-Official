@@ -1,6 +1,13 @@
 import type { SelfSurveyView } from '@oneohm/api-contracts';
 import { type DatabaseExecutor, documents, milestoneCredits } from '@oneohm/database';
-import { PHOTO_CAPTION, SURVEY_PHOTOS, type SurveyItem, surveyFacts } from '@oneohm/domain';
+import {
+  FLOOR_COUNTS,
+  floorsInWords,
+  PHOTO_CAPTION,
+  SURVEY_PHOTOS,
+  type SurveyItem,
+  surveyFacts,
+} from '@oneohm/domain';
 import { and, eq, isNull } from 'drizzle-orm';
 import { payloadOf, type SurveyAction } from './survey-record';
 import { missingOf } from './survey-submit';
@@ -17,11 +24,11 @@ const ANSWER_LABEL: Readonly<Record<string, string>> = {
 export async function viewOf(db: DatabaseExecutor, action: SurveyAction): Promise<SelfSurveyView> {
   const payload = payloadOf(action);
   const facts = surveyFacts(payload.answers);
+  const { floors } = payload.answers;
   const words: Record<string, string> = {
     roof: facts.self_survey_roof ?? '',
-    floors: facts.site_floors
-      ? `${facts.site_floors}${facts.site_floors === '4' ? ' or more' : ''}`
-      : '',
+    // The customer's own count; the report keeps the floors above the ground floor.
+    floors: floors ? floorsInWords(Number(floors), floors === FLOOR_COUNTS.at(-1)) : '',
     shade: facts.self_survey_shade ?? '',
     size: facts.self_survey_roof_size ?? '',
     consumer: payload.answers.consumer ?? '',

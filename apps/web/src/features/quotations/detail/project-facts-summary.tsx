@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
  */
 export function ProjectFactsSummary({ quotation }: { readonly quotation: QuotationDetail }) {
   const t = useTranslations('projectTeam.create');
+  const projectT = useTranslations('quotations.project');
   const subsidy = quotation.subsidyPaise > 0;
   return (
     <section
@@ -27,6 +28,11 @@ export function ProjectFactsSummary({ quotation }: { readonly quotation: Quotati
         </Badge>
       </div>
       <p className="type-body-sm text-ink-faint">{t('subsidyHint')}</p>
+      {quotation.otherProject && (
+        <p role="alert" className="type-body-sm text-at-risk">
+          {projectT('otherProject', { code: quotation.otherProject.code })}
+        </p>
+      )}
     </section>
   );
 }

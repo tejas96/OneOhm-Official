@@ -54,7 +54,12 @@ export class GatewayPaymentsService {
   async recordLinkPayment(paid: GatewayPayment): Promise<string> {
     return this.db.transaction(async (tx) => {
       const [link] = await tx
-        .select({ link: paymentLinks, code: projects.code, label: paymentMilestones.label })
+        .select({
+          link: paymentLinks,
+          code: projects.code,
+          label: paymentMilestones.label,
+          status: projects.status,
+        })
         .from(paymentLinks)
         .innerJoin(projects, eq(projects.id, paymentLinks.projectId))
         .innerJoin(paymentMilestones, eq(paymentMilestones.id, paymentLinks.milestoneId))
@@ -77,7 +82,9 @@ export class GatewayPaymentsService {
         .select({ total: sql<string>`coalesce(sum(${payments.amountPaise}), 0)` })
         .from(payments)
         .where(eq(payments.milestoneId, milestone));
-      const left = Math.max(0, (owed?.amount ?? 0) - Number(paidSoFar?.total ?? 0));
+      // Nothing is owed on a cancelled project: a late payment waits as credit, to refund.
+      const owedPaise = link.status === 'cancelled' ? 0 : (owed?.amount ?? 0);
+      const left = Math.max(0, owedPaise - Number(paidSoFar?.total ?? 0));
       const recorded = Math.min(left, paid.amountPaise);
       if (recorded > 0)
         await this.finance.recordPayment(

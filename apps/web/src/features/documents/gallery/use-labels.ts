@@ -1,7 +1,8 @@
 'use client';
 
 import type { DocumentRecord } from '@oneohm/api-contracts';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { fileSize } from '../document-row';
 import { type FolderChoice, kindLabelOf } from './document-kinds';
 

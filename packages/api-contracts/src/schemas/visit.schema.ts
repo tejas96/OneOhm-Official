@@ -30,6 +30,10 @@ export const visitSchema = z.object({
   customerCannotAt: z.string().nullable(),
   /** The customer may be messaged for this visit (a task's template must allow it). */
   customerMessages: z.boolean(),
+  /** After a save or a cancel: the customer hears of it on WhatsApp or SMS. False: tell them yourself. */
+  told: z.boolean().optional(),
+  /** Cancelled because its work was finished before its day: nobody had to go. */
+  notNeeded: z.boolean().optional(),
 });
 export type Visit = z.infer<typeof visitSchema>;
 
@@ -92,5 +96,6 @@ export const visitListRowSchema = z.object({
   projectId: idSchema.nullable(),
   serviceRequestId: idSchema.nullable(),
   customerConfirmed: z.boolean(),
+  notNeeded: z.boolean().optional(),
 });
 export type VisitListRow = z.infer<typeof visitListRowSchema>;

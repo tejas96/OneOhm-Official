@@ -12,11 +12,12 @@ import {
 } from '@oneohm/design-system/web';
 import { useMutation } from '@tanstack/react-query';
 import { CalendarPlus, ClipboardList, Pencil } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { AmcList } from './amc-list';
 import { AssetSheet } from './asset-sheet';

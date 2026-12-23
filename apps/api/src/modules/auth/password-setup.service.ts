@@ -16,6 +16,16 @@ const PURPOSE = 'password_reset';
 const OTP_TTL_SECONDS = 300;
 const OTP_MAX_ATTEMPTS = 5;
 
+const wrongCode = () =>
+  new AppError(401, 'That code is not right or has expired. Ask for a new one.', 'bad_code');
+
+const attemptOf = (phoneE164: string, ip: string | null) => ({
+  identifier: phoneE164,
+  method: 'password_reset' as const,
+  ip,
+  userId: null,
+});
+
 /**
  * A person with no web password yet, or who forgot it, proves they hold their phone with
  * a texted code and then chooses a password. Same checks as the mobile sign-in code, kept
@@ -54,6 +64,18 @@ export class PasswordSetupService {
     return { expiresInSeconds: OTP_TTL_SECONDS };
   }
 
+  /**
+   * Says whether the code is right before a new password is typed. A right one gives its try
+   * back, so checking first never costs the person a try when they save.
+   */
+  async checkCode(phoneE164: string, code: string, ip: string | null): Promise<void> {
+    const { challengeId } = await this.proveCode(phoneE164, code, ip);
+    await this.db
+      .update(otpChallenges)
+      .set({ attempts: sql`${otpChallenges.attempts} - 1` })
+      .where(eq(otpChallenges.id, challengeId));
+  }
+
   /** Checks the code, saves the password, signs out every other session, signs in on the web. */
   async setPassword(
     phoneE164: string,
@@ -61,68 +83,15 @@ export class PasswordSetupService {
     password: string,
     ip: string | null,
   ): Promise<IssuedSession> {
-    const [challenge] = await this.db
-      .select()
-      .from(otpChallenges)
-      .where(
-        and(
-          eq(otpChallenges.phoneE164, phoneE164),
-          eq(otpChallenges.purpose, PURPOSE),
-          isNull(otpChallenges.consumedAt),
-          gt(otpChallenges.expiresAt, new Date()),
-        ),
-      )
-      .orderBy(desc(otpChallenges.createdAt))
-      .limit(1);
-    const wrong = new AppError(
-      401,
-      'That code is not right or has expired. Ask for a new one.',
-      'bad_code',
-    );
-    const attempt = { identifier: phoneE164, method: 'password_reset' as const, ip, userId: null };
-    if (!challenge) {
-      await recordAttempt(this.db, { ...attempt, success: false });
-      throw wrong;
-    }
-    // Every guess, right or wrong, spends one of the tries before it is checked, in one
-    // database step, so a burst of parallel guesses cannot check more than the allowed few.
-    const reserved = await this.db
-      .update(otpChallenges)
-      .set({ attempts: sql`${otpChallenges.attempts} + 1` })
-      .where(
-        and(
-          eq(otpChallenges.id, challenge.id),
-          isNull(otpChallenges.consumedAt),
-          lt(otpChallenges.attempts, OTP_MAX_ATTEMPTS),
-        ),
-      )
-      .returning({ attempts: otpChallenges.attempts });
-    if (reserved.length === 0 || challenge.codeHash !== hashSecret(`${phoneE164}:${code}`)) {
-      await recordAttempt(this.db, { ...attempt, success: false });
-      throw wrong;
-    }
-    const [user] = await this.db
-      .select({ id: users.id, passwordHash: users.passwordHash })
-      .from(users)
-      .where(and(eq(users.phoneE164, phoneE164), eq(users.status, 'active')))
-      .limit(1);
-    if (!user) {
-      await recordAttempt(this.db, { ...attempt, success: false });
-      throw wrong;
-    }
-    // The code proved the phone: only now may it say this person has no web password to set.
-    const person = await loadCurrentUser(this.db, user.id);
-    if (person && !usesWeb(person)) {
-      await recordAttempt(this.db, { ...attempt, userId: user.id, success: false });
-      throw fieldAppOnly();
-    }
+    const { challengeId, user } = await this.proveCode(phoneE164, code, ip);
+    const attempt = attemptOf(phoneE164, ip);
     const passwordHash = await hashPassword(password);
     const done = await this.db.transaction(async (tx) => {
       // Only one request can use the code: the others find it already consumed.
       const used = await tx
         .update(otpChallenges)
         .set({ consumedAt: new Date() })
-        .where(and(eq(otpChallenges.id, challenge.id), isNull(otpChallenges.consumedAt)))
+        .where(and(eq(otpChallenges.id, challengeId), isNull(otpChallenges.consumedAt)))
         .returning({ id: otpChallenges.id });
       if (used.length === 0) return false;
       // Any other unused code for this phone dies with it.
@@ -151,8 +120,63 @@ export class PasswordSetupService {
     });
     if (!done) {
       await recordAttempt(this.db, { ...attempt, success: false });
-      throw wrong;
+      throw wrongCode();
     }
     return issueSession(this.db, this.env, user.id, 'web');
+  }
+
+  /** The code against the last one texted; every guess spends a try and a wrong one is noted. */
+  private async proveCode(phoneE164: string, code: string, ip: string | null) {
+    const attempt = attemptOf(phoneE164, ip);
+    const [challenge] = await this.db
+      .select()
+      .from(otpChallenges)
+      .where(
+        and(
+          eq(otpChallenges.phoneE164, phoneE164),
+          eq(otpChallenges.purpose, PURPOSE),
+          isNull(otpChallenges.consumedAt),
+          gt(otpChallenges.expiresAt, new Date()),
+        ),
+      )
+      .orderBy(desc(otpChallenges.createdAt))
+      .limit(1);
+    if (!challenge) {
+      await recordAttempt(this.db, { ...attempt, success: false });
+      throw wrongCode();
+    }
+    // Every guess, right or wrong, spends one of the tries before it is checked, in one
+    // database step, so a burst of parallel guesses cannot check more than the allowed few.
+    const reserved = await this.db
+      .update(otpChallenges)
+      .set({ attempts: sql`${otpChallenges.attempts} + 1` })
+      .where(
+        and(
+          eq(otpChallenges.id, challenge.id),
+          isNull(otpChallenges.consumedAt),
+          lt(otpChallenges.attempts, OTP_MAX_ATTEMPTS),
+        ),
+      )
+      .returning({ attempts: otpChallenges.attempts });
+    if (reserved.length === 0 || challenge.codeHash !== hashSecret(`${phoneE164}:${code}`)) {
+      await recordAttempt(this.db, { ...attempt, success: false });
+      throw wrongCode();
+    }
+    const [user] = await this.db
+      .select({ id: users.id, passwordHash: users.passwordHash })
+      .from(users)
+      .where(and(eq(users.phoneE164, phoneE164), eq(users.status, 'active')))
+      .limit(1);
+    if (!user) {
+      await recordAttempt(this.db, { ...attempt, success: false });
+      throw wrongCode();
+    }
+    // The code proved the phone: only now may it say this person has no web password to set.
+    const person = await loadCurrentUser(this.db, user.id);
+    if (person && !usesWeb(person)) {
+      await recordAttempt(this.db, { ...attempt, userId: user.id, success: false });
+      throw fieldAppOnly();
+    }
+    return { challengeId: challenge.id, user };
   }
 }

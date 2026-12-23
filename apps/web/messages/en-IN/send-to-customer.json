@@ -66,6 +66,7 @@
     "reasonHint": "The customer reads this exactly as you write it.",
     "reasonPlaceholder": "For example: the electricity board has our papers.",
     "previewLoading": "Preparing the preview",
-    "close": "Close"
+    "close": "Close",
+    "sentAppOnly": "Not sent on WhatsApp: this message is switched off. The customer sees it in the app only."
   }
 }

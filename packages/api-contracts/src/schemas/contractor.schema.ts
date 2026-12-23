@@ -108,7 +108,7 @@ export type ContractorDetail = z.infer<typeof contractorDetailSchema>;
 
 const payableRefSchema = z.object({
   id: idSchema,
-  status: z.enum(['pending', 'approved', 'paid']),
+  status: z.enum(['pending', 'approved', 'paid', 'cancelled']),
   amountPaise: paiseSchema,
   dueOn: calendarDateSchema,
 });
@@ -157,7 +157,7 @@ export const workOrderDetailSchema = workOrderSummarySchema.extend({
       createdAt: instantSchema,
       /** The advance's bill, for the Pay link once it is approved. */
       payableId: idSchema,
-      payableStatus: z.enum(['pending', 'approved', 'paid']),
+      payableStatus: z.enum(['pending', 'approved', 'paid', 'cancelled']),
     }),
   ),
   settlement: z.object({

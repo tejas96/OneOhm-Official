@@ -3,6 +3,7 @@ import {
   customers,
   type Database,
   homeNameOf,
+  languageOf,
   notifyCover,
   notifyHolders,
   projects,
@@ -11,7 +12,7 @@ import {
   routeOfCustomer,
 } from '@oneohm/database';
 import { type BusinessCalendar, isWorkingTime } from '@oneohm/domain';
-import { formatInr, titleCaseName } from '@oneohm/shared';
+import { formatInr, homeBefore, titleCaseName } from '@oneohm/shared';
 import { and, asc, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { capabilityOf } from './action-capability';
 import {
@@ -150,7 +151,11 @@ async function remindCustomer(db: Database, row: Row, now: Date, cal: BusinessCa
     return remindJourney(db, row, `action_reminder:${action.id}`);
   if (action.type === 'self_survey') return remindSurvey(db, row, `action_reminder:${action.id}`);
   if (action.type !== 'location') return false;
-  const home = await homeNameOf(db, action.projectId, action.propertyId);
+  const language = (await languageOf(db, row.phone)).slice(0, 2);
+  const home = homeBefore(
+    await homeNameOf(db, action.projectId, action.propertyId),
+    language === 'mr' || language === 'hi' ? language : 'en',
+  );
   return queueCustomerMessage(
     db,
     row.phone,

@@ -26,6 +26,62 @@ export function leaveHalfDays(input: {
   return working * 2;
 }
 
+/**
+ * The half days of a leave that fall inside a window (a report's month, a leave year). A leave
+ * wholly inside keeps the half days it was approved with; one across the edge counts its
+ * working days inside.
+ */
+export function leaveWithin(
+  leave: {
+    readonly fromDate: string;
+    readonly toDate: string;
+    readonly halfDay: boolean;
+    readonly halfDays: number;
+  },
+  window: { readonly from: string; readonly to: string },
+  weeklyOff: readonly number[],
+  holidays: readonly string[] = [],
+): number {
+  if (leave.toDate < window.from || leave.fromDate > window.to) return 0;
+  if (leave.fromDate >= window.from && leave.toDate <= window.to) return leave.halfDays;
+  return leaveHalfDays({
+    from: leave.fromDate > window.from ? leave.fromDate : window.from,
+    to: leave.toDate < window.to ? leave.toDate : window.to,
+    halfDay: leave.halfDay,
+    weeklyOff,
+    holidays,
+  });
+}
+
+/** The first and last day of a leave year ("2027"): each year has its own allowance. */
+export const leaveYear = (year: string) => ({ from: `${year}-01-01`, to: `${year}-12-31` });
+
+/** The leave years a stretch of days touches: 30 Dec to 2 Jan takes from two. */
+export function leaveYearsOf(from: string, to: string): string[] {
+  const years: string[] = [];
+  for (let year = Number(from.slice(0, 4)); year <= Number(to.slice(0, 4)); year += 1)
+    years.push(String(year));
+  return years;
+}
+
+/** Emergency leave is written down afterwards, but not for a day long gone. */
+export const EMERGENCY_LEAVE_BACK_DAYS = 30;
+
+export type LeaveStartProblem = 'planned_too_late' | 'before_joining' | 'too_long_ago';
+
+/** Why leave cannot start on this day; null when it can. */
+export function leaveStartProblem(
+  leave: { readonly fromDate: string; readonly emergency: boolean },
+  today: string,
+  joinedOn: string | null,
+): LeaveStartProblem | null {
+  // QA F6: planned leave is asked for ahead; today or a day gone is emergency leave.
+  if (!leave.emergency && leave.fromDate <= today) return 'planned_too_late';
+  if (joinedOn && leave.fromDate < joinedOn) return 'before_joining';
+  if (leave.fromDate < addDays(today, -EMERGENCY_LEAVE_BACK_DAYS)) return 'too_long_ago';
+  return null;
+}
+
 /** Whether two inclusive date ranges share a day. */
 export function dateRangesOverlap(
   a: { readonly from: string; readonly to: string },

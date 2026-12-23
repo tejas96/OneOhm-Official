@@ -1,7 +1,7 @@
 'use client';
 
 import type { PillTone } from '@oneohm/design-system/web';
-import { useFormatter } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 type DecisionStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
 

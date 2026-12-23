@@ -43,13 +43,13 @@ export function useSurveyChoices(taskId: string) {
           }),
           200,
         ),
-      onSuccess: () => done(t('asked')),
+      onSuccess: (view) => done(t(view.told === false ? 'askedQuiet' : 'asked')),
       onError: failed,
     }),
     visit: useMutation({
       mutationFn: (id: string) =>
         expectStatus(api.selfSurvey.surveyVisitInstead({ params: { id }, body: undefined }), 200),
-      onSuccess: () => done(t('visited')),
+      onSuccess: (view) => done(t(view.told === false ? 'visitedQuiet' : 'visited')),
       onError: failed,
     }),
     taskId,

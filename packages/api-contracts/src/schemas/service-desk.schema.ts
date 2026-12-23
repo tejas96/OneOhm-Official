@@ -57,6 +57,8 @@ export const serviceTicketSchema = z.object({
   media: z.array(attachmentSchema),
   /** The day the desk booked the technician's visit to a request (PRD 5.5). */
   visitOn: calendarDateSchema.nullable(),
+  /** After booking a day: false when the customer is not told on WhatsApp or SMS. */
+  visitTold: z.boolean().optional(),
   responseDueAt: instantSchema.nullable(),
   resolutionDueAt: instantSchema.nullable(),
   respondedAt: instantSchema.nullable(),

@@ -3,6 +3,7 @@ import {
   LINE_CATEGORIES,
   MAX_INVERTER_MODELS,
   MAX_INVERTERS_PER_MODEL,
+  MAX_SYSTEM_WP,
   STRUCTURE_KEY_PATTERN,
 } from '@oneohm/domain';
 import { z } from 'zod';
@@ -95,7 +96,7 @@ export const quotationInputSchema = z.object({
   subsidyCategory: subsidyCategorySchema,
   households: z.number().int().positive().nullable().optional(),
   systemType: systemTypeSchema,
-  targetWp: z.number().int().min(500).max(2_000_000),
+  targetWp: z.number().int().min(500).max(MAX_SYSTEM_WP),
   panelProductId: idSchema,
   /** The inverters: one row per model, in the order picked. The first is the main one. */
   inverters: z.array(inverterPickSchema).min(1).max(MAX_INVERTER_MODELS).optional(),
@@ -206,6 +207,14 @@ export const quotationDetailSchema = quotationSummarySchema.extend({
   totals: quotationTotalsSchema,
   lines: z.array(quotationLineSchema),
   customerPhone: z.string(),
+  /** How the last send went; null when it was not sent, or was given in person. */
+  delivery: z
+    .object({
+      channel: z.enum(['whatsapp', 'sms']),
+      state: z.enum(['waiting', 'sent', 'not_sent']),
+    })
+    .nullable()
+    .optional(),
   /** What the customer said when turning it down. */
   rejectionReason: z.string().nullable().optional(),
   /** Free notes on the quote; editable while it is open. */
@@ -216,6 +225,8 @@ export const quotationDetailSchema = quotationSummarySchema.extend({
   costing: quotationCostingSchema.optional(),
   /** The lead asked for a loan: Create project starts with Loan ticked and this bank. */
   leadLoan: leadLoanSchema.nullable().optional(),
+  /** Another live project at the same home: Create project warns about it (QA A-36). */
+  otherProject: z.object({ id: idSchema, code: z.string() }).nullable().optional(),
 });
 export type QuotationDetail = z.infer<typeof quotationDetailSchema>;
 

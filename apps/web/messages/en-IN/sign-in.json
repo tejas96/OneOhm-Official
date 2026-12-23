@@ -39,7 +39,10 @@
       "hidePassword": "Hide password",
       "submit": "Sign in",
       "mobileNote": "Site teams, contractors, resellers and customers sign in on the OneOhm mobile apps with a one-time code.",
-      "firstTime": "First time here, or forgot your password?"
+      "firstTime": "First time here, or forgot your password?",
+      "ended": "Your session ended. Sign in again to go on.",
+      "identifierMissing": "Type your email, employee ID or mobile number.",
+      "passwordMissing": "Type your password."
     },
     "sky": {
       "label": "OneOhm",
@@ -92,6 +95,15 @@
         "hide": "Hide password",
         "submit": "Save and sign in"
       }
+    },
+    "again": {
+      "title": "Your session ended",
+      "description": "Sign in again as {name}. What you typed on this page is still here.",
+      "submit": "Sign in",
+      "otherAccount": "Use another account",
+      "otherAccountNote": "“Use another account” opens the sign-in page, and what you typed here is lost.",
+      "done": "You are signed in again",
+      "doneBody": "Click Save once more if you were saving something."
     }
   }
 }

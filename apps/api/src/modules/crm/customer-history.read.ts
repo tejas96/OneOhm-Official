@@ -3,6 +3,7 @@ import { type DatabaseExecutor, leadActivities, leads, projects, users } from '@
 import { todayIn } from '@oneohm/shared';
 import { asc, desc, eq, inArray, or } from 'drizzle-orm';
 import { assetsOf, contractsOf } from '../after-sales/after-sales.read';
+import { leadNoteWords } from './lead-note-words';
 
 /** Calls, visits, notes and follow-ups from the customer's leads, newest first (PRD 3.2). */
 export async function customerLeadHistory(
@@ -29,7 +30,7 @@ export async function customerLeadHistory(
   return rows.map(({ activity, userName }) => ({
     id: activity.id,
     kind: activity.kind,
-    note: activity.note,
+    note: leadNoteWords(activity.note),
     user: activity.userId && userName ? { id: activity.userId, fullName: userName } : null,
     internal: activity.internal,
     createdAt: activity.createdAt.toISOString(),

@@ -3,6 +3,7 @@
 import type { ProjectDetail } from '@oneohm/api-contracts';
 import { Card, CardHeader } from '@oneohm/design-system/web';
 import {
+  Ban,
   CalendarClock,
   CircleCheck,
   FileText,
@@ -16,7 +17,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 type Activity = ProjectDetail['activities'][number];
 
@@ -31,8 +33,10 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   site_location: MapPin,
   update: MessageSquareText,
   returned: RotateCcw,
+  cancelled: Ban,
   rescheduled: CalendarClock,
   schedule: CalendarClock,
+  task_file: FileText,
   whatsapp_file: FileText,
   document_request: FileText,
   document_received: FileText,

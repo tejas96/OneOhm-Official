@@ -69,6 +69,20 @@ export function rankTasks<T extends RankInput>(tasks: readonly T[], _today: stri
   return [...tasks].sort(compare);
 }
 
+/**
+ * Work for later days, as a diary reads: what can start, then its priority, then its day.
+ * How much a task holds up decides what to do today, not the order of the days (QA A-77).
+ */
+export function byDay<T extends RankInput>(tasks: readonly T[]): T[] {
+  return [...tasks].sort(
+    (left, right) =>
+      Number(left.blockedBy.length > 0) - Number(right.blockedBy.length > 0) ||
+      band(left) - band(right) ||
+      left.dueDate.localeCompare(right.dueDate) ||
+      left.startDate.localeCompare(right.startDate),
+  );
+}
+
 /** The one plain reason shown beside a task in Do next. */
 export function doNextReason(task: RankInput, today: string): DoNextReason {
   if (task.priority === 'urgent' || task.priority === 'high')

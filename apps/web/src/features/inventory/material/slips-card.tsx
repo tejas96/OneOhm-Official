@@ -3,8 +3,9 @@
 import type { MaterialSlip } from '@oneohm/api-contracts';
 import { Card, CardHeader, type PillTone, StatusPill } from '@oneohm/design-system/web';
 import { ImageIcon } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { documentUrl } from '@/lib/api/upload';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { formatQuantity } from '../use-inventory';
 
 const TONE: Readonly<Record<MaterialSlip['kind'], PillTone>> = {

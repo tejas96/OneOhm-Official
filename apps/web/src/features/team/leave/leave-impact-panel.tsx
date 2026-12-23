@@ -37,6 +37,10 @@ export function LeaveImpactPanel({
   // Unpaid leave has no balance: it is the days, not paid on the month sheet.
   const unpaid = impact.paid === false;
   const short = !unpaid && impact.balanceAfterHalfDays < 0;
+  const left = (halfDays: number) =>
+    halfDays < 0
+      ? t('over', { count: daysOf(-halfDays), kind: kindLabel })
+      : t('left', { count: daysOf(halfDays), kind: kindLabel });
   return (
     <section
       aria-label={t('label')}
@@ -49,14 +53,30 @@ export function LeaveImpactPanel({
             ? t('noWorkingDays')
             : t('days', { count: daysOf(impact.halfDays) })}
         </p>
-        <p className={short ? 'type-body-sm text-at-risk' : 'type-body-sm text-ink-muted'}>
-          {unpaid
-            ? t('unpaid', { count: daysOf(impact.halfDays) })
-            : short
-              ? t('over', { count: daysOf(-impact.balanceAfterHalfDays), kind: kindLabel })
-              : t('left', { count: daysOf(impact.balanceAfterHalfDays), kind: kindLabel })}
-        </p>
+        {(unpaid || impact.years.length === 0) && (
+          <p className={short ? 'type-body-sm text-at-risk' : 'type-body-sm text-ink-muted'}>
+            {unpaid
+              ? t('unpaid', { count: daysOf(impact.halfDays) })
+              : left(impact.balanceAfterHalfDays)}
+          </p>
+        )}
       </div>
+      {!unpaid && impact.years.length > 0 && (
+        <ul className="flex flex-col gap-1 type-body-sm">
+          {impact.years.map((year) => (
+            <li
+              key={year.year}
+              className={year.balanceAfterHalfDays < 0 ? 'text-at-risk' : 'text-ink-muted'}
+            >
+              {t('inYear', {
+                year: String(year.year),
+                days: t('days', { count: daysOf(year.halfDays) }),
+                left: left(year.balanceAfterHalfDays),
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
       {impact.halfDays === 0 && (
         <p className="type-body-sm text-at-risk">{t('noWorkingDaysHint')}</p>
       )}

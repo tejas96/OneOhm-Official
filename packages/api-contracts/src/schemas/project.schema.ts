@@ -41,6 +41,8 @@ export const toneSchema = z.enum([
 
 export const projectSummarySchema = z.object({
   id: idSchema,
+  /** The site it is built on. */
+  propertyId: idSchema,
   code: z.string(),
   name: z.string(),
   place: z.string(),
@@ -82,6 +84,8 @@ export const projectTaskSchema = z.object({
   projectId: idSchema,
   projectCode: z.string(),
   projectName: z.string(),
+  /** The project was cancelled: the task stays on record, nobody works on it. */
+  projectCancelled: z.boolean().optional(),
   templateKey: z.string(),
   title: z.string(),
   /** What the task is, from its template (PRD 3.7). */
@@ -148,6 +152,8 @@ export const milestoneSchema = z.object({
   payer: z.enum(['customer', 'bank']),
   amountPaise: paiseSchema,
   paidPaise: paiseSchema,
+  /** The part of `paidPaise` the customer held as TDS: it never reached OneOhm. */
+  tdsPaise: paiseSchema.optional(),
   status: z.enum(['upcoming', 'due', 'partly_paid', 'paid']),
   /** Its event has happened (it fell due). A part paid before that is money held in advance. */
   fallenDue: z.boolean().optional(),

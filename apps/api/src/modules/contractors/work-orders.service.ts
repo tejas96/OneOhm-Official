@@ -12,9 +12,12 @@ import {
 import { and, desc, eq, inArray, ne, type SQL } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, can } from '../../common/auth/actor';
+import { assertNotPast } from '../../common/dates';
 import { conflict, forbidden, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
+import { assertNotCancelled } from '../projects/project-open';
 import { followAssignees, lockVisitTargets } from '../visits/follow-assignee';
+import { lockOpenOrder, stopUnpaidAdvances } from './work-order-advances';
 import { presentWorkOrder, workOrderSummaries } from './work-order-read';
 import { syncWorkOrders } from './work-order-sync';
 
@@ -60,6 +63,7 @@ export class WorkOrdersService {
       scope?: string | null | undefined;
     },
   ): Promise<WorkOrderDetail> {
+    assertNotPast(input.dueDate, 'dueDate');
     const [contractor] = await this.db
       .select()
       .from(contractors)
@@ -75,6 +79,7 @@ export class WorkOrdersService {
     if (!lead) throw conflict('Add a crew member to this contractor first.', 'no_crew');
     const [project] = await this.db.select().from(projects).where(eq(projects.id, input.projectId));
     if (!project) throw notFound('That project');
+    await assertNotCancelled(this.db, project.id);
     const tasks = await this.db
       .select({ id: projectTasks.id })
       .from(projectTasks)
@@ -148,26 +153,30 @@ export class WorkOrdersService {
     return presentWorkOrder(this.db, workOrderId);
   }
 
-  /** Cancelling frees the tasks; reassign them to whoever takes the work over. */
+  /**
+   * Cancelling frees the tasks; reassign them to whoever takes the work over. Advances
+   * nobody paid yet are cancelled too; money already paid stays on record.
+   */
   async cancel(actor: Actor, id: string, reason: string): Promise<WorkOrderDetail> {
-    await this.openOrder(id);
     await this.db.transaction(async (tx) => {
+      const order = await lockOpenOrder(tx, id);
       await tx.delete(workOrderTasks).where(eq(workOrderTasks.workOrderId, id));
+      const stopped = await stopUnpaidAdvances(tx, actor, order, reason);
       await tx
         .update(workOrders)
-        .set({ status: 'cancelled', cancelledReason: reason, updatedAt: new Date() })
+        .set({
+          status: 'cancelled',
+          cancelledReason: reason,
+          advancesPaise: order.advancesPaise - stopped,
+          updatedAt: new Date(),
+        })
         .where(eq(workOrders.id, id));
-      await recordAudit(tx, actor.userId, 'work_order.cancelled', 'work_order', id, { reason });
+      await recordAudit(tx, actor.userId, 'work_order.cancelled', 'work_order', id, {
+        reason,
+        advancesCancelledPaise: stopped,
+      });
     });
     return presentWorkOrder(this.db, id);
-  }
-
-  private async openOrder(id: string) {
-    const [order] = await this.db.select().from(workOrders).where(eq(workOrders.id, id));
-    if (!order) throw notFound('That work order');
-    if (order.status !== 'open' && order.status !== 'in_progress')
-      throw conflict('This work order is closed.', 'closed');
-    return order;
   }
 
   /** The contractor a crew member may see, or null for managers who see everything. */

@@ -3,6 +3,7 @@ import {
   changeRequests,
   type Database,
   listPendingApprovals,
+  onWantedProject,
   projectTasks,
   serviceRequests,
 } from '@oneohm/database';
@@ -49,6 +50,7 @@ export async function decisionsWaiting(db: Database): Promise<Decision[]> {
       and(
         eq(projectTasks.templateKey, 'loan_disbursement_claim'),
         inArray(projectTasks.status, ['ready', 'in_progress']),
+        onWantedProject,
       ),
     ),
   ]);

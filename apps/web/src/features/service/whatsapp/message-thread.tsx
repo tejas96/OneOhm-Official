@@ -1,8 +1,9 @@
 'use client';
 
 import type { ChatMessage } from '@oneohm/api-contracts';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { type UIEvent, useEffect, useRef } from 'react';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { MessageBubble } from './message-bubble';
 
 /** Within this distance of the end, new messages scroll into view; further up, reading wins. */

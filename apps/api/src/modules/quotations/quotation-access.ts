@@ -38,7 +38,7 @@ export async function assertQuotationAccess(
 }
 
 /** Cost and margin are for discount approvers only (PRD 3.9, 4.8); others get zeros. */
-const seesCost = (actor: Actor) => can(actor, 'quotations.approve_discount');
+export const seesCost = (actor: Actor) => can(actor, 'quotations.approve_discount');
 
 const hideTotals = (totals: QuotationTotals): QuotationTotals => ({
   ...totals,

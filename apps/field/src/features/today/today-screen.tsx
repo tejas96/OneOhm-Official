@@ -106,7 +106,7 @@ export function TodayScreen() {
       {query.data ? (
         <>
           <DayCard
-            onTime={onTimeShare(groups)}
+            onTime={onTimeShare(groups, businessToday())}
             overdue={groups.overdue.length}
             today={groups.today.length}
             upcoming={groups.upcoming.length}

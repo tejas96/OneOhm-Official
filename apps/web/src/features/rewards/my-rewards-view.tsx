@@ -6,9 +6,10 @@ import { isMissedLine } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Award } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 const percent = (rate: number | null) => (rate === null ? '–' : `${Math.round(rate * 100)}%`);
 

@@ -2,7 +2,8 @@
 
 import type { CampaignCard } from '@oneohm/api-contracts';
 import { cn, StatusPill, useCalmMotion } from '@oneohm/design-system/web';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { LOOK_TONE } from './marketing-words';
 
 /** The campaign's one status in plain words; "Live" breathes softly so it feels alive. */

@@ -22,6 +22,11 @@ describe('plainIssue', () => {
     expect(first(z.enum(['a', 'b']), 'c')).toBe('Pick one of the options.');
     expect(first(z.string().uuid(), 'x')).toBe('Pick one from the list.');
   });
+  it('gives a limit in the unit the person types', () => {
+    const rate = z.object({ rateBp: z.number().max(5000), perKwPaise: z.number().max(10_000_000) });
+    expect(first(rate, { rateBp: 10_100, perKwPaise: 0 })).toBe('Enter 50 % or less.');
+    expect(first(rate, { rateBp: 0, perKwPaise: 10_000_100 })).toBe('Enter ₹1,00,000 or less.');
+  });
   it('keeps a message written in the contract', () => {
     expect(first(z.string().regex(/^\d{6}$/, 'Enter the 6-digit code.'), '12')).toBe(
       'Enter the 6-digit code.',

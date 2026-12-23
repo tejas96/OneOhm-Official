@@ -18,8 +18,10 @@ import { asc, eq } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
 import { quotationSummaries } from '../../common/read-models/quotation-summary';
 import { leadLoanOf } from '../crm/lead-interest';
+import { quoteDelivery } from './quotation-delivery';
 import { invertersOf } from './quotation-inverters';
 import { currentStructureName, productNamesOf } from './quotation-products';
+import { otherProjectAt } from './quotation-project';
 
 type LineRow = typeof quotationLines.$inferSelect;
 
@@ -98,6 +100,7 @@ export async function loadQuotationDetail(db: Database, id: string): Promise<Quo
         ...line
       }) => ({ ...line, extra: asExtraKind(extraKind) }),
     ),
+    delivery: row.status === 'sent' ? await quoteDelivery(db, id) : null,
     rejectionReason: row.rejectionReason,
     notes: row.notes,
     productNames: await productNamesOf(db, [
@@ -110,6 +113,7 @@ export async function loadQuotationDetail(db: Database, id: string): Promise<Quo
       : await currentStructureName(db, row.structureType),
     costing: savedCosting(snapshot.rates, lines),
     leadLoan: await leadLoanOf(db, row.leadId),
+    otherProject: await otherProjectAt(db, row),
   };
 }
 

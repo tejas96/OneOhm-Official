@@ -1,3 +1,4 @@
+import { isValidGstin } from '@oneohm/domain';
 import { initContract } from '@ts-rest/core';
 import { z } from 'zod';
 import {
@@ -7,6 +8,7 @@ import {
   nameSchema,
   noteSchema,
   phoneSchema,
+  typedPaiseSchema,
 } from '../common/primitives';
 import { refineBank } from '../schemas/bank-details.schema';
 import {
@@ -27,7 +29,7 @@ const pdfResponse = c.otherResponse({ contentType: 'application/pdf', body: c.ty
 const idParams = z.object({ id: idSchema });
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 const basisPoints = z.number().int().min(0).max(5000);
-const amount = z.number().int().positive('Enter an amount above zero.');
+const amount = typedPaiseSchema.positive('Enter an amount above zero.');
 
 const contractorBase = z.object({
   name: nameSchema,
@@ -39,7 +41,7 @@ const contractorBase = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/, 'Enter a valid 15-character GSTIN.')
+    .refine(isValidGstin, 'This GSTIN is not valid. Check it letter by letter.')
     .nullable()
     .optional(),
   pan: z
@@ -193,7 +195,11 @@ export const contractorsContract = c.router({
     pathParams: idParams,
     body: z.object({
       description: z.string().trim().min(2).max(200),
-      quantityMilli: z.number().int().positive(),
+      quantityMilli: z
+        .number()
+        .int()
+        .positive('Enter a quantity above zero.')
+        .max(100_000_000, 'At most 100,000. Check the quantity.'),
       unitRatePaise: amount,
     }),
     responses: { 201: workOrderDetailSchema },

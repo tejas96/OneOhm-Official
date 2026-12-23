@@ -70,7 +70,7 @@ export async function loadVendorFacts(db: Reader, vendorId?: string) {
   const advances = await db
     .select({
       vendorId: vendorAdvances.vendorId,
-      open: sql<string>`coalesce(sum(${vendorAdvances.amountPaise} - ${vendorAdvances.adjustedPaise}), 0)`,
+      open: sql<string>`coalesce(sum(${vendorAdvances.amountPaise} - ${vendorAdvances.adjustedPaise} - ${vendorAdvances.refundedPaise}), 0)`,
     })
     .from(vendorAdvances)
     .where(

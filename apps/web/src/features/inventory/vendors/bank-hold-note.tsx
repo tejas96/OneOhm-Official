@@ -3,11 +3,12 @@
 import { Button, Dialog, useToast } from '@oneohm/design-system/web';
 import { useMutation } from '@tanstack/react-query';
 import { Clock, Info } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { holdActive } from './bank-hold';
 
 /** The hold after a payee's bank details changed (same shape as the pay dialog's `hold`). */

@@ -16,7 +16,7 @@ import {
 import { Search, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { LoadMore } from '@/components/load-more';
 import { BlockedPage, ListSkeleton, LoadError } from '@/components/query-state';
@@ -24,6 +24,7 @@ import { GroupFilter } from '@/features/customer-groups/group-filter';
 import { GroupTag } from '@/features/customer-groups/group-tag';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { formatPhone, swatchFor } from '@/lib/format/contact';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { usePagedList } from '@/lib/query/use-paged-list';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useCan } from '@/providers/current-user';

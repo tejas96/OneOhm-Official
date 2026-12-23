@@ -10,20 +10,25 @@ import {
 } from '@oneohm/database';
 import {
   advanceRoom,
+  type CashSource,
   canStepAdvance,
   type MoneyOutMethod,
   type VendorAdvanceStatus,
   type VendorAdvanceStep,
 } from '@oneohm/domain';
 import { formatInr, todayIn } from '@oneohm/shared';
-import { and, eq, gt, inArray, ne, or, type SQL, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, or, type SQL, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
+import { assertMoneyDate } from '../../common/dates';
 import { conflict, invalid, notFound } from '../../common/http/errors';
 import { approvingOwn } from '../../common/own-approval';
 import { DATABASE, type Database } from '../../config/core.module';
+import { bookCashSource, cashMissing } from '../finance/cash-source';
 import { nextNumber } from '../inventory/stock-ledger';
+import { advancedOn } from './advance-room';
 import { tellApprovers } from './purchasing-notices';
+import { moveAdvance, takeAdvanceBack } from './vendor-advance-back';
 import { vendorAdvanceRow, vendorAdvanceRows } from './vendor-advance-read';
 
 type Filter = {
@@ -51,7 +56,10 @@ export class VendorAdvancesService {
           inArray(vendorAdvances.status, ['pending', 'approved']),
           and(
             eq(vendorAdvances.status, 'paid'),
-            gt(vendorAdvances.amountPaise, vendorAdvances.adjustedPaise),
+            gt(
+              vendorAdvances.amountPaise,
+              sql`${vendorAdvances.adjustedPaise} + ${vendorAdvances.refundedPaise}`,
+            ),
           ),
         ),
       );
@@ -82,16 +90,7 @@ export class VendorAdvancesService {
           purchaseOrderId: 'Pick a sent order.',
         });
       }
-      const [live] = await tx
-        .select({ total: sql<string>`coalesce(sum(${vendorAdvances.amountPaise}), 0)` })
-        .from(vendorAdvances)
-        .where(
-          and(
-            eq(vendorAdvances.purchaseOrderId, order.order.id),
-            ne(vendorAdvances.status, 'cancelled'),
-          ),
-        );
-      const room = advanceRoom(order.order.totalPaise, Number(live?.total ?? 0));
+      const room = advanceRoom(order.order.totalPaise, await advancedOn(tx, order.order.id));
       if (input.amountPaise > room) {
         throw invalid(`At most ${formatInr(room)} more can be advanced on ${order.order.number}.`, {
           amountPaise: `Up to ${formatInr(room)}.`,
@@ -157,15 +156,18 @@ export class VendorAdvancesService {
   async pay(
     actor: Actor,
     id: string,
-    input: { method: MoneyOutMethod; paidOn: string; reference: string | null },
+    input: {
+      method: MoneyOutMethod;
+      paidOn: string;
+      reference: string | null;
+      cashFrom?: CashSource | undefined;
+    },
   ): Promise<VendorAdvance> {
-    if (input.paidOn > todayIn()) {
-      throw invalid('The payment date cannot be in the future.', {
-        paidOn: 'Pick today or earlier.',
-      });
-    }
+    assertMoneyDate(input.paidOn, 'paidOn');
     await this.db.transaction(async (tx) => {
       const advance = await this.lock(tx, id, 'pay');
+      const cash = { ...input, amountPaise: advance.amountPaise };
+      const missing = await cashMissing(tx, cash);
       await tx
         .update(vendorAdvances)
         .set({
@@ -178,6 +180,7 @@ export class VendorAdvancesService {
           updatedAt: new Date(),
         })
         .where(eq(vendorAdvances.id, id));
+      await bookCashSource(tx, cash, missing, { id, userId: actor.userId });
       await postVendorAdvancePaid(tx, id, actor.userId);
       const adjusted = await applyVendorAdvances(tx, advance.purchaseOrderId, actor.userId);
       await recordAudit(tx, actor.userId, 'vendor_advance.paid', 'vendor_advance', id, {
@@ -198,6 +201,22 @@ export class VendorAdvancesService {
         .where(eq(vendorAdvances.id, id));
       await recordAudit(tx, actor.userId, 'vendor_advance.cancelled', 'vendor_advance', id);
     });
+    return vendorAdvanceRow(this.db, id);
+  }
+
+  /** Money the vendor sent back (see `takeAdvanceBack`). */
+  async refund(
+    actor: Actor,
+    id: string,
+    input: Parameters<typeof takeAdvanceBack>[3],
+  ): Promise<VendorAdvance> {
+    await this.db.transaction((tx) => takeAdvanceBack(tx, actor, id, input));
+    return vendorAdvanceRow(this.db, id);
+  }
+
+  /** The money stays with the vendor, for another order. */
+  async move(actor: Actor, id: string, purchaseOrderId: string): Promise<VendorAdvance> {
+    await this.db.transaction((tx) => moveAdvance(tx, actor, id, purchaseOrderId));
     return vendorAdvanceRow(this.db, id);
   }
 

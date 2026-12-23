@@ -1,8 +1,9 @@
 import { localValues } from '@oneohm/database';
 import { type CallbackSlot, CUSTOMER_STEP_TITLES } from '@oneohm/domain';
-import { formatInr, titleCaseName } from '@oneohm/shared';
+import { formatInr, homeBefore, titleCaseName } from '@oneohm/shared';
 import { CHAT_WORDS } from '../whatsapp/assistant/chat-words';
 import type { Paper } from '../whatsapp/assistant/customer-papers';
+import { languageNow } from '../whatsapp/assistant/language';
 import type { ChatReply } from '../whatsapp/chat-reply';
 import { SEND_LISTS, SEND_WORDS } from './send-words';
 
@@ -24,7 +25,11 @@ export function locationAsk(customer: string, home: string, actionId: string): B
     replies: [{ kind: 'location_request', body: SEND_WORDS.location.ask(home) }],
     template: {
       key: 'location_request',
-      payload: { customer: first(customer), home, locationPayload: `locreq:${actionId}` },
+      payload: {
+        customer: first(customer),
+        home: homeBefore(home, languageNow()),
+        locationPayload: `locreq:${actionId}`,
+      },
     },
   };
 }
@@ -59,7 +64,7 @@ export function paymentAsk(
       payload: {
         customer: first(given.customer),
         amount,
-        home: given.home,
+        home: homeBefore(given.home, languageNow()),
         // Without online payments [Pay now] shows the Payments answer, never a pay link.
         payPayload: given.online ? pay.id : 'go:payments',
         paidPayload: paidOther.id,

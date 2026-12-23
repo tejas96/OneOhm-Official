@@ -21,8 +21,10 @@ import { recordAudit } from '../../common/audit';
 import { type Actor, can } from '../../common/auth/actor';
 import { conflict, forbidden, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
-import { checkOrderInput, insertOrder } from '../inventory/purchase-orders.service';
+import { checkOrderInput, wholeUnitProblem } from '../inventory/order-checks';
+import { insertOrder } from '../inventory/purchase-orders.service';
 import { nextNumber } from '../inventory/stock-ledger';
+import { assertNotCancelled } from '../projects/project-open';
 import { purchaseRequestRow, purchaseRequestRows } from './purchase-request-read';
 import { tellRequester } from './purchasing-notices';
 
@@ -191,13 +193,14 @@ export class PurchaseRequestsService {
     const ids = [...new Set(input.lines.map((line) => line.productId))];
     if (ids.length !== input.lines.length) errors.lines = 'Each item can appear once.';
     const found = await this.db
-      .select({ id: products.id, active: products.active })
+      .select({ id: products.id, active: products.active, unit: products.unit })
       .from(products)
       .where(inArray(products.id, ids));
     for (const [index, line] of input.lines.entries()) {
-      if (!found.some((row) => row.id === line.productId && row.active)) {
-        errors[`lines.${index}.productId`] = 'Pick an item from the catalog.';
-      }
+      const product = found.find((row) => row.id === line.productId && row.active);
+      if (!product) errors[`lines.${index}.productId`] = 'Pick an item from the catalog.';
+      const whole = product && wholeUnitProblem(product.unit, line.quantity);
+      if (whole) errors[`lines.${index}.quantity`] = whole;
     }
     if (Object.keys(errors).length > 0) throw invalid('Some lines need fixing.', errors);
     if (!input.projectId) return null;
@@ -206,6 +209,7 @@ export class PurchaseRequestsService {
       .from(projects)
       .where(eq(projects.id, input.projectId));
     if (!project) throw invalid('That project was not found.', { projectId: 'Pick a project.' });
+    await assertNotCancelled(this.db, project.id);
     return project;
   }
 }

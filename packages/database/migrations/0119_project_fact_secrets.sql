@@ -1,0 +1,1 @@
+ALTER TABLE "project_facts" ADD COLUMN "value_enc" text;

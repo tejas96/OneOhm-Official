@@ -3,8 +3,9 @@
 import type { PurchaseRequest } from '@oneohm/api-contracts';
 import { Badge, Sheet } from '@oneohm/design-system/web';
 import Link from 'next/link';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { formatQuantity } from '../../inventory/use-inventory';
 import { useRequest } from '../use-purchasing';
 import { RequestActions } from './request-actions';

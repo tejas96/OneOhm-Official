@@ -20,7 +20,8 @@ import { useEffect, useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
 import { useCan } from '@/providers/current-user';
-import { isOpen } from '../quotation-status';
+import { hasExpired, isOpen } from '../quotation-status';
+import { AcceptDialog } from './accept-dialog';
 import { CreateProjectDialog } from './create-project-dialog';
 import { RejectDialog } from './reject-dialog';
 
@@ -36,6 +37,7 @@ export function QuotationActions({ quotation }: { readonly quotation: QuotationD
   const canStartProject = useCan('projects.create');
   const [rejecting, setRejecting] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [accepting, setAccepting] = useState(false);
   useStartFromLink(quotation, canStartProject, setStarting);
   const [changed, setChanged] = useState('');
   const params = { params: { id: quotation.id } };
@@ -56,6 +58,7 @@ export function QuotationActions({ quotation }: { readonly quotation: QuotationD
     onSuccess: async (updated, which) => {
       queryClient.setQueryData(['quotation', quotation.id], updated);
       await queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      setAccepting(false);
       toast({ tone: 'success', title: t(`done.${which}`), reference: updated.number });
     },
     onError: (error) =>
@@ -64,6 +67,8 @@ export function QuotationActions({ quotation }: { readonly quotation: QuotationD
   const busy = (which: Step) => step.isPending && step.variables === which;
   const open = isOpen(quotation.status);
   const pending = quotation.discountPendingApproval;
+  const expired = hasExpired(quotation);
+  const backedOut = quotation.status === 'accepted' && !quotation.projectId;
 
   return (
     <>
@@ -113,7 +118,7 @@ export function QuotationActions({ quotation }: { readonly quotation: QuotationD
             variant={quotation.status === 'draft' && !pending ? 'primary' : 'secondary'}
             leadingIcon={<Send />}
             pending={busy('send')}
-            disabled={step.isPending || pending}
+            disabled={step.isPending || pending || expired}
             onClick={() => step.mutate('send')}
           >
             {quotation.status === 'sent' ? t('sendAgain') : t('send')}
@@ -123,16 +128,21 @@ export function QuotationActions({ quotation }: { readonly quotation: QuotationD
             <Button
               variant={pending ? 'secondary' : 'primary'}
               leadingIcon={<Check />}
-              pending={busy('accept')}
-              disabled={step.isPending || pending}
-              onClick={() => step.mutate('accept')}
+              disabled={step.isPending || pending || expired}
+              onClick={() => setAccepting(true)}
             >
               {t('accept')}
             </Button>
           )}
         </>
       )}
-      {quotation.status === 'accepted' && !quotation.projectId && canStartProject && (
+      {/* The customer stepped back before a project started, or it was marked by mistake. */}
+      {backedOut && canCreate && (
+        <Button variant="secondary" leadingIcon={<X />} onClick={() => setRejecting(true)}>
+          {t('reject')}
+        </Button>
+      )}
+      {backedOut && canStartProject && (
         <Button variant="primary" leadingIcon={<FolderPlus />} onClick={() => setStarting(true)}>
           {t('createProject')}
         </Button>
@@ -142,6 +152,13 @@ export function QuotationActions({ quotation }: { readonly quotation: QuotationD
           <Link href={`/projects/${quotation.projectId}`}>{t('openProject')}</Link>
         </Button>
       )}
+      <AcceptDialog
+        quotation={quotation}
+        open={accepting}
+        onOpenChange={setAccepting}
+        pending={busy('accept')}
+        onConfirm={() => step.mutate('accept')}
+      />
       <RejectDialog quotation={quotation} open={rejecting} onOpenChange={setRejecting} />
       <CreateProjectDialog quotation={quotation} open={starting} onOpenChange={setStarting} />
     </>

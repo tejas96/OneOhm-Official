@@ -35,6 +35,7 @@ export async function projectSummaries(
     .select({
       project: {
         id: projects.id,
+        propertyId: projects.propertyId,
         code: projects.code,
         name: projects.name,
         type: projects.type,
@@ -109,6 +110,7 @@ const isoDate = (instant: Date) => todayIn('Asia/Kolkata', instant);
 type ProjectRow = Pick<
   typeof projects.$inferSelect,
   | 'id'
+  | 'propertyId'
   | 'code'
   | 'name'
   | 'type'
@@ -133,12 +135,14 @@ function summarise(input: {
   readonly staleTasks: number;
   readonly today: string;
 }): ProjectSummary {
-  const { project, open, stages, milestones, today } = input;
+  const { project, stages, milestones, today } = input;
+  // Nobody works on a cancelled project, so nothing on it is open, late or waited for.
+  const open = project.status === 'cancelled' ? [] : input.open;
   const stagesWithTasks = new Set(stages.map((count) => count.stage));
   // The first stage with open work; with none left, the last stage the project had (a
   // finished project read "Survey 1/7" from the stored stage, which is never moved on).
   const currentStage: EpcStage =
-    EPC_STAGES.find((stage) => open.some((task) => task.stage === stage)) ??
+    EPC_STAGES.find((stage) => input.open.some((task) => task.stage === stage)) ??
     [...EPC_STAGES].reverse().find((stage) => stagesWithTasks.has(stage)) ??
     project.currentStage;
   const inStage = stages.find((count) => count.stage === currentStage);
@@ -155,7 +159,7 @@ function summarise(input: {
     : 0;
   const nextTask = [...open].sort((left, right) => left.dueDate.localeCompare(right.dueDate))[0];
   const money = moneyFacts(milestones, today);
-  const latePayment = money.latePayment;
+  const latePayment = project.status === 'cancelled' ? null : money.latePayment;
   const state = projectState({
     status: project.status,
     financiallyClosed: project.financiallyClosedAt !== null,
@@ -176,6 +180,7 @@ function summarise(input: {
 
   return {
     id: project.id,
+    propertyId: project.propertyId,
     code: project.code,
     name: project.name,
     place: input.city,
@@ -197,7 +202,7 @@ function summarise(input: {
         : null,
     openTasks: open.length,
     overdueTasks: overdue.length,
-    tasksDone: tasksTotal - open.length,
+    tasksDone: tasksTotal - input.open.length,
     tasksTotal,
     manager:
       project.managerUserId && input.managerName
@@ -211,8 +216,9 @@ function summarise(input: {
 
 /** Who still owes money, whether a milestone is due, and the first one past the grace days. */
 function moneyFacts(milestones: readonly MilestoneRow[], today: string) {
+  // Paid a part early is still not due: only a due date makes it due.
   const dueNow = milestones.filter(
-    (milestone) => milestone.status === 'due' || milestone.status === 'partly_paid',
+    (milestone) => milestone.dueAt !== null && milestone.status !== 'paid',
   );
   const unpaid = milestones.filter((milestone) => milestone.status !== 'paid');
   const customerOwes = unpaid.some((milestone) => milestone.payer === 'customer');

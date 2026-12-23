@@ -15,7 +15,8 @@ type Loaded = { readonly found: true; readonly view: Track } | { readonly found:
 async function readTrack(token: string): Promise<Loaded> {
   const response = await api.track.read({ params: { token } });
   if (response.status === 200) return { found: true, view: response.body };
-  if (response.status === 404) return { found: false };
+  // 400: the address is not a link we ever sent, such as one cut short.
+  if (response.status === 404 || response.status === 400) return { found: false };
   throw new Error('Could not read the visit.');
 }
 

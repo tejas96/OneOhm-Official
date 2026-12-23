@@ -3,7 +3,8 @@
 import type { PurchaseOrderDetail } from '@oneohm/api-contracts';
 import { formatInr } from '@oneohm/shared';
 import { PackageCheck } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { formatQuantity } from '../use-inventory';
 import { ReceiptDcr } from './receipt-dcr';
 import { useOrderDcr } from './use-order-dcr';

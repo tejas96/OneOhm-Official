@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormatter, useNow } from 'next-intl';
+import { useNow } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /**
  * "5 minutes ago" for a server time. The clock ticks every 15 s, so a message fresher than the

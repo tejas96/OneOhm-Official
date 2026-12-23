@@ -18,6 +18,9 @@ export type MoneyInMethod =
 export type MoneyOutMethod = 'cash' | 'cheque' | 'bank_transfer' | 'upi';
 /** `employee`: travel reimbursements and other money owed to staff (PRD 4.3). */
 export type PayableParty = 'vendor' | 'contractor' | 'employee';
+/** What a vendor's or crew's bill pays for: site work and material, or running the office. */
+export const BILL_COST_KINDS = ['work', 'office'] as const;
+export type BillCostKind = (typeof BILL_COST_KINDS)[number];
 
 const debit = (account: LedgerAccountCode, paise: number): JournalLine => ({
   account,
@@ -139,8 +142,10 @@ export function payableApprovedPosting(input: {
   readonly party: PayableParty;
   readonly amountPaise: number;
   readonly tdsPaise?: number;
+  /** Office rent is not material: it has its own account. */
+  readonly costKind?: BillCostKind;
 }): JournalLine[] {
-  const cost = PAYABLE_COST[input.party];
+  const cost = input.costKind === 'office' ? ACCOUNT.officeCosts : PAYABLE_COST[input.party];
   const tds = Math.min(Math.max(0, input.tdsPaise ?? 0), input.amountPaise);
   const owed = input.amountPaise - tds;
   return [

@@ -1,6 +1,14 @@
 'use client';
 
-import { Checkbox, Field, Input, SegmentedControl, Textarea } from '@oneohm/design-system/web';
+import {
+  Checkbox,
+  Field,
+  GroupError,
+  Input,
+  SegmentedControl,
+  Textarea,
+} from '@oneohm/design-system/web';
+import { isCrewWork } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import type { BankCheck } from '@/features/inventory/vendors/bank-check';
 import { VendorBankFields } from '@/features/inventory/vendors/vendor-bank-fields';
@@ -47,8 +55,9 @@ export function ContractorFields({
       />
     </Field>
   );
+  // One already ticked stays in the list, so it can be taken off.
   const skillRoles = (roles.data ?? []).filter(
-    (role) => !role.archived && role.kind !== 'reseller',
+    (role) => !role.archived && (isCrewWork(role) || draft.skills.includes(role.key)),
   );
   return (
     <div className="flex flex-col gap-6">
@@ -77,6 +86,7 @@ export function ContractorFields({
         errors={errors}
         showRequired={showRequired}
         savedAccount={savedAccount}
+        hint={t('bankHint')}
       />
       <fieldset className="grid gap-4 sm:grid-cols-4">
         <legend className="mb-3 type-overline text-ink-faint uppercase">{t('terms')}</legend>
@@ -128,7 +138,7 @@ export function ContractorFields({
             />
           ))}
         </div>
-        {errors.skills && <p className="type-body-sm text-overdue">{errors.skills}</p>}
+        <GroupError message={errors.skills} value={draft.skills} />
       </fieldset>
       <Field
         label={t('fields.serviceAreas')}

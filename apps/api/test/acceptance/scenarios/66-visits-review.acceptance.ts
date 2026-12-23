@@ -132,7 +132,7 @@ describe('Visits: review fixes', () => {
     expect(audit).toBeDefined();
   });
 
-  it('a missed visit can be marked done; completing the task marks its visit done at once; a reschedule past a booked visit is refused', async () => {
+  it('a missed visit can be marked done; completing the task before its day closes the visit as not needed; a reschedule past a booked visit is refused', async () => {
     const sale = await sellProject(admin, { name: 'Review Done (test)' });
     const task = await visitTask(sale, 'structure_installation');
     await closeChat(sale.customer.phone);
@@ -158,7 +158,13 @@ describe('Visits: review fixes', () => {
     await workTask(admin, survey, {
       facts: await surveyFacts(admin, await project(admin, other.project.id), survey),
     });
-    expect((await visitsFor(other.customer.customerId))[0]?.status).toBe('done');
+    const [closed] = await visitsFor(other.customer.customerId);
+    expect(closed?.status).toBe('cancelled');
+    const [reason] = await rows<{ cancel_reason: string }>(
+      'SELECT cancel_reason FROM visits WHERE id = $1',
+      [closed?.id],
+    );
+    expect(reason?.cancel_reason).toMatch(/^Not needed/);
   });
 
   it('Home and Visit details hide a visit whose task does not message customers', async () => {

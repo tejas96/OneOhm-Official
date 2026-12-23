@@ -201,6 +201,7 @@ function dueInstalments(db: DatabaseExecutor, customerId: string) {
         activeProjectsOf(customerId),
         eq(paymentMilestones.payer, 'customer'),
         inArray(paymentMilestones.status, ['due', 'partly_paid']),
+        isNotNull(paymentMilestones.dueAt),
       ),
     )
     .orderBy(asc(projects.createdAt), asc(paymentMilestones.position));

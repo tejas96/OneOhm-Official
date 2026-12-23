@@ -9,6 +9,7 @@ import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { parseNumber } from '@/lib/forms/checks';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { useInvalidateFinance } from '../use-finance';
 
 type Milestone = ProjectDetail['milestones'][number];
@@ -34,7 +35,7 @@ export function ApplyCreditDialog({
   const invalidate = useInvalidateFinance();
   const form = useApiForm();
   const checkT = useTranslations('checks');
-  const [checks, setChecks] = useState<Record<string, string>>({});
+  const [checks, setChecks] = useFoundChecks();
   const unpaid = milestones.filter((m) => m.payer === 'customer' && left(m) > 0);
   const first = unpaid[0];
   const suggest = (milestone: Milestone | undefined) =>

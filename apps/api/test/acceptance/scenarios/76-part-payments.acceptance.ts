@@ -9,6 +9,7 @@ import {
   providerId,
   signedWebhook,
 } from '../support/money';
+import { roomForAdvances } from '../support/payout-desk';
 import { type Sale, sellProject, today } from '../support/sales';
 
 // Bills can be paid in parts, by hand or by bank: the bill is paid only when nothing is
@@ -29,6 +30,7 @@ describe('Part payments on bills', () => {
     );
     orderId = order?.id ?? '';
     orderNumber = order?.number ?? '';
+    await roomForAdvances(admin, orderId);
   });
   afterAll(closeDb);
 
@@ -52,7 +54,12 @@ describe('Part payments on bills', () => {
   const event = (name: string, entity: Record<string, unknown>) =>
     signedWebhook({ event: `payout.${name}`, payload: { payout: { entity } } });
   const pay = (id: string, body: Record<string, unknown>) =>
-    admin.raw('POST', `/finance/payables/${id}/pay`, { method: 'cash', paidOn: today(), ...body });
+    admin.raw('POST', `/finance/payables/${id}/pay`, {
+      method: 'cash',
+      paidOn: today(),
+      cashFrom: 'owner',
+      ...body,
+    });
 
   it('records a bill paid by hand in two parts, and is paid only at the end', async () => {
     const bill = await newBill();

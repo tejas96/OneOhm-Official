@@ -2,6 +2,7 @@ import {
   type DatabaseExecutor,
   notifyHolders,
   projectActivities,
+  projectChanges,
   projects,
   quotations,
 } from '@oneohm/database';
@@ -85,6 +86,25 @@ export async function revisionTurnedDown(
     subject: { type: 'project', id: project.id },
     dedupeKey: `revision_rejected:${project.id}:${quotation.revision}`,
   });
+}
+
+/**
+ * A quotation a project waits on was revised (its price had ended, say): the project, or the
+ * approved change, now waits on the new one. Without this nobody could finish the change.
+ */
+export async function followReplacement(
+  db: DatabaseExecutor,
+  replacedId: string,
+  quotationId: string,
+): Promise<void> {
+  await db
+    .update(projects)
+    .set({ revisionQuotationId: quotationId, updatedAt: new Date() })
+    .where(eq(projects.revisionQuotationId, replacedId));
+  await db
+    .update(projectChanges)
+    .set({ quotationId, updatedAt: new Date() })
+    .where(and(eq(projectChanges.quotationId, replacedId), eq(projectChanges.status, 'approved')));
 }
 
 /** The redrafted quotation is now the revision the project waits on. */

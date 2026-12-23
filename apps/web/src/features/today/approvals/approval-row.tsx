@@ -5,7 +5,8 @@ import { Badge, Button, StatusPill } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { ArrowUpRight, Check } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { approvesInPlace } from './approve-item';
 
 /** Points and proposals name the person they are for, not someone who asked. */

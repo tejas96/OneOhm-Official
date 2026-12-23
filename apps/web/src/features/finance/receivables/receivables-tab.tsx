@@ -14,8 +14,9 @@ import {
 import { formatInr } from '@oneohm/shared';
 import { CircleCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useChoiceParam } from '@/lib/use-choice-param';
 import { matchesSearch, useSearchParam } from '@/lib/use-search-param';
 import { FinanceSearch } from '../finance-search';

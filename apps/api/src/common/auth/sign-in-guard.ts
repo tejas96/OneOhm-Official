@@ -1,24 +1,45 @@
 import { type DatabaseExecutor, otpChallenges, signInAttempts } from '@oneohm/database';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, type SQL, sql } from 'drizzle-orm';
 import { tooMany } from '../http/errors';
 
-/** Wrong tries allowed for one name, and from one address, inside the window. */
-export const LOCKOUT = { perIdentifier: 5, perAddress: 20, windowMinutes: 15 } as const;
+/**
+ * Wrong tries allowed inside the window. The one who types them is shut out, not the person
+ * they aim at: `perSender` counts one name from one address, `perAddress` everything one
+ * address tries. `perIdentifier` stops guessing one name from many addresses, but never for
+ * an address where that person has signed in before (QA A-01).
+ */
+export const LOCKOUT = {
+  perSender: 5,
+  perAddress: 20,
+  perIdentifier: 30,
+  windowMinutes: 15,
+  knownAddressDays: 90,
+} as const;
 const OTP_WINDOW_MINUTES = 10;
 
 const since = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 
-async function failures(db: DatabaseExecutor, where: ReturnType<typeof eq>): Promise<number> {
+/** The wrong tries of the last minutes, and whether the person signs in from here. */
+export interface RecentTries {
+  /** This name, from this address. */
+  readonly bySender: number;
+  /** Any name, from this address. */
+  readonly byAddress: number;
+  /** This name, from every address. */
+  readonly onIdentifier: number;
+  readonly knownAddress: boolean;
+}
+
+export function isLockedOut(tries: RecentTries): boolean {
+  if (tries.bySender >= LOCKOUT.perSender || tries.byAddress >= LOCKOUT.perAddress) return true;
+  return tries.onIdentifier >= LOCKOUT.perIdentifier && !tries.knownAddress;
+}
+
+async function attempts(db: DatabaseExecutor, ...where: SQL[]): Promise<number> {
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(signInAttempts)
-    .where(
-      and(
-        where,
-        eq(signInAttempts.success, false),
-        gt(signInAttempts.createdAt, since(LOCKOUT.windowMinutes)),
-      ),
-    );
+    .where(and(...where));
   return row?.count ?? 0;
 }
 
@@ -28,11 +49,23 @@ export async function assertNotLocked(
   identifier: string,
   ip: string | null,
 ): Promise<void> {
-  const message = `Too many wrong tries. Wait ${LOCKOUT.windowMinutes} minutes, or ask an admin to reset your password.`;
-  if ((await failures(db, eq(signInAttempts.identifier, identifier))) >= LOCKOUT.perIdentifier)
-    throw tooMany(message);
-  if (ip && (await failures(db, eq(signInAttempts.ip, ip))) >= LOCKOUT.perAddress)
-    throw tooMany(message);
+  const name = eq(signInAttempts.identifier, identifier);
+  const here = ip ? eq(signInAttempts.ip, ip) : isNull(signInAttempts.ip);
+  const wrong = [
+    eq(signInAttempts.success, false),
+    gt(signInAttempts.createdAt, since(LOCKOUT.windowMinutes)),
+  ];
+  const known = gt(signInAttempts.createdAt, since(LOCKOUT.knownAddressDays * 24 * 60));
+  const [bySender, byAddress, onIdentifier, signedInHere] = await Promise.all([
+    attempts(db, name, here, ...wrong),
+    ip ? attempts(db, here, ...wrong) : 0,
+    attempts(db, name, ...wrong),
+    ip ? attempts(db, name, here, known, eq(signInAttempts.success, true)) : 0,
+  ]);
+  if (isLockedOut({ bySender, byAddress, onIdentifier, knownAddress: signedInHere > 0 }))
+    throw tooMany(
+      `Too many wrong tries. Wait ${LOCKOUT.windowMinutes} minutes, or ask an admin to reset your password.`,
+    );
 }
 
 export async function recordAttempt(

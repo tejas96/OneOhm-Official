@@ -4,8 +4,9 @@ import type { CommandCenter } from '@oneohm/api-contracts';
 import { Card, CardHeader } from '@oneohm/design-system/web';
 import { ChevronRight, Eye } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { hrefWithTask } from '@/features/projects/task-panel/task-panel-url';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { InfoButton } from './info-button';
 
 /** Decisions waiting on someone at OneOhm, each a count and a way in. */

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { newPressId } from './use-send-to-customer';
+import { newPressId, sentLabel } from './use-send-to-customer';
 
 describe('newPressId', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -10,5 +10,12 @@ describe('newPressId', () => {
     vi.stubGlobal('crypto', {});
     expect(newPressId()).toMatch(uuid);
     expect(newPressId()).not.toBe(newPressId());
+  });
+});
+
+describe('sentLabel', () => {
+  it('claims WhatsApp or SMS only when the message went that way', () => {
+    expect(sentLabel({ via: 'template', delivered: false })).toBe('sentAppOnly');
+    expect(sentLabel({ via: 'template', delivered: true })).not.toBe('sentAppOnly');
   });
 });

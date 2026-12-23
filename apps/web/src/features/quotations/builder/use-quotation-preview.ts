@@ -23,9 +23,11 @@ export function useQuotationPreview(input: QuotationInput | null) {
   });
   const error = input && query.isError ? query.error : null;
   return {
-    preview: input ? query.data : undefined,
+    preview: input && !error ? query.data : undefined,
     updating: input !== null && (input !== settled || query.isFetching),
     error,
+    /** The API will not price this (a discount above the price, say): saving would fail too. */
+    refused: error instanceof ApiError && error.status < 500,
     fieldErrors: error instanceof ApiError ? error.fieldErrors : {},
   };
 }

@@ -14,6 +14,7 @@ import {
   factField,
   measurementsFor,
   missingEvidence,
+  shownFact,
 } from '@oneohm/domain';
 import { todayIn } from '@oneohm/shared';
 import { and, asc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
@@ -35,6 +36,7 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
       task: projectTasks,
       code: projects.code,
       name: projects.name,
+      projectStatus: projects.status,
       managerUserId: projects.managerUserId,
       projectType: projects.type,
       groundMount: projects.groundMount,
@@ -106,7 +108,17 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
     ),
   ]);
   return rows.map(
-    ({ task: stored, code, name, assigneeName, assigneePhoto, managerUserId, ...site }) => {
+    ({
+      task: stored,
+      code,
+      name,
+      projectStatus,
+      assigneeName,
+      assigneePhoto,
+      managerUserId,
+      ...site
+    }) => {
+      const cancelled = projectStatus === 'cancelled';
       // A fact the site cannot have is not asked for, even on tasks made before the rule (QA F49).
       const task = {
         ...stored,
@@ -130,6 +142,7 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
         projectId: task.projectId,
         projectCode: code,
         projectName: name,
+        ...(cancelled ? { projectCancelled: true } : {}),
         templateKey: task.templateKey,
         title: task.title,
         description: task.description,
@@ -145,7 +158,7 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
         waitingParty: task.waitingParty,
         startDate: task.startDate,
         dueDate: task.dueDate,
-        overdue: task.status !== 'completed' && task.dueDate < today,
+        overdue: !cancelled && task.status !== 'completed' && task.dueDate < today,
         customerVisible: task.customerVisible,
         approval: task.approval,
         reviewer: task.reviewer === 'project_manager' ? 'project_manager' : 'approvers',
@@ -157,7 +170,9 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
           withPanelRange(factField(key), panelRanges.get(task.projectId)),
         ),
         measurements: measurementsFor(task),
-        knownFacts: Object.fromEntries(known.map((fact) => [fact.key, fact.value])),
+        knownFacts: Object.fromEntries(
+          known.map((fact) => [fact.key, shownFact(fact.key, fact.value)]),
+        ),
         checklist: checklistFor(task).map((item) => ({ ...item, done: recorded.has(item.key) })),
         attachments: attached.map((file) => ({
           id: file.id,

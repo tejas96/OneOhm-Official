@@ -120,7 +120,7 @@ export function QuoteInputs({
       </Field>
       <View style={styles.pair}>
         <View style={styles.flex}>
-          <Field label={QUOTE.floors} error={errors.floors}>
+          <Field label={QUOTE.floors} hint={QUOTE.floorsHint} error={errors.floors}>
             <Input
               value={form.floors}
               onChangeText={(value) => set('floors', value)}

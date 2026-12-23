@@ -159,7 +159,10 @@ export const projectFacts = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
     key: text('key').notNull(),
+    /** What screens show: for a secret (`SECRET_FACTS`) only its masked form. */
     value: text('value').notNull(),
+    /** The full value of a secret fact, encrypted like staff Aadhaar; null for every other. */
+    valueEnc: text('value_enc'),
     capturedByTaskId: uuid('captured_by_task_id').references(() => projectTasks.id, {
       onDelete: 'set null',
     }),

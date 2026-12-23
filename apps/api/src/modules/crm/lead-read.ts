@@ -6,6 +6,7 @@ import {
   leadEstimates,
   leads,
   marketingCampaigns,
+  priceCutWaitsOn,
   quotations,
   users,
 } from '@oneohm/database';
@@ -27,6 +28,7 @@ import { type Actor, can } from '../../common/auth/actor';
 import { forbidden, notFound } from '../../common/http/errors';
 import { userRefOf } from '../../common/photo-url';
 import { quotationScope } from '../quotations/quotation-access';
+import { leadNoteWords } from './lead-note-words';
 import { presentLeads } from './lead-present';
 
 /** Staff with `leads.view_all` see every lead; others see the leads they own or brought. */
@@ -107,7 +109,7 @@ export async function readLeadDetail(
     activities: activityRows.map(({ activity, userName, userAvatar }) => ({
       id: activity.id,
       kind: activity.kind,
-      note: activity.note,
+      note: leadNoteWords(activity.note),
       user: activity.userId && userName ? userRefOf(activity.userId, userName, userAvatar) : null,
       internal: activity.internal,
       createdAt: activity.createdAt.toISOString(),
@@ -160,10 +162,7 @@ async function leadQuotations(
     status: row.status,
     capacityWp: row.capacityWp,
     effectivePaise: row.effectivePaise,
-    discountPendingApproval:
-      row.discountPaise > 0 &&
-      row.discountApprovedByUserId === null &&
-      (row.snapshot as { discountNeedsApproval?: boolean } | null)?.discountNeedsApproval === true,
+    discountPendingApproval: priceCutWaitsOn(row),
     createdAt: row.createdAt.toISOString(),
     notes: row.notes,
   }));

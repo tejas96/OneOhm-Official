@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { UnsavedMark } from '@/components/unsaved-guard';
 import { SiteTravelSection } from '@/features/site-activity/settings/site-travel-section';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { useApiForm } from '@/lib/forms/use-api-form';
@@ -94,6 +95,7 @@ export function WorkforcePanel() {
           errors={form.fieldErrors}
         />
         <div className="flex flex-col gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-end">
+          <UnsavedMark dirty={dirty} />
           <FormError message={form.error} />
           {dirty && <p className="type-body-sm text-ink-faint sm:mr-auto">{t('unsaved')}</p>}
           {dirty && (

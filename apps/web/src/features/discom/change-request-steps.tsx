@@ -11,10 +11,11 @@ import {
   useToast,
 } from '@oneohm/design-system/web';
 import { Check, Hourglass, Play } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan, useCurrentUser } from '@/providers/current-user';
 import { CompleteStepDialog, WaitStepDialog } from './step-dialogs';
 import { useRefreshDiscom } from './use-discom';

@@ -1,9 +1,4 @@
-import type {
-  AttendanceDay,
-  LeaveBalance,
-  LeaveRequestRecord,
-  PointsEntry,
-} from '@oneohm/api-contracts';
+import type { AttendanceDay, LeaveRequestRecord, PointsEntry } from '@oneohm/api-contracts';
 import {
   attendanceDays,
   type DatabaseExecutor,
@@ -12,7 +7,7 @@ import {
   users,
   workLocations,
 } from '@oneohm/database';
-import { leaveIsPaid, type WorkforcePolicy } from '@oneohm/domain';
+import type { WorkforcePolicy } from '@oneohm/domain';
 import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { userRefOf } from '../../common/photo-url';
 import { conditionsFor } from './device-conditions';
@@ -92,27 +87,6 @@ function presentLeave(
     clashes: { backupAway: [], covering: [] },
     createdAt: row.createdAt.toISOString(),
   };
-}
-
-/** Allowance, used (approved) and waiting (pending) per kind of leave, for one year. */
-export function balancesOf(
-  policy: WorkforcePolicy,
-  rows: readonly LeaveRow[],
-  year: string,
-): LeaveBalance[] {
-  const inYear = rows.filter((row) => row.fromDate.startsWith(year));
-  const sum = (key: string, status: LeaveRow['status']) =>
-    inYear
-      .filter((row) => row.leaveType === key && row.status === status)
-      .reduce((total, row) => total + row.halfDays, 0);
-  return policy.leaveTypes.map((type) => ({
-    leaveType: type.key,
-    label: type.label,
-    allowedHalfDays: type.daysPerYear * 2,
-    paid: leaveIsPaid(type),
-    usedHalfDays: sum(type.key, 'approved'),
-    pendingHalfDays: sum(type.key, 'pending'),
-  }));
 }
 
 export async function readPoints(

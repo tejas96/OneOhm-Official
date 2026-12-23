@@ -3,7 +3,8 @@
 import type { ProjectDetail } from '@oneohm/api-contracts';
 import { Card, CardHeader, type PillTone, StatusPill } from '@oneohm/design-system/web';
 import { formatInr, formatInrCompact } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { TabLink } from './tab-link';
 
 type Milestone = ProjectDetail['milestones'][number];

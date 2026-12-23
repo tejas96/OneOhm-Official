@@ -1,5 +1,5 @@
-import { customers, type DatabaseExecutor, quotations } from '@oneohm/database';
-import { and, asc, eq, gte, type SQL, sql } from 'drizzle-orm';
+import { customers, type DatabaseExecutor, projects, quotations } from '@oneohm/database';
+import { and, asc, eq, gte, ne, type SQL, sql } from 'drizzle-orm';
 import { clearLeadNextAction } from '../crm/lead-history';
 
 /** The lead owner's next action once a quote is accepted, until its project exists. */
@@ -20,6 +20,27 @@ export async function quoteHasProject(db: DatabaseExecutor, quotationId: string)
     .from(quotations)
     .where(and(eq(quotations.id, quotationId), noProject));
   return !open;
+}
+
+/** A live project at the quotation's home that runs on another quotation, if any. */
+export async function otherProjectAt(
+  db: DatabaseExecutor,
+  quotation: { readonly propertyId: string; readonly number: string },
+): Promise<{ id: string; code: string } | null> {
+  const [other] = await db
+    .select({ id: projects.id, code: projects.code })
+    .from(projects)
+    .innerJoin(quotations, eq(quotations.id, projects.quotationId))
+    .where(
+      and(
+        eq(projects.propertyId, quotation.propertyId),
+        ne(projects.status, 'cancelled'),
+        ne(quotations.number, quotation.number),
+      ),
+    )
+    .orderBy(asc(projects.createdAt))
+    .limit(1);
+  return other ?? null;
 }
 
 /** Accepted quotations nobody has started a project for, oldest first; `since` narrows them. */

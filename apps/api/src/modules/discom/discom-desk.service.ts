@@ -7,6 +7,7 @@ import {
   discomFollowUps,
   discomOffices,
   discoms,
+  onWantedProject,
   projects,
   projectTasks,
   properties,
@@ -78,9 +79,12 @@ export class DiscomDeskService {
       .leftJoin(users, eq(users.id, projectTasks.assigneeUserId))
       .leftJoin(discomFollowUps, eq(discomFollowUps.taskId, projectTasks.id))
       .where(
-        or(
-          and(eq(projectTasks.waitingParty, 'discom'), isNotNull(projectTasks.waitingSince)),
-          resumed.length > 0 ? inArray(projectTasks.id, resumed) : undefined,
+        and(
+          onWantedProject,
+          or(
+            and(eq(projectTasks.waitingParty, 'discom'), isNotNull(projectTasks.waitingSince)),
+            resumed.length > 0 ? inArray(projectTasks.id, resumed) : undefined,
+          ),
         ),
       );
     return rows.map(({ task, followUp, siteOffice, ...row }) => {

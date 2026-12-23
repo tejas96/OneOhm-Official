@@ -11,8 +11,9 @@ import {
   type Transaction,
   userRoles,
   users,
+  workOrders,
 } from '@oneohm/database';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { conflict, invalid, notFound } from '../../common/http/errors';
@@ -27,6 +28,17 @@ import { tellTeamChange } from './project-team-notices';
 import { assertTeamEditable, checkManagerCandidate } from './project-team-rules';
 
 type ProjectRow = typeof projects.$inferSelect;
+
+/** Who holds a work order on the project, by name; a cancelled order does not count. */
+async function workOrderContractors(db: Database, projectId: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ name: contractors.name })
+    .from(workOrders)
+    .innerJoin(contractors, eq(contractors.id, workOrders.contractorId))
+    .where(and(eq(workOrders.projectId, projectId), ne(workOrders.status, 'cancelled')))
+    .orderBy(asc(contractors.name));
+  return rows.map((row) => row.name);
+}
 
 /** A project's team after creation: who can be picked, and changes to it (PRD 3.6, 3.8). */
 @Injectable()
@@ -93,6 +105,7 @@ export class ProjectTeamService {
     const survey = await surveyTaskOf(this.db, project.id);
     return {
       contractor,
+      workOrderContractors: await workOrderContractors(this.db, project.id),
       team,
       targetFinishDate: project.targetFinishDate,
       canRecheckBudget:

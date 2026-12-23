@@ -13,6 +13,7 @@ import {
 import {
   LEAD_SOURCES,
   type LeadSource,
+  MAX_SYSTEM_WP,
   SUBSIDY_CATEGORIES,
   type SubsidyCategory,
 } from '@oneohm/domain';
@@ -23,6 +24,7 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { ApiError, describeError } from '@/lib/api/api-error';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { useCan } from '@/providers/current-user';
 import { LeadCreateAlert } from './lead-create-alert';
 import { leadProblems } from './lead-create-checks';
@@ -59,7 +61,7 @@ export function LeadCreateDialog({
   const [owner, setOwner] = useState<string>(ME);
   const [interest, setInterest] = useState(NO_INTEREST);
   const [error, setError] = useState<ApiError | null>(null);
-  const [checks, setChecks] = useState<Record<string, string>>({});
+  const [checks, setChecks] = useFoundChecks();
   const owners = useLeadOwnerOptions(open && canAssign);
   const create = useMutation({
     mutationFn: (body: Parameters<typeof api.crm.createLead>[0]['body']) =>
@@ -91,12 +93,18 @@ export function LeadCreateDialog({
       city: text('city'),
       nextActionOn: text('nextActionOn'),
       nextActionTime: text('nextActionTime'),
-      badKw: Boolean(text('estimatedKw')) && estimatedWp === null,
+      kw: text('estimatedKw'),
+      wp: estimatedWp,
     });
     const messages = Object.fromEntries(
-      Object.entries(found).map(([field, key]) =>
-        key === 'minChars' ? [field, checkT('minChars', { count: 2 })] : [field, checkT(key)],
-      ),
+      Object.entries(found).map(([field, key]) => [
+        field,
+        key === 'minChars'
+          ? checkT(key, { count: 2 })
+          : key === 'maxKw'
+            ? checkT(key, { kw: MAX_SYSTEM_WP / 1000 })
+            : checkT(key),
+      ]),
     );
     setChecks(messages);
     if (Object.keys(found).length > 0) return;

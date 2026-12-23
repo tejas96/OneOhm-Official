@@ -3,17 +3,20 @@
 import type { AuditEntry } from '@oneohm/api-contracts';
 import { Badge, Button, ResponsiveTable, type TableColumn } from '@oneohm/design-system/web';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { readableAction, summarise } from './audit-format';
 import { ChangeSheet } from './change-sheet';
+import { useAuditWords } from './use-audit-words';
 
 /** The audit trail, newest first, 50 at a time. */
 export function ChangesTable({ search }: { readonly search: string }) {
   const t = useTranslations('settings.activity');
   const format = useFormatter();
+  const words = useAuditWords();
   const [opened, setOpened] = useState<AuditEntry | null>(null);
   const query = useInfiniteQuery({
     queryKey: ['audit', 'activity', search],
@@ -58,7 +61,7 @@ export function ChangesTable({ search }: { readonly search: string }) {
           >
             {readableAction(row.action)}
           </button>
-          <span className="truncate type-body-sm text-ink-faint">{summarise(row.data)}</span>
+          <span className="truncate type-body-sm text-ink-faint">{summarise(row.data, words)}</span>
         </span>
       ),
     },
@@ -77,9 +80,13 @@ export function ChangesTable({ search }: { readonly search: string }) {
       cell: (row) => (
         <span className="flex items-center gap-2">
           <Badge variant="outline">{row.entity.replace(/_/g, ' ')}</Badge>
-          <span className="font-mono text-[0.75rem] text-ink-faint">
-            {row.entityId.slice(0, 8)}
-          </span>
+          {row.recordName ? (
+            <span className="max-w-48 truncate type-body-sm text-ink-muted">{row.recordName}</span>
+          ) : (
+            <span className="font-mono text-[0.75rem] text-ink-faint">
+              {row.entityId.slice(0, 8)}
+            </span>
+          )}
         </span>
       ),
     },

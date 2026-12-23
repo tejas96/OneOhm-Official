@@ -10,6 +10,7 @@ import type {
 import type { CompanyAssetKind } from '@oneohm/domain';
 import { networkError, toApiError } from './api-error';
 import { CSRF_COOKIE, CSRF_HEADER } from './contract';
+import { noteSessionEnded } from './session-ended';
 
 function csrfToken(): string | null {
   for (const part of document.cookie.split(';')) {
@@ -53,12 +54,9 @@ function send<T>(
         resolve(body as T);
         return;
       }
-      if (request.status === 401) {
-        window.location.assign(
-          `/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
-        );
-      }
-      reject(toApiError(request.status, body));
+      const error = toApiError(request.status, body);
+      noteSessionEnded(error);
+      reject(error);
     };
     request.send(form);
   });

@@ -4,8 +4,9 @@ import {
   projects,
   type projectTasks,
   properties,
+  quotations,
 } from '@oneohm/database';
-import { eq } from 'drizzle-orm';
+import { and, eq, gt, ne, sql } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import type { Actor } from '../../common/auth/actor';
 import { notFound } from '../../common/http/errors';
@@ -40,6 +41,39 @@ export async function recordSubsidyClaim(
     message: 'Subsidy released. The site is marked as having used its one subsidy.',
     userId,
   });
+}
+
+/**
+ * The live project that already gets this site's one subsidy, or null (QA A-36): its money
+ * comes months before the release task marks the site. The quotation being made does not
+ * count its own project: `number` when it has one, else the open quotation it replaces, or
+ * the project whose turned-down survey revision it redrafts.
+ */
+export async function subsidyTakenBy(
+  db: DatabaseExecutor,
+  propertyId: string,
+  number?: string,
+): Promise<{ id: string; code: string } | null> {
+  const own = number
+    ? ne(quotations.number, number)
+    : sql`${projects.budgetStatus} <> 'revision_needed' and not exists (
+        select 1 from quotations oq
+         where oq.property_id = ${propertyId} and oq.number = ${quotations.number}
+           and oq.status in ('draft', 'sent'))`;
+  const [row] = await db
+    .select({ id: projects.id, code: projects.code })
+    .from(projects)
+    .innerJoin(quotations, eq(quotations.id, projects.quotationId))
+    .where(
+      and(
+        eq(projects.propertyId, propertyId),
+        ne(projects.status, 'cancelled'),
+        gt(quotations.subsidyPaise, 0),
+        own,
+      ),
+    )
+    .limit(1);
+  return row ?? null;
 }
 
 /** Staff set it when a subsidy was claimed elsewhere, or clear a mistake (audited). */

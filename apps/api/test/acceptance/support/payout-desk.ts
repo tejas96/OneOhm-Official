@@ -7,6 +7,14 @@ import { ownPerson, retire } from './people';
 import { sellProject } from './sales';
 import { STAFF } from './team';
 
+/** Makes the order worth ₹2,00,000 more: an advance is at most what is left on its order. */
+export const roomForAdvances = (admin: Session, orderId: string): Promise<unknown> =>
+  admin.post(`/work-orders/${orderId}/lines`, {
+    description: 'Extra work (test)',
+    quantityMilli: 1_000,
+    unitRatePaise: 20_000_000,
+  });
+
 /**
  * The people and helpers behind the payout-people scenarios: the admin (approves payments),
  * Accounts (records payments only), a second approver, and one sale with a work order
@@ -43,6 +51,7 @@ export class PayoutDesk {
     );
     this.orderId = order?.id ?? '';
     this.orderNumber = order?.number ?? '';
+    await roomForAdvances(this.admin, this.orderId);
   }
 
   /** Puts the Settings limit back and removes the second approver. */

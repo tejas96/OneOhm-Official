@@ -5,10 +5,11 @@ import { Badge, Card, CardHeader, cn, EmptyState } from '@oneohm/design-system/w
 import { formatInr } from '@oneohm/shared';
 import { FileDown, Receipt, Undo2 } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { LoadMore } from '@/components/load-more';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { matchesSearch, useSearchParam } from '@/lib/use-search-param';
 import { useCan } from '@/providers/current-user';
 import { useCustomerMoney } from '../billing/use-billing';

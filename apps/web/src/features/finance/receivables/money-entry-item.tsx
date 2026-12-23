@@ -4,7 +4,8 @@ import type { CustomerMoneyEntry } from '@oneohm/api-contracts';
 import { Badge } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /**
  * A refund or an overpayment held as credit, in the same row shape as a payment

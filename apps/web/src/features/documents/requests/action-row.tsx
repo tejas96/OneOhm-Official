@@ -20,10 +20,12 @@ import {
   Star,
   Wallet,
 } from 'lucide-react';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { documentUrl } from '@/lib/api/upload';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { useFolderLabel } from '../gallery/use-labels';
+import { useMayOpenPaper } from '../use-document-rights';
 import { InPersonDone } from './in-person-done';
 import { useCancelRequest, useCheckPapers } from './use-document-requests';
 import { useLocationReview } from './use-location-review';
@@ -83,6 +85,7 @@ export function ActionRow({
   const folderLabel = useFolderLabel();
   // Papers follow the documents rights; the other asks the rights of sending them (redesign §18).
   const canAct = useCan(...(rightsForAsk(request.type) as Capability[]));
+  const mayOpen = useMayOpenPaper()(request.category, request.projectId !== null);
   const cancel = useCancelRequest();
   const check = useCheckPapers();
   const review = useLocationReview();
@@ -135,14 +138,17 @@ export function ActionRow({
           tone={TONE[request.status]}
           label={t(`status.${statusKey(request)}`)}
         />
-        {request.documentId && request.status !== 'cancelled' && request.status !== 'open' && (
-          <Button asChild size="sm" variant="quiet">
-            <a href={documentUrl(request.documentId)} target="_blank" rel="noopener">
-              <ExternalLink aria-hidden className="size-4" />
-              {t('openFile')}
-            </a>
-          </Button>
-        )}
+        {mayOpen &&
+          request.documentId &&
+          request.status !== 'cancelled' &&
+          request.status !== 'open' && (
+            <Button asChild size="sm" variant="quiet">
+              <a href={documentUrl(request.documentId)} target="_blank" rel="noopener">
+                <ExternalLink aria-hidden className="size-4" />
+                {t('openFile')}
+              </a>
+            </Button>
+          )}
         {canAct && request.type === 'callback' && request.status === 'received' && (
           <Button
             size="sm"

@@ -32,7 +32,10 @@ export function usePayableNarrow() {
   const keep = (bill: Payable) =>
     (party === null || bill.party === party) &&
     (dueBy === null ||
-      (bill.status !== 'paid' && bill.party !== 'employee' && bill.dueOn <= dueBy));
+      (bill.status !== 'paid' &&
+        bill.status !== 'cancelled' &&
+        bill.party !== 'employee' &&
+        bill.dueOn <= dueBy));
   const clear = () => {
     const next = new URLSearchParams(params);
     next.delete('party');

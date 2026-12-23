@@ -11,7 +11,8 @@ import {
 import { formatInr } from '@oneohm/shared';
 import { ClipboardList, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { OrderStatusPill } from '../../inventory/orders/order-status';
 import { formatQuantity } from '../../inventory/use-inventory';
 

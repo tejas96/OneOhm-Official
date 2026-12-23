@@ -1,4 +1,4 @@
-import { SUBSIDY_CATEGORIES, type SubsidyCategory } from '@oneohm/domain';
+import { type LeadSource, SUBSIDY_CATEGORIES, type SubsidyCategory } from '@oneohm/domain';
 import {
   ApiError,
   Button,
@@ -21,7 +21,7 @@ import { COMMON } from '@/copy/common';
 import { LEAD_INTEREST } from '@/copy/lead-interest';
 import { LEAD, NEW_LEAD } from '@/copy/sales';
 import { businessClock, businessToday } from '@/lib/dates';
-import { type Checks, isIndianMobile, passes, withoutKeys } from '@/lib/form';
+import { type Checks, passes, withoutKeys } from '@/lib/form';
 import { useCurrentUser } from '@/session/session-provider';
 import { defaultFollowUp, FollowUpDates, FollowUpTime } from './follow-up-dates';
 import {
@@ -31,20 +31,17 @@ import {
   NO_INTEREST,
 } from './lead-interest-fields';
 import { NewLeadAlert } from './new-lead-alert';
+import { EMPTY_LEAD, FIELD_LEAD_SOURCES, newLeadProblems, sizeWpOf } from './new-lead-checks';
+import { PhoneMatchNote } from './phone-match-note';
 
 /** Capture a lead on site in under a minute; duplicates point to the existing lead. */
 export function NewLeadScreen() {
   const user = useCurrentUser();
   const client = useQueryClient();
   const toast = useToast();
-  const [form, setForm] = useState({
-    name: '',
-    phone: '',
-    city: '',
-    size: '',
-    nextNote: '',
-    notes: '',
-  });
+  const reseller = user.kind === 'reseller';
+  const [form, setForm] = useState(EMPTY_LEAD);
+  const [source, setSource] = useState<LeadSource>('manual');
   const [category, setCategory] = useState<SubsidyCategory>('individual');
   const [next, setNext] = useState(defaultFollowUp());
   const [time, setTime] = useState<string | null>(null);
@@ -58,15 +55,6 @@ export function NewLeadScreen() {
     };
   const minTime = next === businessToday() ? businessClock() : undefined;
 
-  /** The size in watts; null when left empty, undefined when it is not a number. */
-  const sizeWp = (): number | null | undefined => {
-    const text = form.size.trim().replace(',', '.');
-    if (!text) return null;
-    if (!/^\d+(\.\d+)?$/.test(text)) return undefined;
-    const wp = Math.round(Number.parseFloat(text) * 1000);
-    return wp > 0 ? wp : undefined;
-  };
-
   const save = useMutation({
     mutationFn: () =>
       unwrap(
@@ -75,9 +63,9 @@ export function NewLeadScreen() {
             name: form.name.trim(),
             phone: form.phone.trim(),
             city: form.city.trim(),
-            source: user.kind === 'reseller' ? 'reseller' : 'employee',
+            source: reseller ? 'reseller' : source,
             subsidyCategory: category,
-            estimatedWp: sizeWp() ?? null,
+            estimatedWp: sizeWpOf(form.size) ?? null,
             nextActionOn: next,
             nextActionTime: time,
             nextActionNote: form.nextNote.trim() || null,
@@ -95,11 +83,7 @@ export function NewLeadScreen() {
 
   const submit = () => {
     if (save.isPending) return;
-    const found: Record<string, string> = {};
-    if (form.name.trim().length < 2) found.name = NEW_LEAD.nameRequired;
-    if (!isIndianMobile(form.phone)) found.phone = NEW_LEAD.phoneInvalid;
-    if (form.city.trim().length < 2) found.city = NEW_LEAD.cityRequired;
-    if (sizeWp() === undefined) found.estimatedWp = NEW_LEAD.sizeInvalid;
+    const found = newLeadProblems(form);
     if (time && minTime && time < minTime) found.nextActionTime = LEAD.sheet.timeInPast;
     if (bankNameMissing(interest)) found.loanBank = LEAD_INTEREST.bankNameInvalid;
     setChecks(found);
@@ -156,6 +140,7 @@ export function NewLeadScreen() {
           accessibilityLabel={NEW_LEAD.phone}
         />
       </Field>
+      <PhoneMatchNote phone={form.phone} />
       <Field label={NEW_LEAD.city} error={errors.city}>
         <Input
           value={form.city}
@@ -166,6 +151,16 @@ export function NewLeadScreen() {
           accessibilityLabel={NEW_LEAD.city}
         />
       </Field>
+      {reseller ? null : (
+        <Field label={NEW_LEAD.source} error={errors.source}>
+          <ChoiceChips
+            label={NEW_LEAD.source}
+            choices={FIELD_LEAD_SOURCES.map((value) => ({ value, label: NEW_LEAD.sources[value] }))}
+            value={source}
+            onChange={setSource}
+          />
+        </Field>
+      )}
       <Field label={NEW_LEAD.category}>
         <ChoiceChips
           kind="segmented"

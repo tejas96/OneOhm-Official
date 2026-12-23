@@ -2,6 +2,7 @@
 
 import { networkError, toApiError } from './api-error';
 import { CSRF_COOKIE, CSRF_HEADER } from './contract';
+import { noteSessionEnded } from './session-ended';
 
 function csrfToken(): string | null {
   for (const part of document.cookie.split(';')) {
@@ -32,7 +33,11 @@ export async function downloadBundle(
   } catch {
     throw networkError();
   }
-  if (!response.ok) throw toApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) {
+    const error = toApiError(response.status, await response.json().catch(() => null));
+    noteSessionEnded(error);
+    throw error;
+  }
   const url = URL.createObjectURL(await response.blob());
   if (format === 'pdf') {
     window.open(url, '_blank', 'noopener');

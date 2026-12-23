@@ -17,6 +17,7 @@ import { type Actor, can } from '../../common/auth/actor';
 import { AppError } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { adLeadAlert, arrivalKey, cameFromAd } from './lead-ad-alert';
+import { visibleOpenLead } from './lead-duplicate';
 import { SOURCE_LABEL } from './lead-labels';
 import { alertNobodyFree, ownerByRule } from './lead-owner';
 
@@ -136,7 +137,7 @@ export class LeadIntakeService {
 
   /** Who already has this number, before the office adds a lead for it. */
   async match(actor: Actor, phone: string): Promise<PhoneMatch> {
-    const open = await this.openLeadByPhone(this.db, phone);
+    const openLead = await visibleOpenLead(this.db, actor, phone);
     const [customer] = can(actor, 'customers.view')
       ? await this.db
           .select({ id: customers.id, name: customers.name })
@@ -144,10 +145,7 @@ export class LeadIntakeService {
           .where(eq(customers.phoneE164, phone))
           .limit(1)
       : [];
-    return {
-      openLead: open ? { id: open.id, name: open.name } : null,
-      customer: customer ?? null,
-    };
+    return { openLead, customer: customer ?? null };
   }
 
   private async insert(tx: DatabaseExecutor, input: IntakeInput): Promise<IntakeResult> {

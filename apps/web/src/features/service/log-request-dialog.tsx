@@ -18,6 +18,7 @@ import { FormError } from '@/components/form-error';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { formatPhone } from '@/lib/format/contact';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { SERVICE_KEY, useServiceCategories } from './use-service-desk';
 
@@ -47,7 +48,7 @@ export function LogRequestDialog({
   const [projectId, setProjectId] = useState(NONE);
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
-  const [checks, setChecks] = useState<Record<string, string>>({});
+  const [checks, setChecks] = useFoundChecks();
   const fieldError = (key: string) => checks[key] ?? form.fieldErrors[key];
 
   const term = useDebouncedValue(search.trim(), 300);

@@ -40,6 +40,16 @@ function wrongType(issue: IssueOf<'invalid_type'>): string {
     : 'Check this value.';
 }
 
+/** A limit in the unit the person types: `rateBp` 5000 is "50 %", `pricePaise` 100 is "₹1". */
+function amountText(path: ZodIssue['path'], value: number): string {
+  const field = String(path.at(-1) ?? '');
+  const plain = (amount: number) => amount.toLocaleString('en-IN');
+  if (field.endsWith('Bp')) return `${plain(value / 100)} %`;
+  if (field.endsWith('Paise')) return `₹${plain(value / 100)}`;
+  if (field.endsWith('Wp')) return `${plain(value / 1000)} kW`;
+  return plain(value);
+}
+
 /** Too short, too few, too early or too low, by the kind of value. */
 function tooSmall(issue: IssueOf<'too_small'>): string {
   const min = Number(issue.minimum);
@@ -50,7 +60,8 @@ function tooSmall(issue: IssueOf<'too_small'>): string {
     return min <= 1 ? 'Add at least one.' : `Add at least ${min}.`;
   }
   if (issue.type === 'date') return 'Pick a later date.';
-  return issue.inclusive ? `Enter ${min} or more.` : `Enter more than ${min}.`;
+  const shown = amountText(issue.path, min);
+  return issue.inclusive ? `Enter ${shown} or more.` : `Enter more than ${shown}.`;
 }
 
 /** Too long, too many, too late or too high, by the kind of value. */
@@ -59,7 +70,8 @@ function tooBig(issue: IssueOf<'too_big'>): string {
   if (issue.type === 'string') return `Keep it to ${max} characters or fewer.`;
   if (issue.type === 'array' || issue.type === 'set') return `Add ${max} or fewer.`;
   if (issue.type === 'date') return 'Pick an earlier date.';
-  return issue.inclusive ? `Enter ${max} or less.` : `Enter less than ${max}.`;
+  const shown = amountText(issue.path, max);
+  return issue.inclusive ? `Enter ${shown} or less.` : `Enter less than ${shown}.`;
 }
 
 /** What a string check wanted, keyed by zod's validation name. */

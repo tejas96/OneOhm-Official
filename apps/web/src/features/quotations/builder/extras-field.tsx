@@ -20,9 +20,11 @@ function shownAmount(line: ExtraLineInput): number {
 export function ExtrasField({
   extras,
   onChange,
+  error,
 }: {
   readonly extras: readonly ExtraLineInput[];
   readonly onChange: (extras: readonly ExtraLineInput[]) => void;
+  readonly error?: string | undefined;
 }) {
   const t = useTranslations('quotations.extras');
   const [adding, setAdding] = useState(false);
@@ -60,6 +62,11 @@ export function ExtrasField({
             </li>
           ))}
         </ul>
+      )}
+      {error && (
+        <p role="alert" className="type-body-sm text-overdue">
+          {error}
+        </p>
       )}
       <Button
         variant="secondary"

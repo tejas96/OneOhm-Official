@@ -140,10 +140,10 @@ export const MR: Words<AssistantWords> = {
   },
   CATEGORY_WORDS: {
     inverter_error: 'इन्व्हर्टरमधील बिघाड',
-    no_generation: 'वीज निर्मिती बंद',
-    low_generation: 'कमी वीज निर्मिती',
+    no_generation: 'सोलरमधून वीज येत नाही',
+    low_generation: 'नेहमीपेक्षा कमी वीज',
     physical_damage: 'नुकसान',
-    cleaning: 'स्वच्छता',
+    cleaning: 'पॅनलची साफसफाई',
     billing_net_meter: 'बिल किंवा मीटर',
     subsidy: 'अनुदान',
     other: 'सेवा',

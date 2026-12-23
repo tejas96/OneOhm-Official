@@ -10,9 +10,10 @@ import {
 } from '@oneohm/design-system/web';
 import { CalendarCheck, CalendarClock, Camera, Film, Mic } from 'lucide-react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { PersonAvatar } from '@/components/person-avatar';
 import { formatPhone } from '@/lib/format/contact';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { SlaCell } from './sla-pill';
 import { useAgo } from './use-ago';
 

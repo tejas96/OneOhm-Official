@@ -3,6 +3,7 @@ import type { BusinessReportQuery, TeamReport } from '@oneohm/api-contracts';
 import {
   bucketIndexOf,
   firstTimeRightRate,
+  leaveWithin,
   onTimeRate,
   type WorkforcePolicy,
 } from '@oneohm/domain';
@@ -13,7 +14,6 @@ import { loadPolicy } from '../workforce/policy';
 import { type CsvTable, percent } from './csv';
 import { type ReportScope, reportScope } from './report-scope';
 import {
-  leaveWithin,
   readAttendance,
   readCrews,
   readLeave,

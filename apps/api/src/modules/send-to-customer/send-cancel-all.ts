@@ -27,8 +27,6 @@ export type CancelScope = { readonly projectId: string } | { readonly leadId: st
  * from you for {home}"): always in the app inbox, in the chat only while its window is open and they have
  * not said STOP. Nothing is said when nothing was open. Runs in the caller's transaction; saying it again
  * finds nothing open and says nothing.
- *
- * No API path cancels projects today; the project path calls this with `{ projectId }`.
  */
 export async function cancelAllAsks(
   tx: DatabaseExecutor,

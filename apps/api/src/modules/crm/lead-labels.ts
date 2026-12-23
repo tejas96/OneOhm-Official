@@ -4,7 +4,7 @@ import type { LeadLostReason, LeadSource, LeadStage } from '@oneohm/domain';
 export const STAGE_LABEL: Readonly<Record<LeadStage, string>> = {
   new: 'New',
   contacted: 'Contacted',
-  survey_scheduled: 'Survey scheduled',
+  survey_scheduled: 'Survey booked',
   quoted: 'Quoted',
   won: 'Won',
   lost: 'Lost',

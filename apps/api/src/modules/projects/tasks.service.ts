@@ -1,34 +1,32 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ProjectTask } from '@oneohm/api-contracts';
-import { projectActivities, projectFacts, projects, projectTasks } from '@oneohm/database';
-import {
-  factApplies,
-  factLabel,
-  factProblems,
-  measurementsFor,
-  type WaitingParty,
-} from '@oneohm/domain';
+import { onWantedProject, projectActivities, projectTasks } from '@oneohm/database';
+import { type WaitingParty, withoutMasked } from '@oneohm/domain';
 import { and, eq, ne } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, assertCan, can } from '../../common/auth/actor';
-import { conflict, forbidden, invalid, notFound } from '../../common/http/errors';
+import { conflict, forbidden, notFound } from '../../common/http/errors';
 import { presentTasks } from '../../common/read-models/project-tasks';
-import { DATABASE, type Database } from '../../config/core.module';
+import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
+import type { Environment } from '../../config/environment';
 import { settleWorkOrderForTask } from '../contractors/work-order-settle';
 import { closeAsksOnStart } from '../journey/journey-stale';
+import { type FieldCipher, peopleCipher } from '../people/identity/field-cipher';
 import { ReportArchiveService } from '../reports/report-archive.service';
 import { StalePaperAsksService } from '../reports/stale-paper-asks.service';
 import { BudgetCheckService, SURVEY_FACTS } from './budget-check.service';
 import { checkHandoverMaterial, recordHandoverOverride } from './handover-material';
-import { serialProblems } from './serial-check';
-import { purchaseOrderProblem } from './store-task-link';
+import { knownFactKeys, saveFact } from './project-facts';
+import { assertNotCancelled } from './project-open';
 import { canViewTask } from './task-access';
 import { assignTask } from './task-assign';
-import { finishTask, missingCaptures } from './task-completion';
+import { finishTask } from './task-completion';
+import { checkCompletion } from './task-completion-check';
 import { assertEvidence, assertUnblocked, checkedConsumerNumber } from './task-guards';
 import { tellCustomerAbout, waitStarted } from './task-messages';
 import { tellApproved, tellHelpAsked } from './task-notices';
 import { assertMayReview, closeReview, sendForReview } from './task-review';
+import { noteStart, type VisitStart } from './task-visit-start';
 import { closeOpenWait, nextWaitStart } from './task-waits';
 
 const WAITING_ON: Readonly<Record<WaitingParty, string>> = {
@@ -41,13 +39,17 @@ const WAITING_ON: Readonly<Record<WaitingParty, string>> = {
 @Injectable()
 export class TasksService {
   private readonly log = new Logger('Tasks');
+  private readonly cipher: FieldCipher;
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     private readonly budget: BudgetCheckService,
     private readonly archive: ReportArchiveService,
     private readonly stale: StalePaperAsksService,
-  ) {}
+    @Inject(ENVIRONMENT) env: Environment,
+  ) {
+    this.cipher = peopleCipher(env);
+  }
 
   /**
    * After a task finishes: reports whose data changed are saved again (in the background),
@@ -67,8 +69,11 @@ export class TasksService {
   async mine(actor: Actor): Promise<ProjectTask[]> {
     return presentTasks(
       this.db,
-      and(eq(projectTasks.assigneeUserId, actor.userId), ne(projectTasks.status, 'completed')) ??
+      and(
         eq(projectTasks.assigneeUserId, actor.userId),
+        ne(projectTasks.status, 'completed'),
+        onWantedProject,
+      ) ?? onWantedProject,
     );
   }
 
@@ -84,7 +89,8 @@ export class TasksService {
   }
 
   /** Only the first start messages the customer, and an automatic one (a check-in, from `at`) never. */
-  async start(actor: Actor, id: string, auto?: { at: Date }) {
+  async start(actor: Actor, id: string, visit?: VisitStart) {
+    const auto = visit?.automatic ? visit : null;
     const task = await this.load(actor, id);
     await assertUnblocked(this.db, task);
     if (task.status === 'completed') throw conflict('This task is already done.', 'done');
@@ -93,6 +99,7 @@ export class TasksService {
       .update(projectTasks)
       .set({ status: 'in_progress', startedAt: auto?.at ?? new Date(), updatedAt: new Date() })
       .where(eq(projectTasks.id, id));
+    if (task.status !== 'in_progress') await noteStart(this.db, actor, task, visit);
     await settleWorkOrderForTask(this.db, id, actor.userId);
     await closeAsksOnStart(this.db, task); // installation work ends "Is the roof ready?"
     if (!task.startedAt)
@@ -146,54 +153,22 @@ export class TasksService {
     materialOverride?: string | null,
   ): Promise<ProjectTask> {
     const task = await this.load(actor, id);
-    const facts = await checkedConsumerNumber(this.db, actor, task.projectId, typedFacts);
+    const facts = await checkedConsumerNumber(
+      this.db,
+      actor,
+      task.projectId,
+      withoutMasked(typedFacts),
+    );
     if (task.status === 'completed') throw conflict('This task is already done.', 'done');
     await assertUnblocked(this.db, task);
     const handover = await checkHandoverMaterial(this.db, task, actor, materialOverride);
-    const known = await this.db
-      .select({ key: projectFacts.key })
-      .from(projectFacts)
-      .where(eq(projectFacts.projectId, task.projectId));
-    const knownKeys = new Set(known.map((fact) => fact.key));
-    const [site] = await this.db
-      .select({ projectType: projects.type, groundMount: projects.groundMount })
-      .from(projects)
-      .where(eq(projects.id, task.projectId))
-      .limit(1);
-    // A fact the site cannot have is never required (QA F49); measurements are facts too.
-    const asked = site ? task.captures.filter((key) => factApplies(key, site)) : task.captures;
-    const fields = [...new Set([...asked, ...measurementsFor(task)])];
-    const missing = missingCaptures(fields, facts, knownKeys);
-    // A number box holding words or a date in another form would print wrong on the reports.
-    const misfits = {
-      ...factProblems(facts),
-      ...(await serialProblems(this.db, task.projectId, facts, fields)),
-      ...(fields.includes('purchase_order_number')
-        ? await purchaseOrderProblem(this.db, task.projectId, facts)
-        : {}),
-    };
-    if (missing.length > 0 || Object.keys(misfits).length > 0) {
-      throw invalid(
-        missing.length > 0
-          ? 'Add the details this task records before completing it.'
-          : 'Some details are not in the right form.',
-        {
-          ...Object.fromEntries(missing.map((key) => [key, `${factLabel(key)} is required.`])),
-          ...misfits,
-        },
-      );
-    }
+    const knownKeys = await checkCompletion(this.db, task, facts);
     await assertEvidence(this.db, task, facts, knownKeys);
     const finished = await this.db.transaction(async (tx) => {
       for (const [key, value] of Object.entries(facts)) {
         if (!value.trim()) continue;
-        await tx
-          .insert(projectFacts)
-          .values({ projectId: task.projectId, key, value: value.trim(), capturedByTaskId: id })
-          .onConflictDoUpdate({
-            target: [projectFacts.projectId, projectFacts.key],
-            set: { value: value.trim(), capturedByTaskId: id, updatedAt: new Date() },
-          });
+        const fact = { projectId: task.projectId, key, value: value.trim(), capturedByTaskId: id };
+        await saveFact(tx, fact, this.cipher);
       }
       if (note) await tx.update(projectTasks).set({ note }).where(eq(projectTasks.id, id));
       if (handover) await recordHandoverOverride(tx, task, actor.userId, handover);
@@ -220,7 +195,10 @@ export class TasksService {
     if (!task) throw notFound('That task');
     if (task.status !== 'in_review')
       throw conflict('This task is not waiting for approval.', 'not_in_review');
+    await assertNotCancelled(this.db, task.projectId);
     const submittedBy = await assertMayReview(this.db, task, actor);
+    // The proof may have been taken away since it was handed in (QA A-44): look again.
+    await assertEvidence(this.db, task, {}, await knownFactKeys(this.db, task.projectId));
     await this.db.transaction(async (tx) => {
       await tx
         .update(projectTasks)
@@ -258,6 +236,7 @@ export class TasksService {
     const mine = task.assigneeUserId === actor.userId;
     if (!mine && !can(actor, 'tasks.assign') && !can(actor, 'projects.manage'))
       throw forbidden('Only the assignee or a manager can update this task.');
+    await assertNotCancelled(this.db, task.projectId);
     return task;
   }
 

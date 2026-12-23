@@ -1,9 +1,15 @@
-import type { QuotationInput } from '@oneohm/api-contracts';
+import type { QuotationDetail, QuotationInput } from '@oneohm/api-contracts';
 import { Button, describeError, Text, useTheme } from '@oneohm/mobile-ui';
 import { Save, Send } from 'lucide-react-native';
 import { QUOTE } from '@/copy/quote';
 import { formatPhone } from '@/lib/phone';
 import type { SaveQuote } from './use-save-quote';
+
+/** Whether the message of a sent quote really went out. */
+function sentState({ delivery }: QuotationDetail) {
+  if (!delivery) return 'none';
+  return delivery.state === 'sent' && delivery.channel === 'sms' ? 'sentSms' : delivery.state;
+}
 
 /**
  * The quote's one next step, pinned to the bottom: save it (again, as a new revision,
@@ -55,7 +61,7 @@ export function QuoteFooter({
   const note = waiting
     ? QUOTE.saved.waitingNote
     : quotation.status === 'sent'
-      ? QUOTE.saved.sentNote
+      ? QUOTE.saved.sentNote[sentState(quotation)]
       : QUOTE.saved.sendNote(formatPhone(quotation.customerPhone));
   return (
     <>

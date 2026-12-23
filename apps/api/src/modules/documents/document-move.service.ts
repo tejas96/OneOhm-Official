@@ -8,8 +8,9 @@ import type { Actor } from '../../common/auth/actor';
 import { conflict, forbidden, invalid, notFound } from '../../common/http/errors';
 import { DATABASE, type Database } from '../../config/core.module';
 import { customerHomes } from '../customer-portal/customer-homes';
-import { canUploadDocuments } from './document-access';
+import { canUploadDocuments, canViewDocument } from './document-access';
 import { logOnHomeLead, settleAnsweredRequests } from './document-move-requests';
+import { linksOf } from './document-reach';
 import { presentDocuments } from './document-read';
 import { closeRequestWithUpload } from './request-received';
 
@@ -31,15 +32,16 @@ export class DocumentMoveService {
   /** The homes the paper may go to: its customer's, one row per home (sheet choices). */
   async homes(actor: Actor, id: string): Promise<DocumentHome[]> {
     if (!canUploadDocuments(actor)) throw forbidden();
-    const paper = await this.paperOf(id);
+    const paper = await this.paperOf(actor, id);
     return customerHomes(this.db, paper.customerId);
   }
 
   async move(actor: Actor, id: string, input: MoveDocument): Promise<DocumentRecord> {
     if (!canUploadDocuments(actor)) throw forbidden();
-    const paper = await this.paperOf(id);
+    const paper = await this.paperOf(actor, id);
     // Internal kinds (vendor papers, working photos) would hide it from the customer.
-    if (!isCustomerDocumentCategory(input.category)) {
+    // Keeping the kind it already has only changes its home, so that is fine.
+    if (input.category !== paper.category && !isCustomerDocumentCategory(input.category)) {
       throw invalid('Choose a kind the customer keeps.', { category: 'Not a customer paper.' });
     }
     const target = await this.targetOf(paper.customerId, input);
@@ -168,10 +170,13 @@ export class DocumentMoveService {
     return released;
   }
 
-  /** A current paper of a customer, not a task's file. */
-  private async paperOf(id: string) {
+  /** A current paper of a customer this person may open: not a task's file, not the app's own. */
+  private async paperOf(actor: Actor, id: string) {
     const [paper] = await this.db.select().from(documents).where(eq(documents.id, id)).limit(1);
     if (!paper) throw notFound('That document');
+    if (!canViewDocument(actor, await linksOf(this.db, paper))) throw forbidden();
+    if (paper.source === 'system')
+      throw invalid('The app made this paper and files it by itself, so it cannot be moved.');
     if (paper.removedAt || paper.replacedAt) {
       throw conflict('This file was replaced or removed. Refresh and try again.', 'changed');
     }

@@ -3,7 +3,8 @@
 import type { VisitSettingsRecord, WorkingTimeRecord } from '@oneohm/api-contracts';
 import { calendarOf, clockShort } from '@oneohm/domain';
 import { addDays, todayIn } from '@oneohm/shared';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { dayPieces, firstBookable } from '../working-time/working-time-text';
 
 /** What the numbers add up to: a sample working day, and when customers can book. */

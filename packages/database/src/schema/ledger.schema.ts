@@ -42,6 +42,8 @@ export const journalSourceEnum = pgEnum('journal_source', [
   'vendor_advance_paid',
   'vendor_advance_adjusted',
   'tds_deposit',
+  'vendor_advance_refunded',
+  'cash_top_up',
 ]);
 
 /** The chart of accounts (seeded from `LEDGER_ACCOUNTS` in the domain package). */

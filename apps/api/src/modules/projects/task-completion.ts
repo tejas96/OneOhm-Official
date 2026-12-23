@@ -20,7 +20,7 @@ import { recordSubsidyClaim } from '../quotations/subsidy-claim';
 import { applyPendingCredit } from '../self-survey/survey-credit';
 import { closeVisitsOnTaskDone } from '../site-activity/site-visit-task-done';
 import { openVisitForTask } from '../visits/visit-reads';
-import { finishVisit } from '../visits/visit-store';
+import { closeWithWork } from '../visits/visit-store';
 import { awardTaskPoints } from '../workforce/points';
 import { askForStageRating } from '../workforce/rating-request';
 import { closeIfSettled } from './financial-closure';
@@ -47,9 +47,8 @@ export async function finishTask(tx: Transaction, task: TaskRow, userId: string)
   if (finished.length === 0) throw conflict('This task is already done.', 'done');
   // Whoever is still checked in at the site for it leaves with it: the visit ends now.
   await closeVisitsOnTaskDone(tx, task, now);
-  // The visit for this task happened, whoever did not tick it.
   const visit = await openVisitForTask(tx, task.id);
-  if (visit) await finishVisit(tx, visit, userId, task.title);
+  if (visit) await closeWithWork(tx, visit, userId, task.title);
 
   const dependents = await tx
     .select({ taskId: taskDependencies.taskId })

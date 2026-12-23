@@ -1,7 +1,8 @@
 import {
   AGEING_BUCKETS,
+  BILL_COST_KINDS,
+  CASH_SOURCES,
   INVOICE_MATCH_STATUSES,
-  LEDGER_ACCOUNT_TYPES,
   TDS_MAX_BP,
 } from '@oneohm/domain';
 import { z } from 'zod';
@@ -19,6 +20,8 @@ export const moneyInMethodSchema = z.enum([
   'bank_disbursement',
 ]);
 export const moneyOutMethodSchema = z.enum(['cash', 'cheque', 'bank_transfer', 'upi']);
+/** Cash paid out above what OneOhm holds: taken from the bank, or put in by the owner. */
+export const cashSourceSchema = z.enum(CASH_SOURCES);
 export const ageingBucketSchema = z.enum(AGEING_BUCKETS);
 
 /** One milestone still owed, with what to do next (PRD 3.11). */
@@ -106,6 +109,9 @@ export const payableSchema = z.object({
   paidPaise: paiseSchema,
   /** What is still to pay: `toPayPaise` less `paidPaise`, never below zero. */
   leftPaise: paiseSchema,
+  costKind: z.enum(BILL_COST_KINDS),
+  /** Why it was cancelled, when it was. */
+  cancelReason: z.string().nullable(),
 });
 export type Payable = z.infer<typeof payableSchema>;
 
@@ -202,43 +208,3 @@ export const projectLoanSchema = z.object({
   tranches: z.array(loanTrancheSchema),
 });
 export type ProjectLoan = z.infer<typeof projectLoanSchema>;
-
-export const journalEntrySchema = z.object({
-  id: idSchema,
-  number: z.number().int(),
-  entryDate: calendarDateSchema,
-  memo: z.string(),
-  sourceType: z.string(),
-  projectCode: z.string().nullable(),
-  reversedByNumber: z.number().int().nullable(),
-  reversesNumber: z.number().int().nullable(),
-  postedBy: userRefSchema.nullable(),
-  lines: z.array(
-    z.object({
-      accountCode: z.string(),
-      accountName: z.string(),
-      debitPaise: paiseSchema,
-      creditPaise: paiseSchema,
-    }),
-  ),
-});
-export type JournalEntry = z.infer<typeof journalEntrySchema>;
-
-export const trialBalanceSchema = z.object({
-  accounts: z.array(
-    z.object({
-      code: z.string(),
-      name: z.string(),
-      type: z.enum(LEDGER_ACCOUNT_TYPES),
-      debitPaise: paiseSchema,
-      creditPaise: paiseSchema,
-      /** In the account's normal direction (debit for assets and expenses). */
-      balancePaise: paiseSchema,
-    }),
-  ),
-  totalDebitPaise: paiseSchema,
-  totalCreditPaise: paiseSchema,
-  balanced: z.boolean(),
-  entries: z.number().int(),
-});
-export type TrialBalance = z.infer<typeof trialBalanceSchema>;

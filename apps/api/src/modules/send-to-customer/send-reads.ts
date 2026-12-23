@@ -84,6 +84,7 @@ export async function dueInstalments(
         ctx.projectId ? eq(projects.id, ctx.projectId) : undefined,
         eq(paymentMilestones.payer, 'customer'),
         inArray(paymentMilestones.status, ['due', 'partly_paid']),
+        isNotNull(paymentMilestones.dueAt),
       ),
     )
     .orderBy(paymentMilestones.position);

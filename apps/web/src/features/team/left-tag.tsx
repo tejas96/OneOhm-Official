@@ -1,7 +1,8 @@
 'use client';
 
 import { Badge } from '@oneohm/design-system/web';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { calendarDate } from './workforce-format';
 
 /** "3 Oct 2026" for the day someone left; the API may send a date or a full timestamp. */

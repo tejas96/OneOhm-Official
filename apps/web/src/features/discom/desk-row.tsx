@@ -6,8 +6,9 @@ import { officeLabel } from '@oneohm/domain';
 import { Building2, CalendarClock, FileDigit, Phone, PhoneCall } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { formatPhone } from '@/lib/format/contact';
+import { useFormatter } from '@/lib/format/use-formatter';
 
 /** The site's office and its division in-charge, with a call link (desk staff only). */
 function SiteOffice({ office }: { readonly office: NonNullable<DiscomDeskItem['siteOffice']> }) {

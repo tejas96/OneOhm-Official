@@ -40,7 +40,7 @@ export const SERVICE = {
   workDone: 'What you did',
   workDoneHint: 'The customer reads this when the request is closed.',
   done: 'Mark work done',
-  doneConfirm: 'Work marked done. The customer has been told.',
+  doneConfirm: 'Work marked done.',
   handBack: 'Hand back',
   handBackTitle: 'Hand back to the desk',
   handBackBody: 'The desk sees your reason and gives the request to someone else.',

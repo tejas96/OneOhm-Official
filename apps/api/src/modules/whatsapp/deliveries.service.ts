@@ -20,7 +20,7 @@ import { and, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { conflict, notFound } from '../../common/http/errors';
 import { offsetOf, pageFrom } from '../../common/paging';
 import { DATABASE, type Database } from '../../config/core.module';
-import { deliverySearch, deliveryStateWhere } from './delivery-filter';
+import { deliverySearch, deliveryStateWhere, recipientName } from './delivery-filter';
 import { deliveryState, laterStatus } from './delivery-state';
 import type { DeliveryUpdate } from './whatsapp-events';
 
@@ -50,16 +50,17 @@ export class DeliveriesService {
 
   private async read(where: SQL | undefined, limit: number, offset = 0): Promise<Delivery[]> {
     const rows = await this.db
-      .select()
+      .select({ message: outbox, recipientName })
       .from(outbox)
       .where(where)
       .orderBy(desc(outbox.createdAt), desc(outbox.id))
       .limit(limit)
       .offset(offset);
-    return rows.map((row) => ({
+    return rows.map(({ message: row, recipientName: name }) => ({
       id: row.id,
       channel: row.channel,
       recipient: row.recipient,
+      recipientName: name,
       template: row.template,
       state: deliveryState(row),
       attempts: row.attempts,

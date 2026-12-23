@@ -1,4 +1,5 @@
 import { type DatabaseExecutor, products, stockSerials } from '@oneohm/database';
+import { splitSerials } from '@oneohm/domain';
 import { and, eq } from 'drizzle-orm';
 
 /** The serial facts that name units the store sends to site, by product category. */
@@ -7,13 +8,6 @@ const CATEGORY_OF: Readonly<Record<string, string>> = {
   inverter_serial_number: 'inverter',
   battery_serial_number: 'battery',
 };
-
-/** "A1, A2\nA3" → ["A1", "A2", "A3"]: one per line, or separated by commas or spaces. */
-export const splitSerials = (value: string): string[] =>
-  value
-    .split(/[\s,;]+/)
-    .map((serial) => serial.trim())
-    .filter(Boolean);
 
 const listed = (serials: readonly string[]) =>
   serials.length > 3

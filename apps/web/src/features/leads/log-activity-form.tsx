@@ -17,6 +17,7 @@ import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
 import { ApiError, describeError } from '@/lib/api/api-error';
 import { type CheckKey, followUpProblem } from '@/lib/forms/checks';
+import { useFoundChecks } from '@/lib/forms/use-found-checks';
 import { useCurrentUser } from '@/providers/current-user';
 import { isOpenLead } from './lead-labels';
 import { useLogActivity, useUpdateLead } from './use-lead-mutations';
@@ -68,7 +69,7 @@ export function LogActivityForm({ lead }: { readonly lead: LeadDetail }) {
   const [kind, setKind] = useState<Kind>('call');
   const [note, setNote] = useState('');
   const [error, setError] = useState<ApiError | null>(null);
-  const [checks, setChecks] = useState<Record<string, string>>({});
+  const [checks, setChecks] = useFoundChecks();
   const [busy, setBusy] = useState(false);
   // On a reseller's lead, staff notes stay with staff unless shared (PRD 4.8).
   const [staffOnly, setStaffOnly] = useState(true);

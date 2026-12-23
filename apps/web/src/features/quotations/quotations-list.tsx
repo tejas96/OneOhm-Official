@@ -3,7 +3,6 @@
 import {
   QUOTATION_LIST_FILTERS,
   type QuotationListFilter,
-  type QuotationPage,
   type QuotationSummary,
 } from '@oneohm/api-contracts';
 import {
@@ -24,15 +23,15 @@ import { FileText, Plus, Search, ShieldAlert } from 'lucide-react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { LoadMore } from '@/components/load-more';
 import { BlockedPage, ListSkeleton, LoadError } from '@/components/query-state';
-import { api, expectStatus } from '@/lib/api/api-client';
-import { usePagedList } from '@/lib/query/use-paged-list';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useCan } from '@/providers/current-user';
-import { STATUS_TONE } from './quotation-status';
+import { hasExpired, STATUS_TONE } from './quotation-status';
+import { useQuotationPage } from './use-quotation-page';
 
 const FILTERS = QUOTATION_LIST_FILTERS;
 type Filter = QuotationListFilter;
@@ -113,6 +112,7 @@ function QuotationsContent() {
       cell: (row) => (
         <span className="flex flex-wrap items-center gap-1.5">
           <StatusPill tone={STATUS_TONE[row.status]} label={statusT(row.status)} size="sm" />
+          {hasExpired(row) && <Badge variant="soft">{t('expiredBadge')}</Badge>}
           {row.discountPendingApproval && <Badge variant="accent">{t('approvalBadge')}</Badge>}
         </span>
       ),
@@ -185,25 +185,6 @@ function QuotationsContent() {
       )}
       <QuotationRows list={list} columns={columns} unfiltered={filter === 'all' && !search} />
     </motion.div>
-  );
-}
-
-/** Newest first, filtered and paged by the API (PRD 9.3). */
-function useQuotationPage(filter: Filter, search: string) {
-  return usePagedList<QuotationSummary, QuotationPage>(
-    ['quotations', 'page', filter, search],
-    (cursor) =>
-      expectStatus(
-        api.lists.quotations({
-          query: {
-            filter,
-            limit: 30,
-            ...(search ? { q: search } : {}),
-            ...(cursor ? { cursor } : {}),
-          },
-        }),
-        200,
-      ),
   );
 }
 

@@ -5,11 +5,12 @@ import { Button, Card, CardHeader, Textarea, useToast } from '@oneohm/design-sys
 import { LOW_RATING } from '@oneohm/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useBrandName } from '@/features/shell/company-name';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { describeError } from '@/lib/api/api-error';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 
 const key = (projectId: string) => ['projects', projectId, 'stage-ratings'];

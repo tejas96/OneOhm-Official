@@ -4,11 +4,13 @@ import type { WarrantyPolicyInput } from '@oneohm/api-contracts';
 import { Button, Field, useToast } from '@oneohm/design-system/web';
 import { ASSET_KINDS, type AssetKind } from '@oneohm/domain';
 import { useQueryClient } from '@tanstack/react-query';
-import { useFormatter, useNow, useTranslations } from 'next-intl';
+import { useNow, useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useState } from 'react';
 import { FormError } from '@/components/form-error';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { UnsavedMark } from '@/components/unsaved-guard';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useFormatter } from '@/lib/format/use-formatter';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { NumberInput } from '../number-input';
 import { SettingsSection } from '../settings-section';
@@ -108,6 +110,7 @@ export function WarrantyPanel() {
         />
       ))}
       <div className="flex flex-col gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-end">
+        <UnsavedMark dirty={dirty} />
         <FormError message={form.error} />
         <p className="type-body-sm text-ink-faint sm:mr-auto">
           {dirty ? t('unsaved') : t('applies')}
