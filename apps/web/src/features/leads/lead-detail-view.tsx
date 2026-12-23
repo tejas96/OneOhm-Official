@@ -111,10 +111,10 @@ export function LeadDetailView({ id }: { readonly id: string }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-8">
           {canManage && <LogActivityForm lead={lead} />}
+          <VisitCard scope={{ leadId: lead.id }} />
           {/* The lead's WhatsApp chat, answered here from the business number. */}
           <RecordChat phone={lead.phone} name={lead.name} />
           <LeadAskedCard leadId={lead.id} hasSite={lead.customerId !== null} />
-          <VisitCard scope={{ leadId: lead.id }} />
           <section aria-label={t('timeline.title')} className="flex flex-col gap-4">
             <SectionHeading index="01" title={t('timeline.title')} />
             <LeadTimeline activities={lead.activities} />

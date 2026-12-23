@@ -100,7 +100,10 @@ describe('Visits: review fixes', () => {
       )[0];
     expect((await stage())?.stage).toBe('survey_scheduled');
     await admin.post(`/visits/${visit.id}/cancel`, {});
-    expect(await stage()).toMatchObject({ stage: 'new', note: null });
+    expect(await stage()).toMatchObject({
+      stage: 'new',
+      note: 'Site visit cancelled — book a new time',
+    });
   });
 
   it('a proposed pick is not the ticket day; saving that day confirms it and tells the customer', async () => {

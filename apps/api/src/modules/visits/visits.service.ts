@@ -70,6 +70,7 @@ export class VisitsService {
       presence: isPresenceKind(target.kind),
       customerMessages: target.mayMessage,
       bookedMessageOff: await bookedMessageOff(this.db, target),
+      chatOpen: target.mayMessage && (await visitContext(this.db, target)).chatOpen,
       visits: await Promise.all(rows.map((row) => this.present(row, target))),
       taskStartDate: target.taskId ? await this.taskStart(target.taskId) : null,
       ...(await this.freeTimes(target)),

@@ -1,5 +1,5 @@
 import type { LeadDetail } from '@oneohm/api-contracts';
-import { nextFollowUpDay } from '@oneohm/domain';
+import { followUpTimeFor, nextFollowUpDay } from '@oneohm/domain';
 import {
   Button,
   ChoiceChips,
@@ -52,7 +52,9 @@ export function FollowUpSheet({
     chosen ??
     nextFollowUpDay(lead, kind !== 'note', { today: businessToday(), clock: businessClock() }) ??
     defaultFollowUp();
-  const [time, setTime] = useState<string | null>(lead.nextActionTime);
+  /** The time someone chose; undefined while the sheet offers the lead's own, which goes with its day. */
+  const [chosenTime, setTime] = useState<string | null | undefined>(undefined);
+  const time = chosenTime === undefined ? followUpTimeFor(lead, next) : chosenTime;
   const [nextNote, setNextNote] = useState('');
   const canHide = lead.fromReseller && user.kind !== 'reseller';
   const [internal, setInternal] = useState(true);
@@ -87,6 +89,7 @@ export function FollowUpSheet({
       toast(LEAD.logged);
       setNote('');
       setChosen(null);
+      setTime(undefined);
       setNextNote('');
       onClose();
     },

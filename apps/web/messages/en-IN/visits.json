@@ -12,6 +12,7 @@
       "amc": "AMC visit",
       "service": "Service visit"
     },
+    "leadHint": "Booking a day moves the stage to Survey booked and makes that day the next follow-up. After the visit, press Mark done or log a Visit above.",
     "day": "Day",
     "slot": "Time",
     "noFreeDay": "No free day",

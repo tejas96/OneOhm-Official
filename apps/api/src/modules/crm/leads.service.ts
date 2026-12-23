@@ -11,6 +11,7 @@ import { DATABASE, type Database } from '../../config/core.module';
 import { resolveReferralCode } from '../referrals/referral-codes';
 import { cancelAllAsks } from '../send-to-customer/send-cancel-all';
 import { followAssignee, lockVisitTarget } from '../visits/follow-assignee';
+import { finishLoggedSurvey } from '../visits/logged-survey';
 import { assertNoOpenLead } from './lead-duplicate';
 import { autoMoveLead, logLead, logLeadChanges, tellLeadOwner } from './lead-history';
 import { interestColumns } from './lead-interest';
@@ -27,11 +28,10 @@ import { pickStep, stepColumns } from './lead-steps-read';
 import {
   assertFollowUpAhead,
   assertOpenLeadComplete,
+  isOpenStage,
   type LeadPatch,
   lostColumns,
 } from './lead-update';
-
-const CLOSED: LeadStage[] = ['won', 'lost'];
 
 export interface NewLead extends LeadInterestInput {
   name: string;
@@ -154,7 +154,7 @@ export class LeadsService {
     const { loanBank: _bank, ...columns } = patch;
     const interest = await interestColumns(this.db, patch);
     // Reopening a lead that never had an owner gives it one by rule.
-    const needsOwner = !CLOSED.includes(stage) && !current.owner && patch.ownerUserId === undefined;
+    const needsOwner = isOpenStage(stage) && !current.owner && patch.ownerUserId === undefined;
     const ruled = needsOwner ? await ownerByRule(this.db, { city: current.city }) : null;
     const owner = needsOwner ? ruled?.userId : patch.ownerUserId;
     if (needsOwner && !owner) throw invalid('Pick who follows this lead up.');
@@ -199,6 +199,7 @@ export class LeadsService {
     // OneOhm staff's first call, visit or WhatsApp is the first contact; a reseller's is not.
     if (kind !== 'note' && actor.kind !== 'reseller') {
       await autoMoveLead(this.db, id, actor.userId, 'contacted', `First ${kind} by the team.`);
+      if (kind === 'visit') await finishLoggedSurvey(this.db, id, actor.userId);
     }
     return this.get(actor, id);
   }

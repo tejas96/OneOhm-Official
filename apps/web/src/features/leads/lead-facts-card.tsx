@@ -9,9 +9,11 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { PlaceIcon } from '@/components/place-icon';
+import { useVisits } from '@/features/visits/use-visits';
 import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
 import { clockLabel, isOpenLead } from './lead-labels';
+import { openSurvey } from './survey-booking';
 import { useUpdateLead } from './use-lead-mutations';
 import { useLeadOwnerOptions } from './use-lead-owners';
 
@@ -60,7 +62,27 @@ export function FollowUpCard({
       )}
       {lead.overdue && <p className="type-body-sm font-medium text-overdue">{t('overdue')}</p>}
       {lead.nextActionNote && <p className="type-body-sm text-ink-muted">{lead.nextActionNote}</p>}
+      <BookedSurvey lead={lead} />
     </Card>
+  );
+}
+
+/** The survey still booked on another day than the follow-up, so neither hides the other. */
+function BookedSurvey({ lead }: { readonly lead: LeadDetail }) {
+  const t = useTranslations('leads.followUp');
+  const format = useFormatter();
+  const visits = useVisits({ leadId: lead.id }, useCan('leads.manage'));
+  const survey = visits.data && openSurvey(visits.data.visits);
+  if (!survey || survey.day === lead.nextActionOn) return null;
+  const day = format.dateTime(new Date(survey.day), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+  return (
+    <p className="border-t border-hairline pt-2 type-body-sm text-ink">
+      {t('alsoSurvey', { when: survey.time ? `${day}, ${survey.time}` : day })}
+    </p>
   );
 }
 
