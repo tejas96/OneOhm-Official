@@ -6,11 +6,13 @@ export type CardWarningCode =
   | 'zero_structure'
   | 'below_cost'
   | 'double_labour'
+  | 'no_labour'
   | 'margin_no_cost'
   | 'margin_products'
   | 'duplicate_name'
   | 'discount_limit'
-  | 'zero_gst';
+  | 'zero_gst'
+  | 'parts_take_over';
 
 export interface CardWarning {
   readonly code: CardWarningCode;
@@ -46,20 +48,29 @@ const isUsed = (card: CostingCard, line: RateLine): boolean =>
 interface Priced {
   readonly label: string;
   readonly price: number;
+  /** The highest cost of any size. */
   readonly cost: number;
+  /** Some size has no cost. */
+  readonly noCost: boolean;
   readonly used: boolean;
   readonly zero: CardWarningCode;
 }
 
 function pricedParts(card: CostingCard): Priced[] {
   return [
-    ...card.rateLines.map((line) => ({
-      label: line.label,
-      price: line.pricePaise,
-      cost: line.costPaise,
-      used: isUsed(card, line),
-      zero: 'zero_price' as const,
-    })),
+    ...card.rateLines.map((line) => {
+      const costs = line.productId
+        ? [line.costPaise]
+        : [line.costPaise, ...(line.steps ?? []).map((step) => step.costPaise)];
+      return {
+        label: line.label,
+        price: line.pricePaise,
+        cost: Math.max(...costs),
+        noCost: costs.includes(0),
+        used: isUsed(card, line),
+        zero: 'zero_price' as const,
+      };
+    }),
     // The benchmark prices only a structure without parts.
     ...offeredSites(card)
       .filter((site) => site.parts.length === 0)
@@ -67,6 +78,7 @@ function pricedParts(card: CostingCard): Priced[] {
         label: siteName(site),
         price: site.perKw.pricePaise,
         cost: site.perKw.costPaise,
+        noCost: site.perKw.costPaise === 0,
         used: true,
         zero: 'zero_structure' as const,
       })),
@@ -85,7 +97,7 @@ function marginWarnings(card: CostingCard, facts: CardFacts): CardWarning[] {
   const { travel } = card;
   return [
     ...pricedParts(card)
-      .filter((part) => part.used && part.cost === 0)
+      .filter((part) => part.used && part.noCost)
       .map((part) => warn('margin_no_cost', part.label)),
     ...(travel.visits > 0 && travel.flatPaise === 0 ? [warn('margin_no_cost', travel.label)] : []),
     ...(facts.productsWithoutCost > 0
@@ -94,15 +106,25 @@ function marginWarnings(card: CostingCard, facts: CardFacts): CardWarning[] {
   ];
 }
 
+/** The labour every job pays for, whatever its floor. */
+const jobLabour = (card: CostingCard) =>
+  card.jobItems.filter((item) => !item.fromFloor && rateLineOf(card, item.rate)?.kind === 'labour');
+
 /** Installation per kW on every job, and a crew paid by the day on top. */
 function doubleLabour(card: CostingCard): CardWarning[] {
-  const perKw = card.jobItems.some(
-    (item) => item.per === 'kw' && rateLineOf(card, item.rate)?.kind === 'labour',
-  );
+  const perKw = jobLabour(card).some((item) => item.per === 'kw');
   if (!perKw) return [];
   return offeredSites(card)
     .filter((site) => site.crew.length > 0)
     .map((site) => warn('double_labour', siteName(site)));
+}
+
+/** No crew and no labour on every job: the quotation charges nothing for installation. */
+function noLabour(card: CostingCard): CardWarning[] {
+  if (jobLabour(card).length > 0) return [];
+  return offeredSites(card)
+    .filter((site) => site.crew.length === 0)
+    .map((site) => warn('no_labour', siteName(site)));
 }
 
 function duplicateNames(card: CostingCard): CardWarning[] {
@@ -123,6 +145,7 @@ export function cardWarnings(card: CostingCard, facts: CardFacts): CardWarning[]
   return [
     ...(card.pricing.mode === 'margin' ? marginWarnings(card, facts) : typedPriceWarnings(card)),
     ...doubleLabour(card),
+    ...noLabour(card),
     ...duplicateNames(card),
     ...(discount > USUAL_DISCOUNT_BP
       ? [warn('discount_limit', `${discount / 100}%`, discount)]
@@ -132,6 +155,17 @@ export function cardWarnings(card: CostingCard, facts: CardFacts): CardWarning[]
   ];
 }
 
+/** The first part on a structure ends its price per kW: easy to miss, and the price drops. */
+const partsTakeOver = (next: CostingCard, before: CostingCard): CardWarning[] =>
+  Object.entries(next.sites).flatMap(([key, site]) =>
+    !site.archived &&
+    site.parts.length > 0 &&
+    before.sites[key]?.parts.length === 0 &&
+    site.perKw.pricePaise + site.perKw.costPaise > 0
+      ? [warn('parts_take_over', siteName(site))]
+      : [],
+  );
+
 /** The warnings a change adds: what the saved card already had is not asked again. */
 export function newCardWarnings(
   next: CostingCard,
@@ -140,5 +174,8 @@ export function newCardWarnings(
 ): CardWarning[] {
   const key = ({ code, label, basis }: CardWarning) => JSON.stringify([code, label, basis]);
   const known = new Set(cardWarnings(before, facts).map(key));
-  return cardWarnings(next, facts).filter((warning) => !known.has(key(warning)));
+  return [
+    ...cardWarnings(next, facts).filter((warning) => !known.has(key(warning))),
+    ...partsTakeOver(next, before),
+  ];
 }

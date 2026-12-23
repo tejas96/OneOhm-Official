@@ -167,7 +167,8 @@
         "inverterHint": "Suggested for this size. Change it if needed.",
         "battery": "Battery",
         "batteryHint": "For hybrid and off-grid systems.",
-        "noBattery": "No battery"
+        "noBattery": "No battery",
+        "overLoad": "{size} kW of panels is more than the site’s sanctioned load of {load} kW. The DISCOM may ask for a load change first."
       },
       "site": {
         "structure": "Mounting structure",

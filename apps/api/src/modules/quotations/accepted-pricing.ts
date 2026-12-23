@@ -7,7 +7,7 @@ import {
   toCostingCard,
 } from '@oneohm/domain';
 import { eq } from 'drizzle-orm';
-import { notFound } from '../../common/http/errors';
+import { conflict, notFound } from '../../common/http/errors';
 import { invertersOf } from './quotation-inverters';
 
 /**
@@ -22,6 +22,8 @@ export interface AcceptedPricing {
   /** Quotations saved before the state top-up have none: ₹0, exactly as accepted. */
   readonly stateRule: StateTopUpRule | null;
   readonly lines: readonly SavedLinePrice[];
+  /** What the quotation kept, its products too: their size and names stay as accepted. */
+  readonly snapshot?: unknown;
   /** The products the accepted quotation picked; their saved prices belong to them only. */
   readonly picks?: {
     readonly panel: string;
@@ -50,6 +52,10 @@ export function savedFor(
   return picked ? against.lines : [];
 }
 
+/** False for a quotation moved from the old app: it kept its prices, not the rates behind them. */
+export const hasOwnRates = (snapshot: unknown): boolean =>
+  Boolean((snapshot as { rates?: unknown } | null)?.rates);
+
 export async function acceptedPricing(
   db: DatabaseExecutor,
   quotationId: string,
@@ -69,6 +75,11 @@ export async function acceptedPricing(
     rule?: SubsidyRule | null;
     stateRule?: StateTopUpRule | null;
   };
+  if (!hasOwnRates(snapshot))
+    throw conflict(
+      'This quotation came from the old app without its rates, so a change to it cannot be priced here. Agree the change with the customer and make a new quotation for it.',
+      'no_saved_rates',
+    );
   const lines = await db
     .select({
       key: quotationLines.key,
@@ -87,6 +98,7 @@ export async function acceptedPricing(
     rates,
     rule: snapshot.rule ?? null,
     stateRule: snapshot.stateRule ?? null,
+    snapshot,
     picks: {
       panel: row.panel,
       inverters: (await invertersOf(db, quotationId)).map((pick) => pick.productId),

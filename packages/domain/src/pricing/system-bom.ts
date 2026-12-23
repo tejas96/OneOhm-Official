@@ -6,6 +6,8 @@ import { inverterLineKey } from './inverter-picks';
 import { labourEstimate } from './labour-estimate';
 import type { QuoteLineInput } from './quote-pricing';
 import type { PanelProduct, PricedProduct, SiteFacts } from './rate-card';
+import { withSizeCosts } from './size-cost';
+import { panelArray } from './size-margin';
 import { structureEstimate } from './structure-bom';
 import { siteSetupOf } from './structure-kinds';
 
@@ -38,10 +40,10 @@ export interface SystemDesign {
  * cost plus overhead and the target margin when the card says so.
  */
 export function designSystem(input: SystemDesignInput): SystemDesign {
-  const { panel, site, rates } = input;
+  const { panel, site } = input;
   const detail = input.detail ?? undefined;
-  const moduleCount = Math.max(1, Math.ceil(input.targetWp / panel.wattageWp));
-  const capacityWp = moduleCount * panel.wattageWp;
+  const { moduleCount, capacityWp } = panelArray(input.targetWp, panel.wattageWp);
+  const rates = withSizeCosts(input.rates, capacityWp);
   const kw = capacityWp / 1000;
   const setup = siteSetupOf(rates, site.structureType);
   const structure = structureEstimate({
@@ -66,11 +68,13 @@ export function designSystem(input: SystemDesignInput): SystemDesign {
     detail,
   });
   const size = { kw, panels: moduleCount, rows: structure.used.rows };
-  const jobNeeds: RateNeed[] = rates.jobItems.map((item) => ({
-    rate: item.rate,
-    quantity: item.qty * countOf(item.per, size),
-    basis: 'catalog',
-  }));
+  const jobNeeds: RateNeed[] = rates.jobItems
+    .filter((item) => site.floors >= (item.fromFloor ?? 0))
+    .map((item) => ({
+      rate: item.rate,
+      quantity: item.qty * countOf(item.per, size),
+      basis: 'catalog',
+    }));
   const needs = [...structure.needs, ...cableNeeds(runs), ...jobNeeds, ...labour.needs];
   const staged: Staged[] = [
     ...rateLines(rates, needs, labour.used.access),

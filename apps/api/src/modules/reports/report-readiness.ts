@@ -22,6 +22,8 @@ export interface ReportContext {
   readonly tasks?: readonly ReportTriggerTask[];
   /** The kind of site: a fact it cannot have is not waited for (QA F49). */
   readonly site?: SiteKind;
+  /** The project's own values for a pick, by fact (its structures). */
+  readonly choices?: Readonly<Record<string, readonly string[]>>;
 }
 
 const present = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
@@ -46,6 +48,7 @@ export function reportStatus(
         field: key,
         label: factLabel(key),
         taskTitle: context.captureTask.get(key) ?? null,
+        ...(context.choices?.[key] && { options: [...context.choices[key]] }),
       })),
     ...(definition.company ?? [])
       .filter((field) => !present(company[field]))

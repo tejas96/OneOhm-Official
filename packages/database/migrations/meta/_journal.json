@@ -855,6 +855,13 @@
       "when": 1797966135487,
       "tag": "0121_amc_cancel_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1798014370089,
+      "tag": "0122_quotation_products",
+      "breakpoints": true
     }
   ]
 }

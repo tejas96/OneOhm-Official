@@ -1,3 +1,4 @@
+import { startStructure } from '@oneohm/domain';
 import { Card, fieldErrorsOf, Screen, Text, useTheme } from '@oneohm/mobile-ui';
 import { useLocalSearchParams } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
@@ -16,6 +17,7 @@ import { SiteSheet } from './site-sheet';
 import { useQuotePreview } from './use-quote-input';
 import { useQuoteSite } from './use-quote-site';
 import { toQuotationInput, useSaveQuote } from './use-save-quote';
+import { useStructureKinds } from './use-structure-kinds';
 
 const INITIAL: QuoteForm = {
   sizeKw: '',
@@ -51,6 +53,16 @@ export function QuoteScreen() {
       households: site.households === null ? current.households : String(site.households),
     }));
   }, [site]);
+
+  // An archived structure cannot go on a new quote: start from one on offer.
+  const kinds = useStructureKinds().data;
+  useEffect(() => {
+    if (!kinds) return;
+    setForm((current) => {
+      const structure = startStructure(kinds, current.structure);
+      return structure === current.structure ? current : { ...current, structure };
+    });
+  }, [kinds]);
 
   const { panels, inverters, inverterRows, panelId, input, ready, preview } = useQuotePreview(
     site,

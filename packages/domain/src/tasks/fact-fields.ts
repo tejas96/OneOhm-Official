@@ -1,6 +1,7 @@
 import { todayIn } from '@oneohm/shared';
 import { isValidAadhaar } from '../people/identity-numbers';
 import { factLimitProblem } from './fact-limits';
+import { STRUCTURE_CHOICES } from './structure-choices';
 
 /**
  * The facts tasks record (they feed the statutory reports), with the label people read
@@ -23,15 +24,6 @@ type FieldSpec = readonly [
   hint?: string,
   options?: readonly string[],
 ];
-
-/** The structures OneOhm builds, as reports print them (QA F14: picked, not typed). */
-export const STRUCTURE_CHOICES = [
-  'Elevated on RCC roof',
-  'Aluminium rail on RCC roof',
-  'Tin shed',
-  'Ground mount',
-  'Custom',
-] as const;
 
 const SPECS: Readonly<Record<string, FieldSpec>> = {
   site_floors: ['Number of floors', 'number', 'Above the ground floor. 0 means ground floor only.'],
@@ -176,10 +168,18 @@ const isRealDate = (value: string) =>
 /**
  * Why a typed value does not fit its fact's kind of input, or null. Numbers are plain and
  * not negative (reports add and print them); dates are real ones written YYYY-MM-DD; both
- * must be possible on a real site (see `fact-limits.ts`).
+ * must be possible on a real site (see `fact-limits.ts`). `choices` replaces the built-in
+ * choices with the project's own.
  */
-export function factProblem(key: string, value: string, today = todayIn()): string | null {
-  const { label, input, options } = factField(key);
+export function factProblem(
+  key: string,
+  value: string,
+  choices?: readonly string[],
+  today = todayIn(),
+): string | null {
+  const field = factField(key);
+  const { label, input } = field;
+  const options = choices ?? field.options;
   const typed = value.trim();
   if (typed === '') return null;
   if (input === 'number' && !/^\d+(\.\d+)?$/.test(typed))
@@ -202,11 +202,12 @@ export function factProblem(key: string, value: string, today = todayIn()): stri
 /** Every typed value that does not fit its fact, keyed by fact. */
 export function factProblems(
   facts: Readonly<Record<string, string>>,
+  choices: Readonly<Record<string, readonly string[]>> = {},
   today = todayIn(),
 ): Record<string, string> {
   return Object.fromEntries(
     Object.entries(facts)
-      .map(([key, value]) => [key, factProblem(key, value, today)] as const)
+      .map(([key, value]) => [key, factProblem(key, value, choices[key], today)] as const)
       .filter((entry): entry is readonly [string, string] => entry[1] !== null),
   );
 }

@@ -3,6 +3,7 @@
 import type { Product } from '@oneohm/api-contracts';
 import { cn, Field, Input, SearchSelect, SegmentedControl } from '@oneohm/design-system/web';
 import { panelWattageText } from '@oneohm/domain';
+import { CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { batteryLine, productOptions, useSearchWords, withHint } from '@/components/product-search';
 import { InverterRowsField } from '../inverter-rows';
@@ -40,6 +41,12 @@ export function SystemFields({
   const typeT = useTranslations('quotations.systemType');
   const words = useSearchWords();
   const site = useProperty(state.propertyId);
+  const capacityWp = dcCapacityWp(
+    state.targetKw,
+    catalog.panels.find((panel) => panel.id === state.panelProductId),
+  );
+  const loadW = site.data?.sanctionedLoadW ?? 0;
+  const overLoad = loadW > 0 && capacityWp > loadW;
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-5 md:grid-cols-2">
@@ -118,14 +125,18 @@ export function SystemFields({
         </Field>
       </div>
 
+      {overLoad && (
+        <p className="flex items-start gap-1.5 rounded-md bg-at-risk-tint px-3 py-2 type-body-sm text-at-risk">
+          <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          {t('overLoad', { size: capacityWp / 1000, load: loadW / 1000 })}
+        </p>
+      )}
+
       <InverterRowsField
         rows={state.inverters}
         onChange={(inverters) => patch({ inverters, inverterChosen: true })}
         inverters={catalog.inverters}
-        capacityWp={dcCapacityWp(
-          state.targetKw,
-          catalog.panels.find((panel) => panel.id === state.panelProductId),
-        )}
+        capacityWp={capacityWp}
         error={inverterError(errors)}
         hint={state.inverterChosen ? undefined : t('inverterHint')}
         needsBattery={state.systemType !== 'on_grid' || state.batteryProductId !== null}

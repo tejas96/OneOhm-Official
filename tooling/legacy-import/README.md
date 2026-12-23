@@ -23,6 +23,10 @@ Step-by-step, one small script per area, written at that step. Plan and rules:
 - The staff and catalog steps are all or nothing: if one record fails, nothing is saved.
 - The customers step checks its totals before it commits: if the check does not add up, nothing
   is saved, and the report says why.
+- The new-products step (`03c-new-products.ts`) adds panels and inverters the old app got after the
+  catalog step. Run it right before `04-quotations.ts`: a quote whose product is missing cannot move.
+  It never changes a product that is already there.
+- The quotations step also checks its totals before it commits: one failed quote saves nothing.
 - Aadhaar numbers are locked with `PEOPLE_ENCRYPTION_KEY`, the key of the app on the target. Only a
   database with the practice mark may leave it out (then the app's development key is used). The
   step stops when the key cannot open a value the target already holds. When the target holds no

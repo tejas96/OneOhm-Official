@@ -1,10 +1,12 @@
 'use client';
 
 import type { Property } from '@oneohm/api-contracts';
+import { startStructure } from '@oneohm/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
+import { useStructureKinds } from '../structure-kinds';
 import {
   type BuilderState,
   EMPTY_BUILDER,
@@ -94,6 +96,14 @@ export function useBuilder() {
       targetKw: current.targetKw || (found.estimatedWp ? String(found.estimatedWp / 1000) : ''),
     }));
   }, [lead.data]);
+
+  // An archived structure cannot go on a new quote: start from one on offer.
+  const kinds = useStructureKinds().data;
+  useEffect(() => {
+    if (!kinds || fromId !== null) return;
+    const structureType = startStructure(kinds, state.structureType);
+    if (structureType !== state.structureType) patch({ structureType });
+  }, [kinds, fromId, state.structureType, patch]);
 
   const products = catalog.data;
   const { panelChosen, inverterChosen, subsidyCategory, targetKw, systemType } = state;

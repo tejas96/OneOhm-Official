@@ -37,7 +37,7 @@ export function ReportFactsSheet({
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
   const fields = (report?.missing ?? [])
     .filter((item) => isProjectFact(item.field))
-    .map((item) => factField(item.field));
+    .map(({ field, options }) => ({ ...factField(field), ...(options && { options }) }));
   const close = () => {
     setValues({});
     setError(null);

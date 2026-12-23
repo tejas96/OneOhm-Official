@@ -156,9 +156,13 @@ export async function changeImpact(
     totals.subsidyPaise,
   );
   const plan = planTaskChange(await loadPlanInput(db, project, flags));
+  const [kept] = await db
+    .select({ snapshot: quotations.snapshot })
+    .from(quotations)
+    .where(eq(quotations.id, accepted.id));
   const [before, after] = await scopeViews(db, [
-    { input: accepted.input, totals: accepted.totals },
-    { input, totals },
+    { input: accepted.input, totals: accepted.totals, snapshot: kept?.snapshot },
+    { input, totals, snapshot: { products: priced.products } },
   ]);
   if (!before || !after) throw new Error('Scope views missing.');
   return {

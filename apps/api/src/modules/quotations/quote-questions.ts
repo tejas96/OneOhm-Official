@@ -1,15 +1,16 @@
 import { type DatabaseExecutor, products, quotations } from '@oneohm/database';
 import { DEFAULT_WARRANTY_POLICY } from '@oneohm/domain';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { warrantyPolicyOf } from '../after-sales/commissioned-on';
 import { plainDate } from '../whatsapp/assistant/plain-date';
 import { quoteMoney, rupees } from './quote-money-words';
 import { QUOTE_Q_WORDS, type QuoteTopic } from './quote-question-words';
+import { type QuotedProduct, quotedProducts } from './quoted-products';
 import { quotedSteps } from './quoted-terms';
 
 const kw = (watts: number) => `${Number((watts / 1000).toFixed(2))} kW`;
-const named = (p: { brand: string; name: string; wattageWp: number | null } | undefined) =>
-  p ? `${p.brand} ${p.name}${p.wattageWp ? ` ${p.wattageWp} Wp` : ''}`.trim() : '';
+const named = (p: QuotedProduct | undefined) =>
+  p ? `${p.name}${p.wattageWp ? ` ${p.wattageWp} Wp` : ''}`.trim() : '';
 
 /**
  * The fixed answer to one quote question, built from the quote's own data (redesign §9): its subsidy and
@@ -34,8 +35,11 @@ export async function quoteAnswer(
       ? money.line
       : W.timeline(plainDate(row.validUntil), money.first, money.firstWhen);
   }
-  const [panel] = await db.select().from(products).where(eq(products.id, row.panelProductId));
-  const [inverter] = await db.select().from(products).where(eq(products.id, row.inverterProductId));
+  const ids = [row.panelProductId, row.inverterProductId];
+  const catalog = await db.select().from(products).where(inArray(products.id, ids));
+  const quoted = quotedProducts(row.snapshot, catalog);
+  const panel = quoted.get(row.panelProductId);
+  const inverter = quoted.get(row.inverterProductId);
   if (topic === 'panels')
     return W.panels(row.moduleCount, kw(row.capacityWp), named(panel), named(inverter));
   if (topic === 'warranty') {

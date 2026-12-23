@@ -6,6 +6,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { type Actor, assertCan } from '../../common/auth/actor';
 import { invalid, notFound } from '../../common/http/errors';
+import { projectFactChoices } from '../../common/read-models/structure-choices';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
 import { type FieldCipher, peopleCipher } from '../people/identity/field-cipher';
@@ -66,7 +67,7 @@ export class ReportFactsService {
     const typed = Object.fromEntries(entries);
     const misfits = {
       ...(await disagreements(this.db, projectId, typed)),
-      ...factProblems(typed),
+      ...factProblems(typed, await projectFactChoices(this.db, projectId)),
       ...(await serialProblems(this.db, projectId, typed)),
     };
     if (Object.keys(misfits).length > 0)

@@ -6,6 +6,7 @@ import { productFitsRate } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { useTranslations } from 'next-intl';
 import { NumberInput } from '../number-input';
+import { CostSteps } from './cost-steps';
 
 type RateLine = RateCardValues['rateLines'][number];
 /** A rate line as typed: the price and cost of a new one start empty. */
@@ -27,6 +28,7 @@ export function RateLinePrice({
   stock,
   product,
   products,
+  byCost,
   error,
 }: {
   readonly draft: LineDraft;
@@ -35,6 +37,8 @@ export function RateLinePrice({
   readonly stock: boolean;
   readonly product: Product | undefined;
   readonly products: readonly Product[];
+  /** Prices follow from cost plus margin, so a typed price is never read. */
+  readonly byCost: boolean;
   readonly error: (field: string) => string | undefined;
 }) {
   const t = useTranslations('costing.lines.sheet');
@@ -68,22 +72,36 @@ export function RateLinePrice({
           })}
         </p>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label={t('price')} error={error('pricePaise')} required>
-            <NumberInput
-              unit="paise"
-              value={draft.pricePaise}
-              onValueChange={(value) => set('pricePaise', value)}
-            />
-          </Field>
-          <Field label={t('cost')} error={error('costPaise')}>
-            <NumberInput
-              unit="paise"
-              value={draft.costPaise}
-              onValueChange={(value) => set('costPaise', value)}
-            />
-          </Field>
-        </div>
+        <>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {!byCost && (
+              <Field label={t('price')} error={error('pricePaise')} required>
+                <NumberInput
+                  unit="paise"
+                  value={draft.pricePaise}
+                  onValueChange={(value) => set('pricePaise', value)}
+                />
+              </Field>
+            )}
+            <Field
+              label={t('cost')}
+              hint={byCost ? t('costOnly') : undefined}
+              error={error('costPaise')}
+              required={byCost}
+            >
+              <NumberInput
+                unit="paise"
+                value={draft.costPaise}
+                onValueChange={(value) => set('costPaise', value)}
+              />
+            </Field>
+          </div>
+          <CostSteps
+            steps={draft.steps ?? []}
+            onChange={(steps) => set('steps', steps)}
+            error={error}
+          />
+        </>
       )}
     </>
   );

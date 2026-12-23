@@ -3,7 +3,15 @@
 import type pg from 'pg';
 
 /** The order of the steps. A later step links to the records of the earlier ones. */
-const ORDER = ['staff', 'catalog', 'customers', 'papers', 'quotations', 'projects'] as const;
+const ORDER = [
+  'staff',
+  'catalog',
+  'customers',
+  'papers',
+  'new_products',
+  'quotations',
+  'projects',
+] as const;
 export type Area = (typeof ORDER)[number];
 
 async function areasWithData(target: pg.Client): Promise<Set<string>> {

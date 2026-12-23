@@ -22,6 +22,7 @@ import { userRefOf } from '../photo-url';
 import { approverNamer } from './approver-names';
 import { changeRequestsBlocking, openChangeRequestBlocks } from './change-request-blocks';
 import { quotedPanelRanges, withPanelRange } from './panel-ranges';
+import { projectStructureChoices, withStructureChoices } from './structure-choices';
 import { assignmentStates } from './task-assignment-state';
 import { loadTaskLinks } from './task-blocking';
 import { reviewStateOf, reviewStates } from './task-review-state';
@@ -90,6 +91,12 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
     : [];
   const changeBlocks = await openChangeRequestBlocks(db, projectIds);
   const panelRanges = await quotedPanelRanges(db, projectIds);
+  const structures = await projectStructureChoices(
+    db,
+    rows
+      .filter((row) => row.task.captures.includes('structure_type'))
+      .map((row) => row.task.projectId),
+  );
   const assignment = await assignmentStates(
     db,
     rows.map((row) => row.task),
@@ -167,7 +174,10 @@ export async function presentTasks(db: DatabaseExecutor, where: SQL): Promise<Pr
         evidence: task.evidence,
         captures: task.captures,
         captureFields: fields.map((key) =>
-          withPanelRange(factField(key), panelRanges.get(task.projectId)),
+          withStructureChoices(
+            withPanelRange(factField(key), panelRanges.get(task.projectId)),
+            structures.get(task.projectId),
+          ),
         ),
         measurements: measurementsFor(task),
         knownFacts: Object.fromEntries(

@@ -6,6 +6,7 @@ import {
   offeredStructureKinds,
   removedStructureKinds,
   siteSetupOf,
+  startStructure,
   structureKeyFrom,
   structureKindProblem,
   structureKinds,
@@ -136,5 +137,30 @@ describe('structure kind checks', () => {
     expect(messages({ ...card, sites })).toEqual([
       ['sites.extra.crew.0.rate', 'Pick a rate that exists.'],
     ]);
+  });
+});
+
+describe('the structure a new quote starts with', () => {
+  const kind = (key: string, archived = false) => ({ key, archived });
+
+  it('keeps the current one while it is on offer', () => {
+    expect(startStructure([kind('aluminium_rail'), kind('rcc_elevated')], 'rcc_elevated')).toBe(
+      'rcc_elevated',
+    );
+  });
+
+  it('takes the usual 6x9, not the first in the list, when the current one is archived', () => {
+    const kinds = [kind('rcc_elevated', true), kind('aluminium_rail'), kind('elevated_6x9')];
+    expect(startStructure(kinds, 'rcc_elevated')).toBe('elevated_6x9');
+  });
+
+  it('takes the first on offer when 6x9 is not on offer', () => {
+    const kinds = [kind('rcc_elevated', true), kind('ground_mount'), kind('elevated_6x9', true)];
+    expect(startStructure(kinds, 'rcc_elevated')).toBe('ground_mount');
+  });
+
+  it('keeps the current one when nothing is known or on offer', () => {
+    expect(startStructure([], 'rcc_elevated')).toBe('rcc_elevated');
+    expect(startStructure([kind('ground_mount', true)], 'rcc_elevated')).toBe('rcc_elevated');
   });
 });

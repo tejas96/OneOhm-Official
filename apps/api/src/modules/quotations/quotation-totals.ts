@@ -19,6 +19,7 @@ import {
   type StateTopUpRule,
   type SubsidyRule,
   type UsedDetail,
+  withSolarGst,
 } from '@oneohm/domain';
 import type { SiteFacts } from './site-facts';
 import { stateSupportFor } from './state-support-line';
@@ -73,10 +74,10 @@ export function quoteTotals(parts: QuoteParts, discountPaise: number): QuoteResu
     rates,
     detail: input.costing,
   });
-  const pricing = priceQuote([...design.lines, ...extraQuoteLines(parts.extras)], {
-    contingencyBp: rates.contingencyBp,
-    discountPaise,
-  });
+  const pricing = priceQuote(
+    withSolarGst(rates, [...design.lines, ...extraQuoteLines(parts.extras)]),
+    { contingencyBp: rates.contingencyBp, discountPaise },
+  );
   const subsidy = calculateSubsidy(
     {
       category: input.subsidyCategory,

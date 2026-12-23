@@ -44,6 +44,12 @@
       "everyJob": "Every job",
       "sites": "{count, plural, one {# site type} other {# site types}}",
       "fromCatalog": "Catalog price",
+      "bySize": "By size",
+      "steps": {
+        "title": "Other costs by system size",
+        "hint": "The real panel size picks the row. Sizes below the first row use the cost above.",
+        "cost": "Cost per unit"
+      },
       "emptyTitle": "No rates of this kind",
       "emptyBody": "Add one with “Add a rate”.",
       "columns": {
@@ -78,8 +84,15 @@
         "deleteBody": "It comes off the rate card for new quotes. If a draft or sent quote uses it, the delete is refused and those quotes are named.",
         "keep": "Keep it",
         "inUse": "Used in {count, plural, one {# place} other {# places}}; remove it there before deleting it.",
-        "priceMissing": "Add a price."
+        "priceMissing": "Add a price.",
+        "costOnly": "The price follows from this cost plus the target margin.",
+        "taxUnused": "Not used now: the solar GST rule taxes the whole price."
       }
+    },
+    "sizeSteps": {
+      "from": "From size",
+      "add": "Add a size",
+      "remove": "Remove the row from {size} kW"
     },
     "editors": {
       "rate": "Rate",
@@ -162,11 +175,9 @@
         "label": "Name on the quotation",
         "labelHint": "Used when the structure is priced per kW.",
         "height": "Height",
-        "tilt": "Tilt",
-        "tiltHint": "Kept with the design for the team. It does not change the price.",
         "panelsPerRow": "Panels in a row",
         "benchmarkPrice": "Benchmark price per kW",
-        "benchmarkHint": "Used only when the structure has no parts.",
+        "benchmarkHint": "Used only while the structure has no parts.",
         "benchmarkCost": "Benchmark cost per kW",
         "routes": "Cable routes",
         "routesHint": "Before the survey: metres across the roof, plus a drop for every floor, times the cables sharing the route.",
@@ -175,13 +186,16 @@
         "kwPerDay": "kW installed a day",
         "kwPerDayHint": "0 means always the minimum days.",
         "minDays": "Fewest days",
+        "partsUnused": "Not used now: this structure has no parts.",
+        "crewUnused": "Not used now: there is no crew.",
+        "priceUnused": "Not used now: the price follows from the cost.",
         "equipment": "Equipment hire",
         "equipmentHint": "Scaffolding, lifting and the like, needed from a floor up (0 for every job)."
       }
     },
     "labour": {
       "jobItems": "On every job",
-      "jobItemsHint": "Kits, per-kW installation and the DISCOM work every system needs.",
+      "jobItemsHint": "Kits, per-kW installation and the DISCOM work every system needs. “From floor” 1 leaves an item out on the ground floor.",
       "addJobItem": "Add an item",
       "noJobItems": "Nothing is added to every job.",
       "floors": "Extra floors",
@@ -217,7 +231,7 @@
         "margin": "Cost plus target margin"
       },
       "modeHints": {
-        "rates": "Each rate line and catalog product sells at its own price. Overhead and the target margin are used to show the true margin.",
+        "rates": "Each rate line and catalog product sells at its own price. Overhead only shows the true margin.",
         "margin": "Every engine line sells at cost × (1 + overhead) ÷ (1 − target margin). Hand-added lines keep their own prices."
       },
       "allowances": "Allowances and approvals",
@@ -232,7 +246,8 @@
         "wastageBp": "Cable wastage (%)",
         "sqmPerKwp": "Shadow-free area per kWp (m²)",
         "goodsTaxBp": "GST on goods (%)",
-        "serviceTaxBp": "GST on services (%)"
+        "serviceTaxBp": "GST on services (%)",
+        "solarGst": "Solar GST rule (70 / 30)"
       },
       "hints": {
         "marginBp": "Share of the price before GST left after all cost and overhead.",
@@ -242,8 +257,15 @@
         "discountApprovalBp": "Discounts larger than this share of the price before GST need a manager's approval.",
         "wastageBp": "Added to every metre of cable and routing for cuts and loops.",
         "sqmPerKwp": "After the survey, a roof with less shadow-free area than this per kWp gets a revision sized to fit. 0 switches the check off.",
-        "goodsTaxBp": "On structure, cable and kits. Panels, inverters, batteries and anything linked to a catalog product use that product's own GST.",
-        "serviceTaxBp": "On labour, travel and services."
+        "goodsTaxBp": "On structure, cable and kits. Panels, inverters, batteries and anything linked to a catalog product use that product's own GST. With the solar GST rule on, this rate covers 70% of everything.",
+        "serviceTaxBp": "On labour, travel and services.",
+        "solarGst": "Supply and installation in one contract: the goods rate on 70% of the whole price and the services rate on 30%. With 5% and 18% that is 8.9%."
+      },
+      "steps": {
+        "title": "Other margins by system size",
+        "hint": "The real panel size picks the row. Sizes below the first row use the target margin above. A saved quotation keeps the margin it was made with.",
+        "margin": "Target margin",
+        "onCost": "{percent}% profit on cost"
       }
     },
     "builder": {
@@ -278,7 +300,6 @@
       "structurePerKw": "No parts on this site type, so it is priced per kW. Add parts to price it from its components.",
       "structureHint": "{rows, plural, one {# row} other {# rows}} of up to {perRow} panels, priced from its parts.",
       "height": "Height",
-      "tilt": "Tilt",
       "panelsPerRow": "Panels in a row",
       "labour": "Labour, visits and equipment",
       "labourHint": "Crew days are added to the labour on every job. Each visit is one trip from base ({trip}), charged once.",
@@ -327,7 +348,9 @@
       "margin_products": "{label, plural, one {# product has no cost. With “cost plus margin”, quotations that use it will be refused.} other {# products have no cost. With “cost plus margin”, quotations that use them will be refused.}}",
       "duplicate_name": "Two rates have the name {label}.",
       "discount_limit": "A discount up to {label} needs no approval.",
-      "zero_gst": "GST is 0% for {label}."
+      "zero_gst": "GST is 0% for {label}.",
+      "no_labour": "{label} has no crew, and no installation is charged on every job. Quotations will not charge for labour.",
+      "parts_take_over": "{label} now has parts. Quotations will use only its parts, not its price per kW."
     },
     "stale": {
       "message": "Someone else changed the rate card while you had it open. Your change is not saved.",

@@ -75,9 +75,9 @@ function strongerBasis(left: QuantityBasis, right: QuantityBasis): QuantityBasis
 }
 
 function describe(rates: CostingCard, rate: RateLine): string {
-  return rates.extraFloor.rate === rate.key
-    ? `${rate.label} above floor ${rates.extraFloor.freeFloors}`
-    : rate.label;
+  if (rates.extraFloor.rate !== rate.key) return rate.label;
+  const { freeFloors } = rates.extraFloor;
+  return `${rate.label} above ${freeFloors === 0 ? 'the ground floor' : `floor ${freeFloors}`}`;
 }
 
 /** With a target margin, the price follows from cost: cost × (1 + overhead) ÷ (1 − margin). */

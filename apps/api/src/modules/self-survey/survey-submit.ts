@@ -3,12 +3,15 @@ import {
   missingItems,
   PHOTO_CAPTION,
   SURVEY_PHOTOS,
+  type SurveyAnswers,
   type SurveyItem,
   type SurveyPhoto,
+  structureFromRoof,
   surveyFacts,
 } from '@oneohm/domain';
 import { and, eq } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
+import { projectStructure } from '../../common/read-models/structure-choices';
 import { logAction } from '../documents/customer-action-log';
 import { alertTaskOwner, taskFor } from '../journey/journey-store';
 import { filePaper } from '../whatsapp/file-paper';
@@ -42,6 +45,17 @@ export async function missingOf(db: DatabaseExecutor, action: SurveyAction): Pro
   );
 }
 
+/** The answers as facts, with the roof read as one of this project's own structures. */
+async function answerFacts(tx: DatabaseExecutor, projectId: string, answers: SurveyAnswers) {
+  const { structure_type: _roof, ...facts } = surveyFacts(answers);
+  const project = await projectStructure(tx, projectId);
+  const structure =
+    project && (answers.roof === 'rcc' || answers.roof === 'tin')
+      ? structureFromRoof(project.card, answers.roof, project.quoted)
+      : null;
+  return structure ? { ...facts, structure_type: structure } : facts;
+}
+
 /**
  * The survey is saved where a field survey goes (redesign §7): the answers as the survey's report fields
  * (project facts), the photos as site photos on the home with their captions, on the survey task. A photo
@@ -52,7 +66,9 @@ async function saveReport(tx: DatabaseExecutor, action: SurveyAction): Promise<v
   const task = action.projectId ? await surveyTaskOf(tx, action.projectId) : null;
   const home = action.projectId ? await homeOfProject(tx, action.projectId) : null;
   if (!task || !home || !action.projectId) return;
-  for (const [key, value] of Object.entries(surveyFacts(payload.answers)))
+  for (const [key, value] of Object.entries(
+    await answerFacts(tx, action.projectId, payload.answers),
+  ))
     await tx
       .insert(projectFacts)
       .values({ projectId: action.projectId, key, value })

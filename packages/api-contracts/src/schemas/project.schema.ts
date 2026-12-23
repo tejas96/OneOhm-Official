@@ -12,6 +12,7 @@ import { attachmentSchema } from './document.schema';
 import { factFieldSchema } from './fact-field.schema';
 import { openLinkSchema } from './payment-link.schema';
 import { projectSetupSchema } from './project-team.schema';
+import { reportStatusSchema } from './report-status.schema';
 import { taskReturnSchema, taskReviewerSchema } from './task-flow.schema';
 import { taskOwnershipShape } from './task-priority.schema';
 
@@ -20,6 +21,7 @@ export const waitingPartySchema = z.enum(WAITING_PARTIES);
 export const projectTypeSchema = z.enum(PROJECT_TYPES);
 
 export { type FactFieldInfo, factFieldSchema } from './fact-field.schema';
+export { type ReportStatus, reportStatusSchema } from './report-status.schema';
 export const taskStatusSchema = z.enum([
   'pending',
   'ready',
@@ -170,33 +172,6 @@ export const paymentSchema = z.object({
   receivedOn: calendarDateSchema,
   reference: z.string().nullable(),
 });
-
-export const reportStatusSchema = z.object({
-  key: z.string(),
-  name: z.string(),
-  status: z.enum(['ready', 'missing', 'not_needed']),
-  missing: z.array(
-    z.object({ field: z.string(), label: z.string(), taskTitle: z.string().nullable() }),
-  ),
-  /** The task this report waits for before it can be made (its trigger), if any. */
-  waitingFor: z.string().nullable().optional(),
-  /** The customer sees it in their app once ready (its DISCOM's format, Settings → DISCOMs). */
-  customerVisible: z.boolean().optional(),
-  /**
-   * Its copy in the project documents (PRD 3.18): when saved, when handed in, and whether
-   * the data behind it changed after that (a submitted report is not saved again by itself).
-   */
-  filing: z
-    .object({
-      documentId: idSchema.nullable(),
-      savedAt: instantSchema.nullable(),
-      submittedAt: instantSchema.nullable(),
-      changedSinceSaved: z.boolean(),
-      changedAfterSubmission: z.boolean(),
-    })
-    .optional(),
-});
-export type ReportStatus = z.infer<typeof reportStatusSchema>;
 
 export const projectDetailSchema = projectSummarySchema.extend({
   /** Goes up by one on each team change; a save must send the one it read. */

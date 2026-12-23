@@ -10,7 +10,7 @@ import { DetailBlock, type DetailPartProps } from './detail-block';
 type Structure = NonNullable<CostingDetailInput['structure']>;
 
 /**
- * The structure as it will be built (PRD 3.9 C): height, tilt, panels in a row and its
+ * The structure as it will be built (PRD 3.9 C): height, panels in a row and its
  * parts. A structure with no parts stays priced per kW from its benchmark.
  */
 export function DetailStructure({ detail, used, rates, set }: DetailPartProps) {
@@ -18,7 +18,6 @@ export function DetailStructure({ detail, used, rates, set }: DetailPartProps) {
   const base = used.structure;
   const current: Structure = {
     heightM: detail.structure?.heightM ?? base.heightM,
-    tiltDeg: detail.structure?.tiltDeg ?? base.tiltDeg,
     panelsPerRow: detail.structure?.panelsPerRow ?? base.panelsPerRow,
     parts: detail.structure?.parts ?? base.parts,
   };
@@ -35,19 +34,12 @@ export function DetailStructure({ detail, used, rates, set }: DetailPartProps) {
       changed={detail.structure !== undefined}
       onReset={() => set({ structure: undefined })}
     >
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <Field label={t('height')}>
           <DecimalInput
             suffix="m"
             value={current.heightM ?? 0}
             onValueChange={(heightM) => change({ heightM: heightM ?? 0 })}
-          />
-        </Field>
-        <Field label={t('tilt')}>
-          <DecimalInput
-            suffix="°"
-            value={current.tiltDeg ?? 0}
-            onValueChange={(tiltDeg) => change({ tiltDeg: tiltDeg ?? 0 })}
           />
         </Field>
         <Field label={t('panelsPerRow')}>

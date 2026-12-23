@@ -3,7 +3,7 @@ import { factProblem, factProblems } from './fact-fields';
 import { factSetProblems } from './fact-limits';
 
 const TODAY = '2026-12-22';
-const problem = (key: string, value: string) => factProblem(key, value, TODAY);
+const problem = (key: string, value: string) => factProblem(key, value, undefined, TODAY);
 
 describe('values that cannot be true (QA A-84, A-45)', () => {
   it.each([
@@ -42,7 +42,7 @@ describe('values that cannot be true (QA A-84, A-45)', () => {
 
   it('checks a whole set of facts', () => {
     const facts = { earthing_resistance: '9', site_floors: '2' };
-    expect(Object.keys(factProblems(facts, TODAY))).toEqual(['earthing_resistance']);
+    expect(Object.keys(factProblems(facts, {}, TODAY))).toEqual(['earthing_resistance']);
   });
 });
 

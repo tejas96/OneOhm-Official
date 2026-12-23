@@ -2,6 +2,7 @@
 
 import { Field, Input, SegmentedControl } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
+import { useCan } from '@/providers/current-user';
 import { type ExtraDraft, type ExtraDraftError, takesCost, takesPrice } from './extra-line-draft';
 
 const decimal = (text: string) => text.replace(/[^\d.]/g, '');
@@ -19,6 +20,7 @@ export function AmountFields({
   readonly error: (field: ExtraDraftError) => string | undefined;
 }) {
   const t = useTranslations('quotations.extras');
+  const seesCost = useCan('quotations.approve_discount');
   const rupee = <span className="type-body text-ink-faint">₹</span>;
   if (draft.kind === 'adjustment') {
     // Stacked: side by side, "Lower the price" wraps inside its half-width switch.
@@ -80,7 +82,8 @@ export function AmountFields({
           />
         </Field>
       )}
-      {takesCost(draft.kind) && (
+      {/* A catalog cost reaches sales as zero; the server fills in the real one. */}
+      {takesCost(draft.kind) && (seesCost || !picked) && (
         <Field
           label={t('cost')}
           hint={picked && draft.cost === '' ? t('costFromCatalog') : undefined}

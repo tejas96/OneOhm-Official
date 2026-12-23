@@ -22,6 +22,7 @@ import { and, eq } from 'drizzle-orm';
 import { recordAudit } from '../../common/audit';
 import { initialFacts } from '../projects/project-setup';
 import { inverterProducts, invertersOf } from '../quotations/quotation-inverters';
+import { asQuoted } from '../quotations/quoted-products';
 import { adjustFinalPayment } from '../quotations/revision-accept';
 import { followChangeInStore } from './change-material';
 import { applyTaskPlan, loadPlanInput } from './change-plan-io';
@@ -60,9 +61,11 @@ async function refreshFacts(
     .select()
     .from(properties)
     .where(eq(properties.id, project.propertyId));
-  const [panel] = await tx.select().from(products).where(eq(products.id, quotation.panelProductId));
-  const inverters = await inverterProducts(tx, await invertersOf(tx, quotation.id));
-  if (!customer || !property || !panel || inverters.length === 0) return;
+  const [today] = await tx.select().from(products).where(eq(products.id, quotation.panelProductId));
+  const { snapshot } = quotation;
+  const inverters = await inverterProducts(tx, await invertersOf(tx, quotation.id), snapshot);
+  if (!customer || !property || !today || inverters.length === 0) return;
+  const panel = asQuoted(today, snapshot);
   const facts = initialFacts(customer, property, quotation, panel, inverters, project.startDate);
   const saved = await tx.select().from(projectFacts).where(eq(projectFacts.projectId, project.id));
   for (const key of SYSTEM_FACTS) {

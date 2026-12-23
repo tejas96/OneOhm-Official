@@ -35,6 +35,22 @@ export function structureKinds(card: Sites): StructureKind[] {
 export const offeredStructureKinds = (card: Sites): StructureKind[] =>
   structureKinds(card).filter((kind) => !kind.archived);
 
+/** What most quotes use (583 of 1,040 old quotes since September 2026). */
+const USUAL_STRUCTURE: StructureType = 'elevated_6x9';
+
+/**
+ * The structure a new quote starts with. The first in the list can be the cheapest one, so
+ * an archived start gives way to the usual structure, not to whatever comes first.
+ */
+export function startStructure(
+  kinds: readonly { readonly key: StructureType; readonly archived: boolean }[],
+  current: StructureType,
+): StructureType {
+  const offered = kinds.filter((kind) => !kind.archived).map((kind) => kind.key);
+  if (offered.includes(current)) return current;
+  return offered.includes(USUAL_STRUCTURE) ? USUAL_STRUCTURE : (offered[0] ?? current);
+}
+
 /** The setup a kind prices with; a kind the card no longer has prices as custom. */
 export const siteSetupOf = (card: Sites, type: StructureType): SiteSetup =>
   card.sites[type] ?? card.sites.custom;

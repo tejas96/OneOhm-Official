@@ -24,6 +24,7 @@ import { CustomerAadhaarService } from '../crm/customer-aadhaar.service';
 import { raiseProjectNameChange } from '../discom/change-request-raise';
 import { inverterProducts, invertersOf } from '../quotations/quotation-inverters';
 import { projectStarted } from '../quotations/quotation-project';
+import { asQuoted } from '../quotations/quoted-products';
 import { moveCustomerChats } from '../whatsapp/chat-owner';
 import { checkProjectInput } from './project-input';
 import { moveLeadPapers } from './project-lead-papers';
@@ -93,11 +94,15 @@ export class ProjectCreationService {
       .select()
       .from(products)
       .where(eq(products.id, quotation.panelProductId));
-    const inverters = await inverterProducts(this.db, await invertersOf(this.db, quotation.id));
+    const inverters = await inverterProducts(
+      this.db,
+      await invertersOf(this.db, quotation.id),
+      quotation.snapshot,
+    );
     if (!property || !customer || !panel || inverters.length === 0) {
       throw notFound('The quotation details');
     }
-    return { property, customer, panel, inverters };
+    return { property, customer, panel: asQuoted(panel, quotation.snapshot), inverters };
   }
 
   async create(actor: Actor, input: NewProject): Promise<CreatedProject> {

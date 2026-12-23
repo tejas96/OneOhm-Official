@@ -37,5 +37,8 @@ describe('the sentence of each rate card warning', () => {
     expect(say('duplicate_name', 'Rail')).toBe('Two rates have the name Rail.');
     expect(say('discount_limit', '100%')).toBe('A discount up to 100% needs no approval.');
     expect(say('zero_gst', 'goods')).toBe('GST is 0% for goods.');
+    expect(say('parts_take_over', 'Shed')).toBe(
+      'Shed now has parts. Quotations will use only its parts, not its price per kW.',
+    );
   });
 });

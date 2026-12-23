@@ -13,6 +13,7 @@ import { todayIn } from '@oneohm/shared';
 import { desc, eq, ne } from 'drizzle-orm';
 import { notFound } from '../../common/http/errors';
 import { officeOf } from '../../common/read-models/site-office';
+import { projectFactChoices } from '../../common/read-models/structure-choices';
 import { DATABASE, type Database, ENVIRONMENT } from '../../config/core.module';
 import type { Environment } from '../../config/environment';
 import { CatalogService } from '../catalog/catalog.service';
@@ -145,7 +146,10 @@ export class ReportStatusService {
    * and whether the data behind it changed since (PRD 3.18).
    */
   async statuses(projectId: string): Promise<ReportStatus[]> {
-    const project = await this.context(projectId);
+    const project = {
+      ...(await this.context(projectId)),
+      choices: await projectFactChoices(this.db, projectId),
+    };
     const company = await this.catalog.company();
     const images = await this.assets.dataUris();
     const values = reportValues(project, company, todayIn());
