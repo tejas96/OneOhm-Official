@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ComponentType, useEffect, useSyncExternalStore } from 'react';
 import { ListSkeleton } from '@/components/query-state';
+import { SHOW_MARKETING } from '@/features/marketing/visibility';
 import { leaveSafely } from '@/lib/forms/leave-page';
 import { useCurrentUser } from '@/providers/current-user';
 import { ActivityPanel } from './activity/activity-panel';
@@ -110,7 +111,7 @@ export function SettingsView() {
   // The address always names the open section: plain /settings, or an unknown or
   // forbidden `?tab=`, is rewritten to what is shown, so a copied link opens the same.
   const asked = params.get('tab');
-  const moved = asked !== null && MOVED_TO_MARKETING.includes(asked);
+  const moved = SHOW_MARKETING && asked !== null && MOVED_TO_MARKETING.includes(asked);
   // Campaigns and referrals now live in Marketing: an old link goes there.
   useEffect(() => {
     if (moved) router.replace('/marketing');

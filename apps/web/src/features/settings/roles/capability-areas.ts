@@ -1,4 +1,5 @@
 import { CAPABILITIES, type Capability } from '@oneohm/domain';
+import { SHOW_MARKETING } from '@/features/marketing/visibility';
 
 /** Areas in the order an EPC business works; message keys under `settings.areas`. */
 export const CAPABILITY_AREAS = [
@@ -50,10 +51,18 @@ export interface CapabilityGroup {
   readonly capabilities: readonly Capability[];
 }
 
-/** Every capability, grouped by area; a capability with an unknown prefix lands in admin. */
+export const VISIBLE_CAPABILITIES = CAPABILITIES.filter(
+  (capability) => SHOW_MARKETING || capability !== 'marketing.manage',
+);
+
+export function visibleCount(values: readonly Capability[]) {
+  return VISIBLE_CAPABILITIES.filter((capability) => values.includes(capability)).length;
+}
+
+/** Every visible capability, grouped by area; a capability with an unknown prefix lands in admin. */
 export const CAPABILITY_GROUPS: readonly CapabilityGroup[] = CAPABILITY_AREAS.map((area) => ({
   area,
-  capabilities: CAPABILITIES.filter(
+  capabilities: VISIBLE_CAPABILITIES.filter(
     (capability) => (AREA_OF_PREFIX[capability.split('.')[0] ?? ''] ?? 'admin') === area,
   ),
 })).filter((group) => group.capabilities.length > 0);

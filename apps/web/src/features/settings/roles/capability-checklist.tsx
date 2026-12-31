@@ -1,9 +1,9 @@
 'use client';
 
 import { Checkbox } from '@oneohm/design-system/web';
-import { CAPABILITIES, type Capability } from '@oneohm/domain';
+import { type Capability } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
-import { CAPABILITY_GROUPS } from './capability-areas';
+import { CAPABILITY_GROUPS, VISIBLE_CAPABILITIES, visibleCount } from './capability-areas';
 
 /** Permissions grouped by area, each area with a one-tap all / none. */
 export function CapabilityChecklist({
@@ -26,7 +26,7 @@ export function CapabilityChecklist({
       <legend className="flex w-full items-baseline justify-between gap-3">
         <span className="type-title-md text-ink">{editorT('permissions')}</span>
         <span className="type-body-sm text-ink-faint tabular-nums">
-          {editorT('selected', { count: value.length, total: CAPABILITIES.length })}
+          {editorT('selected', { count: visibleCount(value), total: VISIBLE_CAPABILITIES.length })}
         </span>
       </legend>
       {CAPABILITY_GROUPS.map((group) => {

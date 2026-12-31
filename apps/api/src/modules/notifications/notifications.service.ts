@@ -1,6 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Inbox, NotificationItem, PushDeviceInput } from '@oneohm/api-contracts';
-import { markRead, type NoticeRecipient, notifications, pushDevices } from '@oneohm/database';
+import {
+  markRead,
+  type NoticeRecipient,
+  notifications,
+  pushDevices,
+  visibleNotifications,
+} from '@oneohm/database';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { DATABASE, type Database } from '../../config/core.module';
 
@@ -12,7 +18,7 @@ export class NotificationsService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   async inbox(to: NoticeRecipient): Promise<Inbox> {
-    const owner = ownerOf(to);
+    const owner = and(ownerOf(to), visibleNotifications());
     const rows = await this.db
       .select()
       .from(notifications)

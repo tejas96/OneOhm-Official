@@ -12,6 +12,7 @@ import { PlaceIcon } from '@/components/place-icon';
 import { useVisits } from '@/features/visits/use-visits';
 import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
+import { SHOW_MARKETING } from '../marketing/visibility';
 import { clockLabel, isOpenLead } from './lead-labels';
 import { openSurvey } from './survey-booking';
 import { useUpdateLead } from './use-lead-mutations';
@@ -121,11 +122,11 @@ export function LeadFactsCard({ lead }: { readonly lead: LeadDetail }) {
         <Fact label={t('facts.category')}>{t(`category.${lead.subsidyCategory}`)}</Fact>
         <Fact label={t('facts.size')}>{lead.estimatedWp ? formatKwp(lead.estimatedWp) : '—'}</Fact>
         <Fact label={t('facts.source')}>
-          {[t(`source.${lead.source}`), campaignLabel(lead.attribution)]
+          {[t(`source.${lead.source}`), SHOW_MARKETING && campaignLabel(lead.attribution)]
             .filter(Boolean)
             .join(' · ')}
         </Fact>
-        {lead.attribution.adPlace && (
+        {SHOW_MARKETING && lead.attribution.adPlace && (
           <Fact label={t('facts.adFrom')}>
             <AdLine attribution={lead.attribution} />
           </Fact>

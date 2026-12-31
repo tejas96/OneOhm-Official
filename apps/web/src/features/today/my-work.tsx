@@ -6,6 +6,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Coffee } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { SHOW_MARKETING } from '../marketing/visibility';
 import { TaskCard } from '../projects/tasks/task-card';
 import { TODAY_GROUPS, type TodayGroup } from './group-tasks';
 import { WaitingAdLeads } from './waiting-ad-leads';
@@ -37,7 +38,7 @@ export function MyWork({
   })();
   return (
     <>
-      <WaitingAdLeads />
+      {SHOW_MARKETING && <WaitingAdLeads />}
       {body ?? <TaskGroups groups={groups} />}
     </>
   );
