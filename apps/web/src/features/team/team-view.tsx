@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import type { ComponentType } from 'react';
 import { BlockedTab } from '@/components/blocked-tab';
 import { canSeeLiveMap } from '@/features/live-map/live-format';
+import { SHOW_LIVE_MAP_IN_NAVIGATION } from '@/features/live-map/visibility';
 import { TravelTab } from '@/features/site-activity/travel/travel-tab';
 import { useCurrentUser } from '@/providers/current-user';
 import { AnnouncementsTab } from './announcements/announcements-tab';
@@ -75,8 +76,9 @@ export function TeamView() {
   const params = useSearchParams();
   const allowed = TABS.filter(
     (tab) =>
-      tab.requires.some((capability) => user.capabilities.includes(capability)) ||
-      ((tab.value === 'live' || tab.value === 'month') && canSeeLiveMap(user)),
+      (tab.value !== 'live' || SHOW_LIVE_MAP_IN_NAVIGATION) &&
+      (tab.requires.some((capability) => user.capabilities.includes(capability)) ||
+        ((tab.value === 'live' || tab.value === 'month') && canSeeLiveMap(user))),
   );
   // Live map opens its own page, so it is never the tab shown here.
   const panels = allowed.filter((tab) => tab.value !== 'live');
