@@ -12,6 +12,7 @@ import { PlaceIcon } from '@/components/place-icon';
 import { useVisits } from '@/features/visits/use-visits';
 import { useFormatter } from '@/lib/format/use-formatter';
 import { useCan } from '@/providers/current-user';
+import { SHOW_MARKETING } from '../marketing/visibility';
 import { clockLabel, isOpenLead } from './lead-labels';
 import { openSurvey } from './survey-booking';
 import { useUpdateLead } from './use-lead-mutations';
@@ -152,7 +153,7 @@ function AdLine({ attribution }: { readonly attribution: LeadDetail['attribution
       <PlaceIcon place={attribution.adPlace} className="size-4 shrink-0 text-ink-faint" />
       <span className="truncate">{t(`adPlace.${attribution.adPlace}`)}</span>
       {name &&
-        (attribution.marketingCampaignId ? (
+        (SHOW_MARKETING && attribution.marketingCampaignId ? (
           <>
             {' · '}
             <Link

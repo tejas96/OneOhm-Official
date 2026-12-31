@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useMemo } from 'react';
 import { SHOW_LIVE_MAP_IN_NAVIGATION } from '@/features/live-map/visibility';
+import { SHOW_MARKETING } from '@/features/marketing/visibility';
 import { useCurrentUser } from '@/providers/current-user';
 import { NAVIGATION, type NavGroup, type NavItem } from './navigation';
 
@@ -12,6 +13,7 @@ export function useAllowedNavigation(): readonly NavGroup[] {
   return useMemo(() => {
     const allowed = (item: NavItem) =>
       (item.key !== 'live' || SHOW_LIVE_MAP_IN_NAVIGATION) &&
+      (item.key !== 'marketing' || SHOW_MARKETING) &&
       (!item.requires ||
         item.requires.some((capability) => user.capabilities.includes(capability)) ||
         (item.orHasReports === true && user.hasReports === true));
