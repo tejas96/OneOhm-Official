@@ -2,10 +2,10 @@
 
 import type { Role } from '@oneohm/api-contracts';
 import { Badge, cn, listItemEnter } from '@oneohm/design-system/web';
+import { CAPABILITIES } from '@oneohm/domain';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
-import { VISIBLE_CAPABILITIES, visibleCount } from './capability-areas';
 
 /** Every role as a card: who it is for, how many hold it, how much it can do. */
 export function RoleCards({
@@ -28,8 +28,7 @@ export function RoleCards({
 
 function RoleCard({ role, onOpen }: { readonly role: Role; readonly onOpen: () => void }) {
   const t = useTranslations('settings.roles');
-  const count = visibleCount(role.capabilities);
-  const share = count / VISIBLE_CAPABILITIES.length;
+  const share = role.capabilities.length / CAPABILITIES.length;
   return (
     <button
       type="button"
@@ -74,7 +73,7 @@ function RoleCard({ role, onOpen }: { readonly role: Role; readonly onOpen: () =
           />
         </span>
         <span className="flex justify-between type-label text-ink-faint">
-          <span>{t('permissions', { count })}</span>
+          <span>{t('permissions', { count: role.capabilities.length })}</span>
           <span>{t('members', { count: role.memberCount })}</span>
         </span>
       </span>

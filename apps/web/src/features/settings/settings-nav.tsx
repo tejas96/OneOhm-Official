@@ -2,7 +2,6 @@
 
 import { cn, Select } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
-import { SHOW_MARKETING } from '@/features/marketing/visibility';
 
 export interface NavGroup<T extends string> {
   readonly key: string;
@@ -25,8 +24,6 @@ export function SettingsNav<T extends string>({
   readonly labelOf: (value: T) => string;
 }) {
   const t = useTranslations('settings');
-  const groupLabel = (key: string) =>
-    !SHOW_MARKETING && key === 'leads' ? t('groups.leadsOnly') : t(`groups.${key}`);
   return (
     <>
       <div className="lg:hidden">
@@ -37,7 +34,7 @@ export function SettingsNav<T extends string>({
           options={groups.flatMap((group) =>
             group.items.map((value) => ({
               value,
-              label: `${groupLabel(group.key)} · ${labelOf(value)}`,
+              label: `${t(`groups.${group.key}`)} · ${labelOf(value)}`,
             })),
           )}
         />
@@ -49,7 +46,7 @@ export function SettingsNav<T extends string>({
         {groups.map((group) => (
           <div key={group.key} className="flex flex-col gap-0.5">
             <p className="px-3 pb-1 type-overline text-ink-faint uppercase">
-              {groupLabel(group.key)}
+              {t(`groups.${group.key}`)}
             </p>
             {group.items.map((value) => (
               <button

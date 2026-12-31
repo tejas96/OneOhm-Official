@@ -122,11 +122,11 @@ export function LeadFactsCard({ lead }: { readonly lead: LeadDetail }) {
         <Fact label={t('facts.category')}>{t(`category.${lead.subsidyCategory}`)}</Fact>
         <Fact label={t('facts.size')}>{lead.estimatedWp ? formatKwp(lead.estimatedWp) : '—'}</Fact>
         <Fact label={t('facts.source')}>
-          {[t(`source.${lead.source}`), SHOW_MARKETING && campaignLabel(lead.attribution)]
+          {[t(`source.${lead.source}`), campaignLabel(lead.attribution)]
             .filter(Boolean)
             .join(' · ')}
         </Fact>
-        {SHOW_MARKETING && lead.attribution.adPlace && (
+        {lead.attribution.adPlace && (
           <Fact label={t('facts.adFrom')}>
             <AdLine attribution={lead.attribution} />
           </Fact>
@@ -153,7 +153,7 @@ function AdLine({ attribution }: { readonly attribution: LeadDetail['attribution
       <PlaceIcon place={attribution.adPlace} className="size-4 shrink-0 text-ink-faint" />
       <span className="truncate">{t(`adPlace.${attribution.adPlace}`)}</span>
       {name &&
-        (attribution.marketingCampaignId ? (
+        (SHOW_MARKETING && attribution.marketingCampaignId ? (
           <>
             {' · '}
             <Link

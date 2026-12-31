@@ -10,7 +10,6 @@ import {
 } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { SHOW_MARKETING } from '@/features/marketing/visibility';
 import { PeriodNumbers } from '../parts/period-numbers';
 import { ReportBody, ReportNote } from '../parts/report-body';
 import { decimal, formatRate, kwp, money, useBucketNames, whole } from '../parts/report-format';
@@ -135,7 +134,7 @@ export function SalesReportView() {
             <div className="flex min-w-0 flex-col gap-6">
               <SalesByOwner rows={data.byOwner} />
               <SalesBySource rows={data.bySource} />
-              {SHOW_MARKETING && <SalesByCampaign rows={data.byCampaign} />}
+              <SalesByCampaign rows={data.byCampaign} />
             </div>
             <div className="flex min-w-0 flex-col gap-6">
               <SalesFunnel funnel={data.funnel} />

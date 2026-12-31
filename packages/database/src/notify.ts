@@ -1,31 +1,10 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { answererFor } from './chat-answerer';
 import type { DatabaseExecutor } from './client';
 import { dutyAlertTargets } from './duty-alerts';
 import { roleCapabilities, roles, userRoles, users } from './schema/identity.schema';
 import { notifications } from './schema/notifications.schema';
 import { outbox } from './schema/records.schema';
-
-// Restore notification visibility independently of the web menu.
-const SHOW_MARKETING_NOTIFICATIONS = false;
-const MARKETING_PREFIX = 'marketing_';
-
-export function isHiddenNotification(kind: string, subjectType?: string | null): boolean {
-  return (
-    !SHOW_MARKETING_NOTIFICATIONS &&
-    (kind.startsWith(MARKETING_PREFIX) ||
-      subjectType === 'marketing' ||
-      subjectType?.startsWith(MARKETING_PREFIX) === true)
-  );
-}
-
-export function visibleNotifications() {
-  return SHOW_MARKETING_NOTIFICATIONS
-    ? undefined
-    : sql`not starts_with(${notifications.kind}, ${MARKETING_PREFIX})
-      and (${notifications.subjectType} is null or
-        (${notifications.subjectType} <> 'marketing' and not starts_with(${notifications.subjectType}, ${MARKETING_PREFIX})))`;
-}
 
 export type NoticeSubject =
   | 'task'
@@ -193,7 +172,6 @@ export async function markRead(
     .where(
       and(
         owner,
-        visibleNotifications(),
         isNull(notifications.readAt),
         ids && ids.length > 0 ? inArray(notifications.id, [...ids]) : undefined,
       ),

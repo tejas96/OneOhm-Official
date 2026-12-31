@@ -1,4 +1,4 @@
-import { type Database, isHiddenNotification, notifications, pushDevices } from '@oneohm/database';
+import { type Database, notifications, pushDevices } from '@oneohm/database';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { PushSender } from '../channels/expo-push';
 
@@ -21,9 +21,6 @@ export async function deliverPush(
     .from(notifications)
     .where(eq(notifications.id, notificationId))
     .limit(1);
-  if (notice && isHiddenNotification(notice.kind, notice.subjectType)) {
-    return { status: 'skipped', note: 'Marketing notifications are hidden.' };
-  }
   if (!notice) return { status: 'failed', note: 'The alert no longer exists.' };
   const owner = notice.userId
     ? eq(pushDevices.userId, notice.userId)
