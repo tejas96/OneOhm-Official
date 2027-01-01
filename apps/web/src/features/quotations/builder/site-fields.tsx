@@ -7,8 +7,10 @@ import { ChevronRight, ShieldAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCan } from '@/providers/current-user';
-import { useStructureOptions } from '../structure-kinds';
+import { useStructureKinds, useStructureOptions } from '../structure-kinds';
 import type { BuilderState } from './builder-state';
+import { StructurePhotoStack } from './structure-photo-stack';
+import { type PhotoSelection, StructurePhotoViewer } from './structure-photo-viewer';
 
 type Patch = (patch: Partial<BuilderState>) => void;
 const digits = (text: string) => text.replace(/\D/g, '');
@@ -40,6 +42,9 @@ export function SiteFields({
         ? costingT('noBase')
         : t('distanceHint');
   const structures = useStructureOptions(state.structureType);
+  const kinds = useStructureKinds().data;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [preview, setPreview] = useState<PhotoSelection | null>(null);
   const [measured, setMeasured] = useState(
     state.dcCableMeters !== '' || state.acCableMeters !== '',
   );
@@ -47,6 +52,8 @@ export function SiteFields({
     <div className="flex flex-col gap-6">
       <Field label={t('structure')} hint={t('structureHint')} error={errors.structureType}>
         <Select
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
           value={state.structureType}
           // QA F49: a ground-mount site has no floors to climb.
           onValueChange={(value) =>
@@ -57,9 +64,24 @@ export function SiteFields({
             )
           }
           options={structures}
-          className="w-full sm:max-w-sm"
+          renderTrailing={(option, placement) => {
+            const images = kinds?.find((kind) => kind.key === option.value)?.photos;
+            return images?.length ? (
+              <StructurePhotoStack
+                name={option.label}
+                photos={images}
+                compact={placement === 'trigger'}
+                onPreview={(index) => {
+                  setMenuOpen(false);
+                  setPreview({ name: option.label, photos: images, index });
+                }}
+              />
+            ) : null;
+          }}
+          className="h-16 w-full max-w-xl rounded-xl data-[state=open]:border-accent data-[state=open]:[&>span:last-child]:rotate-180"
         />
       </Field>
+      {preview && <StructurePhotoViewer selection={preview} onClose={() => setPreview(null)} />}
       <div className="grid gap-5 sm:grid-cols-2">
         {state.structureType !== 'ground_mount' && (
           <Field label={t('floors')} hint={t('floorsHint')} error={errors.floors} required>

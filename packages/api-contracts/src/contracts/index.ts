@@ -63,6 +63,7 @@ import { siteConnectionContract } from './site-connection.contract';
 import { skillsContract } from './skills.contract';
 import { customerStageRatingsContract, stageRatingsContract } from './stage-ratings.contract';
 import { stateSupportContract } from './state-support.contract';
+import { structurePhotosContract } from './structure-photos.contract';
 import { teamLoadContract } from './team-load.contract';
 import { templatesContract } from './templates.contract';
 import { trackContract } from './track.contract';
@@ -139,6 +140,7 @@ export type ApiRouterDefinition = typeof customerActionContracts & {
   readonly monthSheet: typeof monthSheetContract;
   readonly projectTeam: typeof projectTeamContract;
   readonly productDatasheet: typeof productDatasheetContract;
+  readonly structurePhotos: typeof structurePhotosContract;
   readonly lists: typeof listsContract;
   readonly search: typeof searchContract;
   readonly maps: typeof mapsContract;
@@ -216,6 +218,7 @@ export const apiRouterDefinition: ApiRouterDefinition = {
   monthSheet: monthSheetContract,
   projectTeam: projectTeamContract,
   productDatasheet: productDatasheetContract,
+  structurePhotos: structurePhotosContract,
   lists: listsContract,
   search: searchContract,
   maps: mapsContract,

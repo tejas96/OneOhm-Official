@@ -4,6 +4,7 @@ import { ChoiceChips, Field, Input, SearchPicker } from '@oneohm/mobile-ui';
 import { StyleSheet, View } from 'react-native';
 import { COMMON } from '@/copy/common';
 import { QUOTE } from '@/copy/quote';
+import { AttachmentTile } from '@/features/tasks/evidence/evidence-tiles';
 import { InverterRows, productOptions, SEARCH_WORDS } from './inverter-rows';
 import { type InverterRow, parseKw, SIZE_CHOICES_KW } from './quote-options';
 import { structureChoices, useStructureKinds } from './use-structure-kinds';
@@ -54,6 +55,7 @@ export function QuoteInputs({
   const targetWp = parseKw(form.sizeKw) ?? 0;
   const capacityWp = wattage > 0 ? Math.ceil(targetWp / wattage) * wattage : 0;
   const structureKinds = useStructureKinds();
+  const photos = structureKinds.data?.find((kind) => kind.key === form.structure)?.photos;
   return (
     <View style={styles.root}>
       <Field label={QUOTE.size}>
@@ -118,6 +120,19 @@ export function QuoteInputs({
           onChange={(value) => set('structure', value)}
         />
       </Field>
+      {photos?.length ? (
+        <View style={styles.photos}>
+          {photos.map((file) => (
+            <AttachmentTile
+              key={file.id}
+              file={file}
+              removable={false}
+              removing={false}
+              onRemove={() => undefined}
+            />
+          ))}
+        </View>
+      ) : null}
       <View style={styles.pair}>
         <View style={styles.flex}>
           <Field label={QUOTE.floors} hint={QUOTE.floorsHint} error={errors.floors}>
@@ -181,6 +196,7 @@ export function QuoteInputs({
 
 const styles = StyleSheet.create({
   root: { gap: 18 },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pair: { flexDirection: 'row', gap: 12 },
   flex: { flex: 1 },
 });

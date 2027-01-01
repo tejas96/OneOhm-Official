@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  Attachment,
   CompanyAssets,
   DocumentRecord,
   MaterialSlip,
@@ -82,6 +83,9 @@ export const uploadDocument = (
 
 export const replaceDocument = (id: string, file: File, onProgress?: (fraction: number) => void) =>
   send<DocumentRecord>(`/documents/${id}/replace`, file, {}, onProgress);
+
+export const uploadStructurePhoto = (key: string, file: File) =>
+  send<Attachment>(`/structure-kinds/${encodeURIComponent(key)}/photos`, file, {});
 
 export const uploadCompanyAsset = (kind: CompanyAssetKind, file: File) =>
   send<CompanyAssets>(`/settings/company/assets/${kind}`, file, {});

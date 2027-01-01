@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { NumberInput } from '../number-input';
 import { DecimalInput } from './decimal-input';
 import { PartsEditor } from './site-editors';
+import { StructurePhotoEditor } from './structure-photo-editor';
 
 export type Site = RateCardValues['sites'][StructureType] & {};
 
@@ -59,6 +60,7 @@ export function SiteTypeStructure({
           onChange={(event) => set('name', event.target.value)}
         />
       </Field>
+      {type && <StructurePhotoEditor key={type} structureKey={type} />}
       <Field label={t('label')} hint={t('labelHint')}>
         <Input value={site.label} onChange={(event) => set('label', event.target.value)} />
       </Field>
