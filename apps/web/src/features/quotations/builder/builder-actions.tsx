@@ -3,10 +3,10 @@
 import type { QuotationInput } from '@oneohm/api-contracts';
 import { Button, useToast } from '@oneohm/design-system/web';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Save, Send } from 'lucide-react';
+import { Check, LockKeyhole, Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { ApiError, describeError } from '@/lib/api/api-error';
 import { useCan } from '@/providers/current-user';
@@ -33,6 +33,7 @@ export function BuilderActions({
   const toast = useToast();
   const queryClient = useQueryClient();
   const canApprove = useCan('quotations.approve_discount');
+  const [confirmed, setConfirmed] = useState(false);
   const waits = needsApproval && !canApprove;
   // Once saved, a retry must never create the quotation a second time.
   const savedId = useRef<string | null>(null);
@@ -79,7 +80,11 @@ export function BuilderActions({
     },
   });
   const run = (send: boolean) => {
-    if (!input || save.isPending) return;
+    if (save.isPending) return;
+    if (!input || refused) {
+      toast({ tone: 'error', title: refused ? t('pricingError') : t('incomplete') });
+      return;
+    }
     if (savedId.current) {
       router.push(`/quotations/${savedId.current}`);
       return;
@@ -91,11 +96,34 @@ export function BuilderActions({
   const saving = save.isPending && save.variables?.send === false;
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-2">
+      <fieldset
+        aria-label={t('design')}
+        className="grid grid-cols-2 rounded-md border border-hairline bg-sunken p-0.5 text-[0.8125rem] font-medium"
+      >
+        <button
+          type="button"
+          aria-pressed={true}
+          onClick={() => setConfirmed(true)}
+          className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] bg-raised text-accent hover:bg-sunken focus-visible:ring-2 active:scale-[0.98] pointer-coarse:h-11"
+        >
+          <Check aria-hidden className="size-4" />
+          {t('withoutDesign')}
+        </button>
+        <button
+          type="button"
+          disabled
+          aria-pressed={false}
+          className="flex h-9 cursor-not-allowed items-center justify-center gap-1.5 text-ink-faint pointer-coarse:h-11"
+        >
+          <LockKeyhole aria-hidden className="size-3.5" />
+          {t('withDesign')}
+        </button>
+      </fieldset>
+      <div className="grid grid-cols-2 items-stretch gap-2">
         <Button
           variant="secondary"
           leadingIcon={<Save />}
-          disabled={!input || refused || save.isPending || save.isSuccess}
+          disabled={save.isPending || save.isSuccess}
           pending={saving}
           onClick={() => run(false)}
         >
@@ -103,15 +131,16 @@ export function BuilderActions({
         </Button>
         <Button
           variant="primary"
-          leadingIcon={<Send />}
-          disabled={!input || refused || save.isPending || save.isSuccess}
+          disabled={save.isPending || save.isSuccess}
           pending={sending}
           onClick={() => run(true)}
         >
           {waits ? t('saveForApproval') : t('send')}
         </Button>
       </div>
-      <p className="type-label text-ink-faint">{waits ? t('approvalNote') : t('sendNote')}</p>
+      <p aria-live="polite" className="type-label text-ink-faint">
+        {confirmed && !waits ? t('standardPdf') : waits ? t('approvalNote') : t('sendNote')}
+      </p>
     </div>
   );
 }
