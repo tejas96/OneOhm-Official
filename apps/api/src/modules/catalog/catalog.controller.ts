@@ -7,7 +7,7 @@ import { CatalogService } from './catalog.service';
 import { CatalogAdminService } from './catalog-admin.service';
 import { ProductAdminService } from './product-admin.service';
 import { productsFor } from './product-cost';
-import { structureKindViews } from './structure-kinds';
+import { StructurePhotosService } from './structure-photos.service';
 import { SubsidyImpactService } from './subsidy-impact.service';
 import { SubsidyRulesService } from './subsidy-rules.service';
 
@@ -17,6 +17,7 @@ export class CatalogController {
     private readonly catalog: CatalogService,
     private readonly admin: CatalogAdminService,
     private readonly products: ProductAdminService,
+    private readonly photos: StructurePhotosService,
     private readonly subsidy: SubsidyRulesService,
     private readonly impact: SubsidyImpactService,
   ) {}
@@ -51,7 +52,7 @@ export class CatalogController {
       },
       listStructureKinds: async () => ({
         status: 200,
-        body: structureKindViews((await this.admin.rateCard()).rates),
+        body: await this.photos.kinds(),
       }),
       getRateCard: async () => {
         // It holds every cost and the margins, so only the people who set them read it.

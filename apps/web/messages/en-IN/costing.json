@@ -132,6 +132,16 @@
     "sites": {
       "intro": "What a quick quote assumes about each kind of site until the survey measures it. A structure with parts is priced from its real components; without parts it uses its per-kW benchmark.",
       "caption": "Site types",
+      "photos": {
+        "title": "Structure photos",
+        "add": "Add photos",
+        "hint": "These photos appear when this structure is selected in a quotation. Changes save immediately.",
+        "formats": "JPEG, PNG or WebP, up to 25 MB each.",
+        "uploading": "Uploading {current} of {total}…",
+        "failed": "Could not upload {name}. {reason}",
+        "loadFailed": "Could not load structure photos.",
+        "retry": "Try again"
+      },
       "types": {
         "rcc_elevated": "RCC roof, elevated",
         "tin_shed": "Tin shed",
