@@ -5,11 +5,13 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { COMMON } from '@/copy/common';
 import { QUOTE } from '@/copy/quote';
+import { GiftSwitch } from './gift-switch';
 import {
   EMPTY_EXTRA_FORM,
   type ExtraForm,
   type ExtraProblem,
   extraFromForm,
+  rupees,
   takesAmount,
   takesCost,
 } from './quote-extras';
@@ -102,11 +104,15 @@ export function ExtraSheet({
           ) : null}
           {takesCost(form.kind) ? (
             <View style={styles.flex}>
-              <Field label={copy.cost} error={error('cost')} optional={COMMON.optional}>
+              <Field
+                label={copy.cost}
+                error={error('cost') ?? error('giftCost')}
+                optional={form.kind === 'gift' && form.addToPrice ? undefined : COMMON.optional}
+              >
                 <Input
                   value={form.cost}
                   onChangeText={(value) => set('cost', value)}
-                  invalid={Boolean(error('cost'))}
+                  invalid={Boolean(error('cost') ?? error('giftCost'))}
                   keyboardType="decimal-pad"
                   mono
                   accessibilityLabel={copy.cost}
@@ -115,6 +121,13 @@ export function ExtraSheet({
             </View>
           ) : null}
         </View>
+        {form.kind === 'gift' ? (
+          <GiftSwitch
+            on={form.addToPrice}
+            onChange={(on) => set('addToPrice', on)}
+            costPaise={rupees(form.cost) ?? 0}
+          />
+        ) : null}
         {form.kind !== 'optional' ? (
           <Field label={copy.reason} error={error('reason')}>
             <Input

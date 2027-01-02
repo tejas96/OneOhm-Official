@@ -1,19 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { quoteFormChecks } from './quote-checks';
-import type { QuoteForm } from './quote-inputs';
+import { EMPTY_QUOTE } from './quote-form';
 
-const form: QuoteForm = {
-  sizeKw: '3',
-  dcr: true,
-  panelId: null,
-  inverters: null,
-  structure: 'rcc_elevated',
-  floors: '1',
-  households: '',
-  distanceKm: '0',
-  discount: '',
-  extras: [],
-};
+const form = { ...EMPTY_QUOTE, sizeKw: '3' };
 
 describe('quoteFormChecks', () => {
   it('passes a usual quote', () => {

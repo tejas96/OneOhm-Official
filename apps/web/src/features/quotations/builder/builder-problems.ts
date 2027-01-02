@@ -1,5 +1,4 @@
-import { MAX_INVERTERS_PER_MODEL } from '@oneohm/domain';
-import type { InverterRow } from '../inverter-rows-state';
+import { type InverterRow, MAX_INVERTERS_PER_MODEL } from '@oneohm/domain';
 
 /** What the API takes; outside this the form says so at the box instead of hiding the price. */
 export const SIZE_KW = { min: 0.5, max: 2000 } as const;

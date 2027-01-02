@@ -32,9 +32,6 @@ export const QUOTE = {
     add: 'Add another inverter',
     total: (ac: string, dc: string | null) =>
       dc ? `${ac} AC for ${dc} of panels` : `${ac} AC in all`,
-    small:
-      'The panels are more than 130% of the inverters. Power is clipped at midday. Add an inverter or pick a larger one.',
-    large: 'The inverters are more than 120% of the panels. The extra capacity is never used.',
   },
   search: {
     placeholder: 'Choose…',
@@ -88,7 +85,7 @@ export const QUOTE = {
     kinds: { optional: 'Optional', gift: 'Gift', charge: 'Site charge', adjustment: 'Adjustment' },
     hints: {
       optional: 'Shown on the quote for the customer to choose. Not in the total.',
-      gift: 'Free to the customer. Its cost still counts.',
+      gift: 'The quotation shows the gift, never its cost.',
       charge: 'Extra work this site needs, such as a crane.',
       adjustment: 'Raise or lower the price. Lowering counts toward the discount limit.',
     },
@@ -114,6 +111,7 @@ export const QUOTE = {
       description: 'Describe the item.',
       amount: 'Enter an amount.',
       cost: 'Enter a valid cost.',
+      giftCost: 'Enter the cost, so it can be added to the price.',
       reason: 'Say why this is here.',
     },
   },

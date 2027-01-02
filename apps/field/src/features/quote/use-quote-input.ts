@@ -1,18 +1,18 @@
 import type { QuotationPreviewInput } from '@oneohm/api-contracts';
+import {
+  dcCapacityWp,
+  type InverterRow,
+  picksFromRows,
+  suggestInverters,
+  systemWarnings,
+} from '@oneohm/domain';
 import { unwrap } from '@oneohm/mobile-ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { api, keys } from '@/api/api';
 import { quoteFormChecks, whole } from './quote-checks';
-import type { QuoteForm } from './quote-inputs';
-import {
-  type InverterRow,
-  inverterPicksOf,
-  parseKw,
-  type QuoteSite,
-  rupeesToPaise,
-  suggestInverterRows,
-  useDebounced,
-} from './quote-options';
+import { pickedSystem, type QuoteForm, sizeText } from './quote-form';
+import { parseKw, type QuoteSite, rupeesToPaise, useDebounced } from './quote-options';
 
 /** The pricing request, once the site and every number pricing needs are filled in. */
 export function buildQuoteInput(
@@ -21,7 +21,7 @@ export function buildQuoteInput(
   panelId: string | null,
   inverterRows: readonly InverterRow[],
 ): QuotationPreviewInput | null {
-  const inverters = inverterPicksOf(inverterRows);
+  const inverters = picksFromRows(inverterRows);
   const targetWp = parseKw(form.sizeKw);
   const floors = whole(form.floors);
   const distanceKm = whole(form.distanceKm);
@@ -32,16 +32,18 @@ export function buildQuoteInput(
   if (Object.keys(quoteFormChecks(form, site.subsidyCategory === 'society')).length > 0) {
     return null;
   }
+  const battery = form.systemType === 'on_grid' ? null : form.batteryProductId;
   return {
     propertyId: site.propertyId,
     leadId: site.leadId,
     subsidyCategory: site.subsidyCategory,
     households: site.subsidyCategory === 'society' ? whole(form.households) : null,
-    systemType: 'on_grid',
+    systemType: form.systemType,
     targetWp,
     panelProductId: panelId,
     inverters,
-    batteryProductId: null,
+    batteryProductId: battery,
+    batteryQuantity: battery ? form.batteryQuantity : 1,
     structureType: form.structure,
     floors,
     distanceKm,
@@ -56,13 +58,23 @@ export function useQuotePreview(site: QuoteSite | null, form: QuoteForm) {
     queryKey: keys.products,
     queryFn: () => unwrap(api.catalog.listProducts({ query: {} })),
   });
-  const all = products.data ?? [];
-  const panels = all.filter((product) => product.category === 'panel' && product.active);
-  const inverters = all.filter((product) => product.category === 'inverter' && product.active);
-  const targetWp = parseKw(form.sizeKw);
-  const suggested = targetWp ? suggestInverterRows(inverters, targetWp) : [];
-  const panelId = form.panelId ?? panels.find((panel) => panel.dcr === form.dcr)?.id ?? null;
-  const inverterRows = form.inverters ?? suggested;
+  const catalog = useMemo(() => {
+    const on = (category: string) =>
+      (products.data ?? []).filter((product) => product.category === category && product.active);
+    return { panels: on('panel'), inverters: on('inverter'), batteries: on('battery') };
+  }, [products.data]);
+  const panelId =
+    form.panelId ?? catalog.panels.find((panel) => panel.dcr === form.dcr)?.id ?? null;
+  const capacityWp = dcCapacityWp(
+    sizeText(form.sizeKw),
+    catalog.panels.find((panel) => panel.id === panelId),
+  );
+  const sitePhase = site?.phase ?? null;
+  const auto = useMemo(
+    () => suggestInverters(catalog.inverters, capacityWp, form.systemType, sitePhase),
+    [catalog.inverters, capacityWp, form.systemType, sitePhase],
+  );
+  const inverterRows = form.inverters ?? auto;
   const input = buildQuoteInput(site, form, panelId, inverterRows);
   const settled = useDebounced(input);
   const preview = useQuery({
@@ -74,9 +86,10 @@ export function useQuotePreview(site: QuoteSite | null, form: QuoteForm) {
     retry: false,
   });
   return {
-    panels,
-    inverters,
+    catalog,
     inverterRows,
+    /** What to check about the system, once more before it is saved. */
+    warnings: systemWarnings(pickedSystem(form, panelId, inverterRows), catalog, site ?? undefined),
     panelId,
     input,
     ready: input !== null,

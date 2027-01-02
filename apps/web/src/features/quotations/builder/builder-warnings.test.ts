@@ -1,8 +1,8 @@
 import type { Product } from '@oneohm/api-contracts';
+import { systemWarnings } from '@oneohm/domain';
 import { describe, expect, it } from 'vitest';
 import { EMPTY_BUILDER, toInput } from './builder-state';
 import { withSuggestions } from './builder-suggestions';
-import { systemWarnings } from './builder-warnings';
 
 const product = (over: Partial<Product>) =>
   ({ active: true, pricePaise: 100, name: 'x', sku: 'x', phase: 'single', ...over }) as Product;

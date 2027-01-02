@@ -16,6 +16,25 @@ describe('extraFromForm', () => {
     });
   });
 
+  it('charges a gift to the customer only with the switch on, and only with a cost', () => {
+    const gift = { ...EMPTY_EXTRA_FORM, description: 'Solar lamp', reason: 'Festive offer' };
+    const result = extraFromForm({ ...gift, cost: '6000', addToPrice: true });
+    expect('line' in result && result.line).toMatchObject({
+      unitPricePaise: 0,
+      unitCostPaise: 600_000,
+      addToPrice: true,
+    });
+    const free = extraFromForm({ ...gift, cost: '6000' });
+    expect('line' in free && free.line).not.toHaveProperty('addToPrice');
+    expect(extraFromForm({ ...gift, addToPrice: true })).toEqual({ problems: ['giftCost'] });
+  });
+
+  it('forgets the gift switch on another kind of line', () => {
+    const charge = { ...EMPTY_EXTRA_FORM, kind: 'charge', addToPrice: true } as const;
+    const result = extraFromForm({ ...charge, description: 'Crane', reason: 'Fourth floor' });
+    expect('line' in result && result.line).not.toHaveProperty('addToPrice');
+  });
+
   it('lowers the price with a negative adjustment', () => {
     const result = extraFromForm({
       ...EMPTY_EXTRA_FORM,

@@ -1,9 +1,12 @@
 import type { QuotationDetail, QuotationInput } from '@oneohm/api-contracts';
+import type { SystemWarning } from '@oneohm/domain';
 import { Button, describeError, Text, useTheme } from '@oneohm/mobile-ui';
 import { Save, Send } from 'lucide-react-native';
+import { useRef, useState } from 'react';
 import { QUOTE } from '@/copy/quote';
 import { formatPhone } from '@/lib/phone';
 import type { SaveQuote } from './use-save-quote';
+import { WarningsSheet } from './warnings-sheet';
 
 /** Whether the message of a sent quote really went out. */
 function sentState({ delivery }: QuotationDetail) {
@@ -19,11 +22,17 @@ function sentState({ delivery }: QuotationDetail) {
 export function QuoteFooter({
   input,
   quote,
+  warnings,
 }: {
   /** Null while the site is not on record: only a property's quote can be saved. */
   readonly input: QuotationInput | null;
   readonly quote: SaveQuote;
+  /** What to check about the system: asked once more before it is saved. */
+  readonly warnings: readonly SystemWarning[];
 }) {
+  const [checking, setChecking] = useState(false);
+  // Set at the first tap: a second one can come before the screen shows the save running.
+  const saving = useRef(false);
   const theme = useTheme();
   const failure = quote.save.error ?? quote.send.error;
   const error = failure ? (
@@ -40,6 +49,16 @@ export function QuoteFooter({
   }
   const quotation = quote.quotation;
   if (!quotation || quote.changed) {
+    const save = () => {
+      setChecking(false);
+      if (saving.current || quote.save.isPending) return;
+      saving.current = true;
+      quote.save.mutate(input, {
+        onSettled: () => {
+          saving.current = false;
+        },
+      });
+    };
     return (
       <>
         {error}
@@ -49,9 +68,13 @@ export function QuoteFooter({
           fullWidth
           icon={<Save size={18} color={theme.colors.onAccent} />}
           pending={quote.save.isPending}
-          onPress={() => {
-            if (!quote.save.isPending) quote.save.mutate(input);
-          }}
+          onPress={() => (warnings.length > 0 ? setChecking(true) : save())}
+        />
+        <WarningsSheet
+          warnings={warnings}
+          open={checking && warnings.length > 0}
+          onBack={() => setChecking(false)}
+          onContinue={save}
         />
       </>
     );

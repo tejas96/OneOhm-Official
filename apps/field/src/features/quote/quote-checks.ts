@@ -1,6 +1,6 @@
 // Relative, so the unit tests (no path aliases) can load it.
 import { QUOTE } from '../../copy/quote';
-import type { QuoteForm } from './quote-inputs';
+import type { QuoteForm } from './quote-form';
 import { parseKw } from './quote-options';
 
 /** A whole number typed as digits only; null for anything else. */

@@ -8,20 +8,21 @@ import {
   SearchSelect,
   SegmentedControl,
 } from '@oneohm/design-system/web';
-import { type ElectricPhase, MAX_INVERTERS_PER_MODEL } from '@oneohm/domain';
+import {
+  type ElectricPhase,
+  EMPTY_INVERTER_ROW,
+  type InverterRow,
+  inverterWarnings,
+  MAX_INVERTER_MODELS,
+  MAX_INVERTERS_PER_MODEL,
+  rowsTotalW,
+} from '@oneohm/domain';
 import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { CountStepper } from '@/components/count-stepper';
 import { catalogName, productOptions, useSearchWords, withHint } from '@/components/product-search';
-import {
-  EMPTY_INVERTER_ROW,
-  type InverterRow,
-  MAX_INVERTER_MODELS,
-  rowsTotalW,
-} from './inverter-rows-state';
 import { SystemWarningList } from './system-warning-list';
-import { inverterWarnings } from './system-warnings';
 
 const kw = (watts: number) => `${Number((watts / 1000).toFixed(2)).toLocaleString('en-IN')} kW`;
 

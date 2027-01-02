@@ -1,9 +1,9 @@
 'use client';
 
+import type { SystemWarning } from '@oneohm/domain';
 import { CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { catalogName } from '@/components/product-search';
-import type { SystemWarning } from './system-warnings';
 
 /** A warning in words, the same under its field and in the pop-up before saving. */
 export function useWarningText(): (warning: SystemWarning) => string {

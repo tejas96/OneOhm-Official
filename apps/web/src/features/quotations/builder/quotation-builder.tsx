@@ -1,6 +1,7 @@
 'use client';
 
 import { PageHeader, pageEnter } from '@oneohm/design-system/web';
+import { withPanel } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { ArrowLeft, Calculator } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -13,7 +14,6 @@ import { describeError } from '@/lib/api/api-error';
 import { useCan } from '@/providers/current-user';
 import { CostBuildup } from '../cost-buildup';
 import { DcrComparison } from '../dcr-comparison';
-import { withPanel } from '../panel-count';
 import { PriceStack } from '../price-stack';
 import { QuotationLines } from '../quotation-lines';
 import { BuilderActions } from './builder-actions';

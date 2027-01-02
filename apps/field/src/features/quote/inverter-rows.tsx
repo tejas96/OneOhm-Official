@@ -1,147 +1,155 @@
 import type { Product } from '@oneohm/api-contracts';
-import { inverterFit, phaseShort } from '@oneohm/domain';
+import {
+  type ElectricPhase,
+  EMPTY_INVERTER_ROW,
+  type InverterRow,
+  inverterWarnings,
+  MAX_INVERTER_MODELS,
+  MAX_INVERTERS_PER_MODEL,
+  phaseShort,
+  rowsTotalW,
+} from '@oneohm/domain';
 import {
   Button,
+  ChoiceChips,
   Field,
-  Input,
-  type PickerOption,
   PressableScale,
   SearchPicker,
   Text,
   useTheme,
 } from '@oneohm/mobile-ui';
+import { X } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
-import { COMMON } from '@/copy/common';
 import { QUOTE } from '@/copy/quote';
-import type { InverterRow } from './quote-options';
-
-const EMPTY_ROW: InverterRow = { productId: null, quantity: '1' };
-const kw = (watts: number) => `${Number((watts / 1000).toFixed(2)).toLocaleString('en-IN')} kW`;
-
-export const productName = (product: Product) =>
-  product.brand && product.brand !== 'Starter catalog'
-    ? `${product.brand} ${product.name}`
-    : product.name;
-
-/** Catalog products as search options: name shown, SKU, brand and model number searchable. */
-export function productOptions(
-  products: readonly Product[],
-  describe?: (product: Product) => string | undefined,
-): PickerOption<string>[] {
-  return products.map((product) => ({
-    value: product.id,
-    label: productName(product),
-    description: describe?.(product),
-    keywords: [product.sku, product.brand, product.modelNumber].filter(Boolean).join(' '),
-  }));
-}
-
-export const SEARCH_WORDS = { ...QUOTE.search, close: COMMON.close };
+import { QUOTE_SYSTEM } from '@/copy/quote-system';
+import { CountRow } from './count-row';
+import { productName, productOptions, SEARCH_WORDS, thousands } from './products';
+import { SystemWarningList } from './system-warning-list';
 
 /**
- * The quote's inverters: one row per model with how many, more rows for a mix. Shows
- * the total AC rating against the panels and warns when they do not fit.
+ * The quote's inverters: picked by Auto, or by hand with one row per model and how many.
+ * Shows the total AC rating against the panels and warns when something does not fit.
  */
 export function InverterRows({
   rows,
   onChange,
+  auto,
   inverters,
   capacityWp,
+  needsBattery,
+  sitePhase,
   error,
 }: {
   readonly rows: readonly InverterRow[];
-  readonly onChange: (rows: InverterRow[]) => void;
+  /** Null goes back to Auto. */
+  readonly onChange: (rows: readonly InverterRow[] | null) => void;
+  readonly auto: boolean;
   readonly inverters: readonly Product[];
   /** The panels' DC size; 0 when not known yet. */
   readonly capacityWp: number;
+  readonly needsBattery: boolean;
+  readonly sitePhase: ElectricPhase | null;
   readonly error?: string | undefined;
 }) {
-  const theme = useTheme();
   const copy = QUOTE.inverters;
-  const shown = rows.length > 0 ? rows : [EMPTY_ROW];
+  const modes = QUOTE_SYSTEM.inverters;
+  const shown = rows.length > 0 ? rows : [EMPTY_INVERTER_ROW];
   // "5 kW · 1-ph": the phase shows when the catalog has it.
   const options = productOptions(
     inverters,
     (product) =>
-      [product.ratedW ? kw(product.ratedW) : null, product.phase ? phaseShort(product.phase) : null]
+      [
+        product.ratedW ? thousands(product.ratedW, 'kW') : null,
+        product.phase ? phaseShort(product.phase) : null,
+      ]
         .filter(Boolean)
         .join(' · ') || undefined,
   );
   const update = (index: number, next: Partial<InverterRow>) =>
     onChange(shown.map((row, at) => (at === index ? { ...row, ...next } : row)));
-  const totalW = shown.reduce((sum, row) => {
-    const rated = inverters.find((product) => product.id === row.productId)?.ratedW ?? 0;
-    const count = Number(row.quantity);
-    return sum + (Number.isInteger(count) && count > 0 ? rated * count : 0);
-  }, 0);
-  const fit = inverterFit(capacityWp, totalW);
+  const totalW = rowsTotalW(shown, inverters);
   return (
-    <Field label={copy.label} error={error}>
+    <Field label={copy.label} hint={auto ? modes.autoHint : undefined} error={error}>
       <View style={styles.rows}>
+        <ChoiceChips
+          kind="segmented"
+          label={modes.mode}
+          choices={[
+            { value: 'auto', label: modes.auto },
+            { value: 'manual', label: modes.manual },
+          ]}
+          value={auto ? 'auto' : 'manual'}
+          onChange={(mode) => onChange(mode === 'auto' ? null : shown)}
+        />
         {shown.map((row, index) => {
           const product = inverters.find((entry) => entry.id === row.productId);
           const name = product ? productName(product) : copy.row(index + 1);
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional
-            <View key={index} style={styles.row}>
-              <View style={styles.flex}>
-                <SearchPicker
-                  label={copy.row(index + 1)}
-                  value={row.productId}
-                  options={options}
-                  onChange={(productId) => update(index, { productId })}
-                  words={SEARCH_WORDS}
-                  invalid={Boolean(error)}
-                />
+            <View key={index} style={styles.rows}>
+              <View style={styles.row}>
+                <View style={styles.flex}>
+                  <SearchPicker
+                    label={copy.row(index + 1)}
+                    value={row.productId}
+                    options={options}
+                    onChange={(productId) => update(index, { productId })}
+                    words={SEARCH_WORDS}
+                    invalid={Boolean(error)}
+                  />
+                </View>
+                {shown.length > 1 ? (
+                  <RemoveRow
+                    label={copy.remove(name)}
+                    onPress={() => onChange(shown.filter((_, at) => at !== index))}
+                  />
+                ) : null}
               </View>
-              <View style={styles.count}>
-                <Input
-                  value={row.quantity}
-                  onChangeText={(value) =>
-                    update(index, { quantity: value.replace(/\D/g, '').slice(0, 2) })
-                  }
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  mono
-                  textAlign="center"
-                  accessibilityLabel={copy.count(name)}
-                />
-              </View>
-              {shown.length > 1 ? (
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={copy.remove(name)}
-                  onPress={() => onChange(shown.filter((_, at) => at !== index))}
-                  style={styles.remove}
-                >
-                  <Text variant="body" tone="secondary">
-                    ✕
-                  </Text>
-                </PressableScale>
-              ) : null}
+              <CountRow
+                title={modes.howMany}
+                label={copy.count(name)}
+                value={Number(row.quantity) || 1}
+                max={MAX_INVERTERS_PER_MODEL}
+                onChange={(quantity) => update(index, { quantity: String(quantity) })}
+              />
             </View>
           );
         })}
-        {shown.length < 10 ? (
+        {shown.length < MAX_INVERTER_MODELS ? (
           <Button
             label={copy.add}
             variant="quiet"
             size="sm"
-            onPress={() => onChange([...shown, EMPTY_ROW])}
+            onPress={() => onChange([...shown, EMPTY_INVERTER_ROW])}
           />
         ) : null}
         {totalW > 0 ? (
           <Text variant="bodySm" tone="secondary">
-            {copy.total(kw(totalW), capacityWp > 0 ? kw(capacityWp) : null)}
+            {copy.total(
+              thousands(totalW, 'kW'),
+              capacityWp > 0 ? thousands(capacityWp, 'kW') : null,
+            )}
           </Text>
         ) : null}
-        {fit === 'small' || fit === 'large' ? (
-          <Text variant="bodySm" color={theme.status.atRisk.fg}>
-            {copy[fit]}
-          </Text>
-        ) : null}
+        <SystemWarningList
+          warnings={inverterWarnings(shown, inverters, { capacityWp, needsBattery, sitePhase })}
+        />
       </View>
     </Field>
+  );
+}
+
+function RemoveRow({ label, onPress }: { readonly label: string; readonly onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={styles.remove}
+    >
+      <X size={18} color={theme.colors.textSecondary} />
+    </PressableScale>
   );
 }
 
@@ -149,6 +157,5 @@ const styles = StyleSheet.create({
   rows: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
-  count: { width: 64 },
   remove: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

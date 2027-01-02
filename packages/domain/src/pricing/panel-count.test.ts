@@ -1,8 +1,8 @@
-import type { Product } from '@oneohm/api-contracts';
 import { describe, expect, it } from 'vitest';
 import { panelCountFor, panelLimits, sizeForPanels, withPanel } from './panel-count';
+import type { QuoteProduct } from './quote-product';
 
-const panel = (wattageWp: number) => ({ id: `p${wattageWp}`, wattageWp }) as Product;
+const panel = (wattageWp: number) => ({ id: `p${wattageWp}`, wattageWp }) as QuoteProduct;
 
 describe('panel count', () => {
   it('rounds a typed size up to whole panels', () => {

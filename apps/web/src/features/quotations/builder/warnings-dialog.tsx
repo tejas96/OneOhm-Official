@@ -1,9 +1,9 @@
 'use client';
 
 import { Button, Dialog } from '@oneohm/design-system/web';
+import type { SystemWarning } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { SystemWarningList } from '../system-warning-list';
-import type { SystemWarning } from '../system-warnings';
 
 /** Everything to check, once more before saving: go back and correct it, or go on. */
 export function WarningsDialog({

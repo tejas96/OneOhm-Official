@@ -16,6 +16,8 @@ export function siteFromLead(lead: Lead, property?: Property): QuoteSite {
     subsidyCategory: property?.subsidyCategory ?? lead.subsidyCategory,
     households: property?.households ?? null,
     floors: property?.floors ?? null,
+    phase: property?.phase ?? null,
+    sanctionedLoadW: property?.sanctionedLoadW ?? null,
   };
 }
 
@@ -33,6 +35,8 @@ export function newSite(
     subsidyCategory: category,
     households: null,
     floors: null,
+    phase: null,
+    sanctionedLoadW: null,
   };
 }
 
@@ -45,6 +49,8 @@ export function siteFromProperty(customerName: string, property: Property): Quot
     subsidyCategory: property.subsidyCategory,
     households: property.households,
     floors: property.floors,
+    phase: property.phase,
+    sanctionedLoadW: property.sanctionedLoadW,
   };
 }
 

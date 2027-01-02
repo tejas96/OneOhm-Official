@@ -1,7 +1,7 @@
 'use client';
 
 import type { Property } from '@oneohm/api-contracts';
-import { startStructure } from '@oneohm/domain';
+import { startStructure, systemWarnings } from '@oneohm/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +15,6 @@ import {
   withProperty,
 } from './builder-state';
 import { withGpsDistance, withSuggestions } from './builder-suggestions';
-import { systemWarnings } from './builder-warnings';
 import { useProperty } from './property-summary';
 import type { Catalog } from './system-fields';
 

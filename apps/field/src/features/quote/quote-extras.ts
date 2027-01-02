@@ -10,6 +10,8 @@ export interface ExtraForm {
   /** Rupees: what a gift or charge costs OneOhm. */
   readonly cost: string;
   readonly lowers: boolean;
+  /** Gifts only: the price carries the cost; the customer never sees the amount. */
+  readonly addToPrice: boolean;
   readonly reason: string;
 }
 
@@ -19,12 +21,13 @@ export const EMPTY_EXTRA_FORM: ExtraForm = {
   amount: '',
   cost: '',
   lowers: true,
+  addToPrice: false,
   reason: '',
 };
 
-export type ExtraProblem = 'description' | 'amount' | 'cost' | 'reason';
+export type ExtraProblem = 'description' | 'amount' | 'cost' | 'giftCost' | 'reason';
 
-const rupees = (text: string): number | null => {
+export const rupees = (text: string): number | null => {
   if (text.trim() === '') return 0;
   const value = Number(text.replace(/[,\s₹]/g, ''));
   return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : null;
@@ -39,11 +42,15 @@ export function extraFromForm(
 ): { readonly line: ExtraLineInput } | { readonly problems: readonly ExtraProblem[] } {
   const amount = rupees(form.amount);
   const cost = rupees(form.cost);
-  const problems: ExtraProblem[] = [];
-  if (form.description.trim().length < 2) problems.push('description');
-  if (amount === null || (form.kind === 'adjustment' && amount === 0)) problems.push('amount');
-  if (cost === null) problems.push('cost');
-  if (extraNeedsReason(form.kind) && form.reason.trim().length < 3) problems.push('reason');
+  const charged = form.kind === 'gift' && form.addToPrice;
+  const checks: readonly [ExtraProblem, boolean][] = [
+    ['description', form.description.trim().length < 2],
+    ['amount', amount === null || (form.kind === 'adjustment' && amount === 0)],
+    ['cost', cost === null],
+    ['giftCost', charged && cost === 0],
+    ['reason', extraNeedsReason(form.kind) && form.reason.trim().length < 3],
+  ];
+  const problems = checks.filter(([, failed]) => failed).map(([field]) => field);
   if (problems.length > 0 || amount === null || cost === null) return { problems };
   const lowered = form.kind === 'adjustment' && form.lowers;
   return {
@@ -56,6 +63,7 @@ export function extraFromForm(
       unitPricePaise: takesAmount(form.kind) ? (lowered ? -amount : amount) : 0,
       unitCostPaise: takesCost(form.kind) ? cost : 0,
       reason: form.reason.trim(),
+      ...(charged ? { addToPrice: true } : {}),
     },
   };
 }

@@ -1,6 +1,11 @@
 import type { Product } from '@oneohm/api-contracts';
-import { type ElectricPhase, suggestPanel } from '@oneohm/domain';
-import { dcCapacityWp, sameRows, suggestInverters } from '../inverter-rows-state';
+import {
+  dcCapacityWp,
+  type ElectricPhase,
+  sameRows,
+  suggestInverters,
+  suggestPanel,
+} from '@oneohm/domain';
 import type { BuilderState } from './builder-state';
 
 /**

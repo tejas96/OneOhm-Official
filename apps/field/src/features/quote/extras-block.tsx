@@ -6,9 +6,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SectionTitle } from '@/components/screen-header';
 import { QUOTE } from '@/copy/quote';
 import { ExtraSheet } from './extra-sheet';
+import { GiftSwitch } from './gift-switch';
 
 const shown = (line: ExtraLineInput) => {
-  if (line.kind === 'gift') return QUOTE.extras.free;
   const paise = Math.round(line.quantity * line.unitPricePaise);
   return paise < 0 ? `− ${formatInr(-paise)}` : formatInr(paise);
 };
@@ -35,27 +35,42 @@ export function ExtrasBlock({
     <View style={styles.root}>
       <SectionTitle title={copy.section} {...(extras.length > 0 ? { count: extras.length } : {})} />
       {extras.map((line, index) => (
-        <Card key={lineKey(line)} style={styles.row}>
-          <View style={styles.flex}>
-            <Text variant="label" tone="tertiary">
-              {copy.kinds[line.kind]}
-            </Text>
-            <Text variant="bodySm">{line.description}</Text>
-            {line.reason ? (
-              <Text variant="bodySm" tone="secondary">
-                {line.reason}
+        <Card key={lineKey(line)} style={styles.card}>
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <Text variant="label" tone="tertiary">
+                {copy.kinds[line.kind]}
               </Text>
-            ) : null}
+              <Text variant="bodySm">{line.description}</Text>
+              {line.reason ? (
+                <Text variant="bodySm" tone="secondary">
+                  {line.reason}
+                </Text>
+              ) : null}
+            </View>
+            {line.kind === 'gift' ? null : <Text variant="bodySm">{shown(line)}</Text>}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.remove(line.description)}
+              hitSlop={12}
+              onPress={() => onChange(extras.filter((_, at) => at !== index))}
+            >
+              <X size={18} color={theme.colors.textSecondary} />
+            </Pressable>
           </View>
-          <Text variant="bodySm">{shown(line)}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={copy.remove(line.description)}
-            hitSlop={12}
-            onPress={() => onChange(extras.filter((_, at) => at !== index))}
-          >
-            <X size={18} color={theme.colors.textSecondary} />
-          </Pressable>
+          {line.kind === 'gift' ? (
+            <View style={[styles.gift, { borderTopColor: theme.colors.borderSubtle }]}>
+              <GiftSwitch
+                on={line.addToPrice === true}
+                onChange={(addToPrice) =>
+                  onChange(
+                    extras.map((entry, at) => (at === index ? { ...entry, addToPrice } : entry)),
+                  )
+                }
+                costPaise={Math.round(line.quantity * line.unitCostPaise)}
+              />
+            </View>
+          ) : null}
         </Card>
       ))}
       {error ? (
@@ -81,6 +96,8 @@ export function ExtrasBlock({
 
 const styles = StyleSheet.create({
   root: { gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  card: { gap: 12, paddingVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  gift: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
   flex: { flex: 1, gap: 2 },
 });

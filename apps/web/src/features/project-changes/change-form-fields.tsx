@@ -10,6 +10,7 @@ import {
   SearchSelect,
   Select,
 } from '@oneohm/design-system/web';
+import { dcCapacityWp } from '@oneohm/domain';
 import { formatInr, formatKwp, formatWp } from '@oneohm/shared';
 import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -19,7 +20,6 @@ import { BatteryField } from '@/features/quotations/battery-field';
 import { ExtraLineSheet } from '@/features/quotations/builder/extra-line-sheet';
 import { type Catalog, inverterError } from '@/features/quotations/builder/system-fields';
 import { InverterRowsField } from '@/features/quotations/inverter-rows';
-import { dcCapacityWp } from '@/features/quotations/inverter-rows-state';
 import { useStructureOptions } from '@/features/quotations/structure-kinds';
 import type { ChangeDraft } from './change-draft';
 

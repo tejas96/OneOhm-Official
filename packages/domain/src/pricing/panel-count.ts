@@ -1,10 +1,10 @@
-import type { Product } from '@oneohm/api-contracts';
-import { dcCapacityWp } from './inverter-rows-state';
+import { dcCapacityWp } from './inverter-rows';
+import type { QuoteProduct } from './quote-product';
 
 /** The sizes the API takes, in watts. */
 export const SIZE_WP = { min: 500, max: 2_000_000 } as const;
 
-type Panel = Pick<Product, 'wattageWp'> | undefined;
+type Panel = Pick<QuoteProduct, 'wattageWp'> | undefined;
 
 /** How many whole panels a typed size comes to; null until both are known. */
 export function panelCountFor(targetKw: string, panel: Panel): number | null {
@@ -29,7 +29,7 @@ export function panelLimits(panel: Panel): { readonly min: number; readonly max:
  */
 export function withPanel(
   state: { readonly panelCount: number | null },
-  panel: Product,
+  panel: QuoteProduct,
 ): {
   readonly panelProductId: string;
   readonly panelChosen: true;

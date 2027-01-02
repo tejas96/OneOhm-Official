@@ -2,6 +2,7 @@
 
 import type { QuotationInput } from '@oneohm/api-contracts';
 import { Button, useToast } from '@oneohm/design-system/web';
+import type { SystemWarning } from '@oneohm/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Save, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -10,7 +11,6 @@ import { useRef, useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { ApiError, describeError } from '@/lib/api/api-error';
 import { useCan } from '@/providers/current-user';
-import type { SystemWarning } from '../system-warnings';
 import { WarningsDialog } from './warnings-dialog';
 
 /**

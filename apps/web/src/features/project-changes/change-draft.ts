@@ -1,10 +1,11 @@
 import type { ExtraLineInput, ProjectChangeInput, QuotationInput } from '@oneohm/api-contracts';
-import { inverterPicks, samePicks } from '@oneohm/domain';
 import {
   type InverterRow,
+  inverterPicks,
   picksFromRows,
   rowsFromInput,
-} from '@/features/quotations/inverter-rows-state';
+  samePicks,
+} from '@oneohm/domain';
 
 /** What "Change scope" edits, starting from the accepted quotation. */
 export interface ChangeDraft {

@@ -59,6 +59,14 @@ function* combinations(models: readonly AutoInverterModel[]): Generator<Option> 
     }
 }
 
+/** How well a set suits the array, 0 best; null when it does not carry it. */
+function rankOf(option: Option, capacityWp: number): number | null {
+  const carries = option.ratedW * HEADROOM >= capacityWp;
+  if (inverterFit(capacityWp, option.ratedW) === 'ok') return carries ? 0 : 1;
+  if (!carries) return null;
+  return option.ratedW <= capacityWp * MAX_OVERSIZE ? 2 : 3;
+}
+
 /**
  * The Auto pick, as in the old app: the cheapest inverters that carry an array of
  * `capacityWp`, on the site's phase. It avoids what the form would warn about: when only too
@@ -83,11 +91,8 @@ export function autoInverters(
   // The cheapest at each rank; the first rank with any wins.
   const ranks: (Option | null)[] = [null, null, null, null];
   for (const option of combinations(usable)) {
-    const carries = option.ratedW * HEADROOM >= capacityWp;
-    const fits = inverterFit(capacityWp, option.ratedW) === 'ok';
-    if (!carries && !fits) continue;
-    const rank = fits ? (carries ? 0 : 1) : option.ratedW <= capacityWp * MAX_OVERSIZE ? 2 : 3;
-    if (better(option, ranks[rank] ?? null)) ranks[rank] = option;
+    const rank = rankOf(option, capacityWp);
+    if (rank !== null && better(option, ranks[rank] ?? null)) ranks[rank] = option;
   }
   const found = ranks.find((option) => option !== null);
   if (found) return found.picks;

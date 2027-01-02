@@ -2,17 +2,23 @@
 
 import type { Product } from '@oneohm/api-contracts';
 import { cn, Field, Input, SearchSelect, SegmentedControl } from '@oneohm/design-system/web';
-import { panelWattageText } from '@oneohm/domain';
+import {
+  batteryWarnings,
+  dcCapacityWp,
+  loadWarnings,
+  panelCountFor,
+  panelLimits,
+  panelWattageText,
+  sizeForPanels,
+  withPanel,
+} from '@oneohm/domain';
 import { formatKwp } from '@oneohm/shared';
 import { useTranslations } from 'next-intl';
 import { CountStepper } from '@/components/count-stepper';
 import { productOptions, useSearchWords, withHint } from '@/components/product-search';
 import { BatteryField } from '../battery-field';
 import { InverterRowsField } from '../inverter-rows';
-import { dcCapacityWp } from '../inverter-rows-state';
-import { panelCountFor, panelLimits, sizeForPanels, withPanel } from '../panel-count';
 import { SystemWarningList } from '../system-warning-list';
-import { batteryWarnings, loadWarnings } from '../system-warnings';
 import type { BuilderState, SubsidyCategory, SystemType } from './builder-state';
 import { useProperty } from './property-summary';
 

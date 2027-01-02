@@ -5,8 +5,8 @@ import type {
   QuotationDetail,
   QuotationInput,
 } from '@oneohm/api-contracts';
+import { type InverterRow, picksFromRows, rowsFromInput } from '@oneohm/domain';
 import { rupeesToPaise } from '@oneohm/shared';
-import { type InverterRow, picksFromRows, rowsFromInput } from '../inverter-rows-state';
 import { builderProblems } from './builder-problems';
 
 export type SubsidyCategory = QuotationInput['subsidyCategory'];

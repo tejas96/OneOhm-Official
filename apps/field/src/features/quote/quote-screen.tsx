@@ -9,7 +9,8 @@ import { useCan } from '@/session/session-provider';
 import { ExtrasBlock } from './extras-block';
 import { quoteFormChecks } from './quote-checks';
 import { QuoteFooter } from './quote-footer';
-import { type QuoteForm, QuoteInputs } from './quote-inputs';
+import { EMPTY_QUOTE, type QuoteForm } from './quote-form';
+import { QuoteInputs } from './quote-inputs';
 import type { QuoteSite } from './quote-options';
 import { QuoteLines, QuotePreviewBlock } from './quote-preview';
 import { SavedQuoteCard } from './saved-quote-card';
@@ -19,20 +20,6 @@ import { useQuoteSite } from './use-quote-site';
 import { toQuotationInput, useSaveQuote } from './use-save-quote';
 import { useStructureKinds } from './use-structure-kinds';
 
-const INITIAL: QuoteForm = {
-  sizeKw: '',
-  dcr: true,
-  panelId: null,
-  inverters: null,
-  structure: 'rcc_elevated',
-  // A quick quote prices from defaults straight away (PRD 3.5); sales adjusts on site.
-  floors: '1',
-  households: '',
-  distanceKm: '0',
-  discount: '',
-  extras: [],
-};
-
 /**
  * Live price → subsidy → what the customer pays, from the same engine the office uses;
  * then save it as a quotation, open or share the PDF, and send it (PRD 4.5).
@@ -41,9 +28,8 @@ export function QuoteScreen() {
   const params = useLocalSearchParams<{ leadId?: string }>();
   const { site, setSite } = useQuoteSite(params.leadId);
   const [picking, setPicking] = useState(false);
-  const [form, setForm] = useState<QuoteForm>(INITIAL);
-  const set = <K extends keyof QuoteForm>(key: K, value: QuoteForm[K]) =>
-    setForm((current) => ({ ...current, [key]: value }));
+  const [form, setForm] = useState<QuoteForm>(EMPTY_QUOTE);
+  const patch = (next: Partial<QuoteForm>) => setForm((current) => ({ ...current, ...next }));
 
   useEffect(() => {
     if (!site) return;
@@ -64,7 +50,7 @@ export function QuoteScreen() {
     });
   }, [kinds]);
 
-  const { panels, inverters, inverterRows, panelId, input, ready, preview } = useQuotePreview(
+  const { catalog, inverterRows, panelId, warnings, input, ready, preview } = useQuotePreview(
     site,
     form,
   );
@@ -83,7 +69,11 @@ export function QuoteScreen() {
 
   return (
     <Screen
-      footer={canCreate && priced ? <QuoteFooter input={saveInput} quote={quote} /> : undefined}
+      footer={
+        canCreate && priced ? (
+          <QuoteFooter input={saveInput} quote={quote} warnings={warnings} />
+        ) : undefined
+      }
     >
       <View style={styles.header}>
         <Text variant="displayLg">{QUOTE.title}</Text>
@@ -104,17 +94,16 @@ export function QuoteScreen() {
       />
       <QuoteInputs
         form={form}
-        set={set}
-        panels={panels}
-        inverters={inverters}
+        patch={patch}
+        catalog={catalog}
         inverterRows={inverterRows}
         panelId={panelId}
-        society={society}
+        site={site}
         errors={errors}
       />
       <ExtrasBlock
         extras={form.extras}
-        onChange={(extras) => set('extras', extras)}
+        onChange={(extras) => patch({ extras })}
         error={errors.extras}
       />
       {preview.data && ready ? <QuoteLines lines={preview.data.lines} /> : null}
