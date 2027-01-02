@@ -68,16 +68,18 @@ function RowText({ title, meta }: { readonly title: string; readonly meta?: Reac
 export function GuideRow({
   guide,
   href = `/knowledge/guides/${guide.id}`,
+  onOpen,
 }: {
   readonly guide: GuideCard;
   readonly href?: string;
+  readonly onOpen?: (id: string) => void;
 }) {
   const t = useTranslations('knowledge');
   const meta = useGuideMeta();
   const day = useShortDay();
   const Icon = guide.hasVideo ? Video : BookOpen;
-  return (
-    <Link href={href} className={ROW}>
+  const inside = (
+    <>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-on-accent-soft">
         <Icon aria-hidden className="size-4" />
       </span>
@@ -88,6 +90,15 @@ export function GuideRow({
       <time dateTime={guide.updatedAt} className="shrink-0 type-body-sm text-ink-faint">
         {day(guide.updatedAt)}
       </time>
+    </>
+  );
+  return onOpen ? (
+    <button type="button" onClick={() => onOpen(guide.id)} className={ROW}>
+      {inside}
+    </button>
+  ) : (
+    <Link href={href} className={ROW}>
+      {inside}
     </Link>
   );
 }

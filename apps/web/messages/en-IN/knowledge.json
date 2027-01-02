@@ -344,6 +344,22 @@
         "cancel": "Cancel",
         "done": "File added"
       }
+    },
+    "help": {
+      "open": "Help for this screen",
+      "title": "Help: {screen}",
+      "intro": "Guides for this screen. Your page stays open below.",
+      "search": "Search all guides",
+      "searchPlaceholder": "Ask how to…",
+      "guides": "Guides for this screen",
+      "files": "Files",
+      "empty": "No guide for this screen yet",
+      "emptyBody": "Search all guides above, or ask for the one you need.",
+      "noMatch": "Nothing matches “{query}”",
+      "noMatchBody": "Try fewer or other words, or ask for a guide.",
+      "back": "All guides",
+      "fullPage": "Open full page",
+      "openCentre": "Open Knowledge centre"
     }
   }
 }

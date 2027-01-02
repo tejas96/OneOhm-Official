@@ -16,16 +16,20 @@ export function SearchBox({
   label,
   placeholder = label,
   large = false,
+  shortcut = true,
 }: {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly label: string;
   readonly placeholder?: string;
   readonly large?: boolean;
+  /** Off inside a sheet, where the key does nothing. */
+  readonly shortcut?: boolean;
 }) {
   const t = useTranslations('knowledge.home');
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    if (!shortcut) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.isComposing || typing(event.target)) return;
@@ -36,7 +40,7 @@ export function SearchBox({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [shortcut]);
   return (
     <Input
       ref={box}
@@ -61,14 +65,14 @@ export function SearchBox({
           >
             <X aria-hidden className="size-4" />
           </button>
-        ) : (
+        ) : shortcut ? (
           <kbd
             aria-hidden
             className="mr-1 rounded-sm border border-hairline bg-surface px-1.5 font-mono text-[0.75rem] max-md:hidden"
           >
             /
           </kbd>
-        )
+        ) : undefined
       }
     />
   );

@@ -2,6 +2,7 @@
 
 import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { HelpButton } from '@/features/knowledge/help/help-button';
 import { openSearch } from '@/features/search/search-store';
 import { AlertsBell } from './alerts-bell';
 import { BrandLogo } from './brand-logo';
@@ -25,6 +26,7 @@ export function MobileTopBar() {
         >
           <Search aria-hidden className="size-[1.125rem]" />
         </button>
+        <HelpButton />
         <AlertsBell />
         <MobileMenu />
       </div>
