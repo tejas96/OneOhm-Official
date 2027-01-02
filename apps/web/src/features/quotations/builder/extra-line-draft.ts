@@ -17,6 +17,8 @@ export interface ExtraDraft {
   readonly cost: string;
   /** Adjustments only: lower or raise the price. */
   readonly lowers: boolean;
+  /** Gifts only: the price carries the cost; the customer never sees the amount. */
+  readonly addToPrice: boolean;
   readonly reason: string;
 }
 
@@ -29,6 +31,7 @@ export const EMPTY_EXTRA: ExtraDraft = {
   price: '',
   cost: '',
   lowers: true,
+  addToPrice: false,
   reason: '',
 };
 
@@ -56,7 +59,11 @@ export const takesReason = (kind: ExtraKind) => kind !== 'optional';
 export const takesPrice = (kind: ExtraKind) => kind === 'optional' || kind === 'charge';
 export const takesCost = (kind: ExtraKind) => kind === 'gift' || kind === 'charge';
 
-export type ExtraDraftError = 'description' | 'quantity' | 'price' | 'cost' | 'reason';
+export type ExtraDraftError = 'description' | 'quantity' | 'price' | 'cost' | 'giftCost' | 'reason';
+
+/** A typed gift needs a cost to add; a catalog cost may be hidden here, the server checks it. */
+const lacksGiftCost = (draft: ExtraDraft, cost: number | null) =>
+  draft.kind === 'gift' && draft.addToPrice && draft.productId === null && cost === 0;
 
 const amount = (text: string): number | null => {
   if (text.trim() === '') return 0;
@@ -78,6 +85,7 @@ function problems(draft: ExtraDraft, numbers: Numbers): ExtraDraftError[] {
     ['quantity', !Number.isFinite(quantity) || quantity <= 0],
     ['price', price === null || (draft.kind === 'adjustment' && price === 0)],
     ['cost', cost === null],
+    ['giftCost', lacksGiftCost(draft, cost)],
     ['reason', takesReason(draft.kind) && draft.reason.trim().length < 3],
   ];
   return checks.filter(([, failed]) => failed).map(([field]) => field);
@@ -104,6 +112,7 @@ export function extraFromDraft(
       unitPricePaise: draft.kind === 'gift' ? 0 : rupeesToPaise(signed),
       unitCostPaise: takesCost(draft.kind) ? rupeesToPaise(cost) : 0,
       reason: draft.reason.trim(),
+      ...(draft.kind === 'gift' && draft.addToPrice ? { addToPrice: true } : {}),
     },
   };
 }

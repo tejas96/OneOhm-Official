@@ -19,6 +19,8 @@ export interface SystemDesignInput {
   /** One or more inverter models, each with how many; at least one. */
   readonly inverters: readonly { readonly product: PricedProduct; readonly quantity: number }[];
   readonly battery?: PricedProduct | undefined;
+  /** How many of the battery; left out means one. */
+  readonly batteryQuantity?: number | undefined;
   readonly site: SiteFacts;
   readonly rates: CostingCard;
   /** What the survey or a manager set beyond the quick quote; the rest is defaults. */
@@ -158,6 +160,8 @@ function equipmentLines(input: SystemDesignInput, moduleCount: number): QuoteLin
     ...inverters.map((pick, index) =>
       catalog(inverterLineKey(index), 'inverter', pick.product, pick.quantity, pick.product.name),
     ),
-    ...(battery ? [catalog('battery', 'battery', battery, 1, battery.name)] : []),
+    ...(battery
+      ? [catalog('battery', 'battery', battery, input.batteryQuantity ?? 1, battery.name)]
+      : []),
   ];
 }

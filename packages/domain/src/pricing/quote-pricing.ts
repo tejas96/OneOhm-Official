@@ -40,6 +40,10 @@ export interface QuoteLineInput {
   readonly basis: QuantityBasis;
   /** Set only on lines added by hand. */
   readonly extra?: ExtraKind | undefined;
+  /** A gift whose cost the price carries, shared over the system's lines. */
+  readonly addToPrice?: boolean | undefined;
+  /** The part of this line's rate that pays for such gifts. */
+  readonly giftUnitPaise?: number | undefined;
   /** The catalog product the line is, so the store and purchasing see every item. */
   readonly productId?: string | null | undefined;
 }

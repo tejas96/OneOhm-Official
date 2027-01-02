@@ -87,7 +87,7 @@ export function AmountFields({
         <Field
           label={t('cost')}
           hint={picked && draft.cost === '' ? t('costFromCatalog') : undefined}
-          error={error('cost')}
+          error={error('cost') ?? error('giftCost')}
           className={cell}
         >
           <Input

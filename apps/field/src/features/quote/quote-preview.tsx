@@ -56,7 +56,7 @@ export function QuotePreviewBlock({
 type Line = QuotationPreview['lines'][number];
 
 const lineAmount = (line: Line) => {
-  if (line.extra === 'gift') return QUOTE.extras.free;
+  if (line.extra === 'gift') return line.addToPrice ? QUOTE.extras.included : QUOTE.extras.free;
   return line.totalPaise < 0 ? `− ${formatInr(-line.totalPaise)}` : formatInr(line.totalPaise);
 };
 

@@ -107,6 +107,7 @@ async function projectsShort(db: Database, scope: CenterScope) {
         moduleCount: quotations.moduleCount,
         panelProductId: quotations.panelProductId,
         batteryProductId: quotations.batteryProductId,
+        batteryQuantity: quotations.batteryQuantity,
       },
     })
     .from(projects)
@@ -166,7 +167,7 @@ async function projectsShort(db: Database, scope: CenterScope) {
           needed: pick.quantity,
         })),
         ...(quotation.batteryProductId
-          ? [{ productId: quotation.batteryProductId, needed: 1 }]
+          ? [{ productId: quotation.batteryProductId, needed: quotation.batteryQuantity }]
           : []),
       ];
       const short = materialShortfall(

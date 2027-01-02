@@ -30,7 +30,7 @@ import { type AcceptedPricing, acceptedPricing, savedFor } from './accepted-pric
 import { discountLimitPaise } from './discount-limit';
 import { resolveExtras } from './quotation-extras';
 import { requiredInverterPicks } from './quotation-inverters';
-import { costingView, type QuotedLine, quoteTotals } from './quotation-totals';
+import { costingView, type QuotedLine, quoteTotals, shownLines } from './quotation-totals';
 import { assertCostsKnown, assertPriceable, assertQuotable } from './quote-checks';
 import { asQuoted, productTitle, type QuotedProduct, quotedProduct } from './quoted-products';
 import { type SiteFacts, siteFactsWithoutProperty } from './site-facts';
@@ -161,7 +161,7 @@ export class QuotationPricingService {
     return {
       preview: {
         totals: chosen.totals,
-        lines: chosen.lines.map(({ unitCostPaise: _cost, productId: _product, ...line }) => line),
+        lines: shownLines(chosen.lines),
         comparison,
         // A downward adjustment counts like a discount (PRD 3.9 approval rules).
         discountNeedsApproval: chosen.reductionPaise > limit,

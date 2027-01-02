@@ -1,17 +1,20 @@
 'use client';
 
 import type { ExtraLineInput } from '@oneohm/api-contracts';
-import { Badge, Button, IconButton } from '@oneohm/design-system/web';
+import { Badge, Button, IconButton, Switch } from '@oneohm/design-system/web';
 import { formatInr } from '@oneohm/shared';
 import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useCan } from '@/providers/current-user';
 import { ExtraLineSheet } from './extra-line-sheet';
 
 /** What one hand-added line comes to, as sales sees it while building. */
 function shownAmount(line: ExtraLineInput): number {
   return Math.round(line.quantity * line.unitPricePaise);
 }
+
+const giftCost = (line: ExtraLineInput) => Math.round(line.quantity * line.unitCostPaise);
 
 /**
  * Optional items, gifts, site charges and adjustments (PRD 3.5, 3.9). Each is added
@@ -28,6 +31,9 @@ export function ExtrasField({
 }) {
   const t = useTranslations('quotations.extras');
   const [adding, setAdding] = useState(false);
+  const seesCost = useCan('quotations.approve_discount');
+  const setInPrice = (at: number, addToPrice: boolean) =>
+    onChange(extras.map((line, index) => (index === at ? { ...line, addToPrice } : line)));
   return (
     <div className="flex flex-col gap-4">
       {extras.length === 0 ? (
@@ -47,9 +53,23 @@ export function ExtrasField({
                   <span className="type-body text-ink">{line.description}</span>
                 </span>
                 {line.reason && <span className="type-body-sm text-ink-faint">{line.reason}</span>}
+                {line.kind === 'gift' && (
+                  <Switch
+                    checked={line.addToPrice === true}
+                    onCheckedChange={(on) => setInPrice(index, on)}
+                    label={t('addToPrice')}
+                    description={
+                      line.addToPrice && seesCost && line.unitCostPaise > 0
+                        ? t('addedToPrice', { amount: formatInr(giftCost(line)) })
+                        : t(line.addToPrice ? 'addToPriceOn' : 'addToPriceOff')
+                    }
+                  />
+                )}
               </div>
               <span className="shrink-0 type-body text-ink tabular-nums">
-                {line.kind === 'gift' ? t('free') : formatSigned(shownAmount(line))}
+                {line.kind === 'gift'
+                  ? t(line.addToPrice ? 'included' : 'free')
+                  : formatSigned(shownAmount(line))}
               </span>
               <IconButton
                 label={t('remove', { item: line.description })}

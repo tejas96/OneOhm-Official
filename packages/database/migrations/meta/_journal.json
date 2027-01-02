@@ -862,6 +862,20 @@
       "when": 1798014370089,
       "tag": "0122_quotation_products",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1798876375629,
+      "tag": "0123_battery_quantity",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1798878339131,
+      "tag": "0124_gift_in_price",
+      "breakpoints": true
     }
   ]
 }

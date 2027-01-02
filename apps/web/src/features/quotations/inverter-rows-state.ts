@@ -1,13 +1,15 @@
 import type { Product } from '@oneohm/api-contracts';
 import {
+  autoInverters,
+  type ElectricPhase,
   INVERTER_TYPES,
   type InverterPick,
   type InverterType,
+  includesBattery,
   inverterPicks,
   inverterTypeFromName,
   MAX_INVERTER_MODELS,
   MAX_INVERTERS_PER_MODEL,
-  suggestInverterMix,
 } from '@oneohm/domain';
 
 /** One inverter row as typed: a model (or none yet) and how many. */
@@ -94,28 +96,31 @@ function suited(
 }
 
 /**
- * The inverters suggested for a size: the smallest single model that carries the array
- * (DC up to 110% of AC), else the largest model as many times as fill it plus one
- * smaller for the rest. Battery systems get only inverters that run a battery and grid-only
- * systems only on-grid ones, when the catalog has any (QA F47); then the cheapest.
+ * The Auto pick for an array: the cheapest inverters that carry it, on the site's phase.
+ * Battery systems get only inverters that run a battery and grid-only systems only on-grid
+ * ones, when the catalog has any (QA F47). The selling price stands for the cost, which
+ * sales do not see; both come from the same margin.
  */
 export function suggestInverters(
   inverters: readonly Product[],
-  targetWp: number,
+  capacityWp: number,
   systemType: 'on_grid' | 'hybrid' | 'off_grid',
+  sitePhase: ElectricPhase | null = null,
 ): InverterRow[] {
-  const sized = [
-    ...suited(
-      inverters.filter((product) => product.active && product.ratedW),
-      systemType,
-    ),
-  ].sort(
-    (left, right) => (left.ratedW ?? 0) - (right.ratedW ?? 0) || left.pricePaise - right.pricePaise,
-  );
-  return suggestInverterMix(
-    sized.map((product) => ({ id: product.id, ratedW: product.ratedW ?? 0 })),
-    targetWp,
-  ).map((pick) => ({ productId: pick.productId, quantity: String(pick.quantity) }));
+  const models = suited(
+    inverters.filter((product) => product.active && product.ratedW),
+    systemType,
+  ).map((product) => ({
+    id: product.id,
+    ratedW: product.ratedW ?? 0,
+    pricePaise: product.pricePaise,
+    phase: product.phase ?? null,
+    includesBattery: includesBattery(product.name),
+  }));
+  return autoInverters(models, capacityWp, sitePhase).map((pick) => ({
+    productId: pick.productId,
+    quantity: String(pick.quantity),
+  }));
 }
 
 /** Total AC rating of the rows that are complete, in watts. */
@@ -128,9 +133,13 @@ export function rowsTotalW(rows: readonly InverterRow[], catalog: readonly Produ
 }
 
 /** The panels' DC size for a typed size, rounded up to whole panels; 0 until both are known. */
-export function dcCapacityWp(targetKw: string, panel: Product | undefined): number {
+export function dcCapacityWp(
+  targetKw: string,
+  panel: Pick<Product, 'wattageWp'> | undefined,
+): number {
   const wattage = panel?.wattageWp;
-  const target = Number(targetKw) * 1000;
+  // Whole watts, as the API gets it: 1.635 kW must not become 1,635.0000000000002 W.
+  const target = Math.round(Number(targetKw) * 1000);
   if (!wattage || !Number.isFinite(target) || target <= 0) return 0;
   return Math.ceil(target / wattage) * wattage;
 }

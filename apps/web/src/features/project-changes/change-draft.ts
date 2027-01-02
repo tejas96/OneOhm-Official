@@ -13,6 +13,7 @@ export interface ChangeDraft {
   /** One row per inverter model with how many. */
   readonly inverters: readonly InverterRow[];
   readonly batteryProductId: string | null;
+  readonly batteryQuantity: number;
   readonly structureType: QuotationInput['structureType'];
   /** Lines added by this change; the accepted ones stay as they are. */
   readonly newExtras: readonly ExtraLineInput[];
@@ -25,6 +26,7 @@ export function draftFrom(accepted: QuotationInput): ChangeDraft {
     panelProductId: accepted.panelProductId,
     inverters: rowsFromInput(accepted),
     batteryProductId: accepted.batteryProductId ?? null,
+    batteryQuantity: accepted.batteryQuantity ?? 1,
     structureType: accepted.structureType,
     newExtras: [],
     reason: '',
@@ -49,6 +51,7 @@ export function changeBody(
     panelProductId: draft.panelProductId,
     inverters,
     batteryProductId: draft.batteryProductId,
+    batteryQuantity: draft.batteryProductId ? draft.batteryQuantity : 1,
     structureType: draft.structureType,
     extras: [...(accepted.extras ?? []), ...draft.newExtras],
     reason: reason.trim(),
@@ -64,6 +67,7 @@ export function draftChanges(accepted: QuotationInput, draft: ChangeDraft): bool
     body.panelProductId !== accepted.panelProductId ||
     !samePicks(body.inverters, inverterPicks(accepted)) ||
     body.batteryProductId !== (accepted.batteryProductId ?? null) ||
+    body.batteryQuantity !== (accepted.batteryQuantity ?? 1) ||
     body.structureType !== accepted.structureType ||
     draft.newExtras.length > 0
   );

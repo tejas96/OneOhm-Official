@@ -74,8 +74,6 @@
       "dcr": "DCR",
       "nonDcr": "non-DCR",
       "inverter": "Inverter",
-      "battery": "Battery",
-      "noBattery": "No battery",
       "extras": "Extra lines",
       "extrasHint": "Lines already on the quotation stay. Add new ones here.",
       "addExtra": "Add a line",

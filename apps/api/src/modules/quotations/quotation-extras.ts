@@ -1,6 +1,7 @@
 import type { ExtraLineInput } from '@oneohm/api-contracts';
 import type { products } from '@oneohm/database';
 import type { ExtraLine, RateCard, SavedLinePrice } from '@oneohm/domain';
+import { assertGiftCosts } from './quote-checks';
 
 type ProductRow = typeof products.$inferSelect;
 
@@ -17,7 +18,7 @@ export function resolveExtras(
     readonly saved?: readonly SavedLinePrice[] | undefined;
   },
 ): ExtraLine[] {
-  return extras.map((extra, index) => {
+  const lines = extras.map((extra, index): ExtraLine => {
     const product = extra.productId ? context.products.get(extra.productId) : undefined;
     const saved = context.saved?.find((line) => line.key === `extra_${index + 1}`);
     const base = {
@@ -27,6 +28,7 @@ export function resolveExtras(
       quantity: extra.quantity,
       unit: product?.unit ?? extra.unit,
       reason: extra.reason,
+      addToPrice: extra.addToPrice,
     } as const;
     if (saved) {
       return {
@@ -51,4 +53,6 @@ export function resolveExtras(
       taxRateBp: extra.kind === 'charge' ? context.rates.serviceTaxBp : context.rates.goodsTaxBp,
     };
   });
+  assertGiftCosts(lines);
+  return lines;
 }

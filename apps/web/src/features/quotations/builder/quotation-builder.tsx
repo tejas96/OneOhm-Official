@@ -13,6 +13,7 @@ import { describeError } from '@/lib/api/api-error';
 import { useCan } from '@/providers/current-user';
 import { CostBuildup } from '../cost-buildup';
 import { DcrComparison } from '../dcr-comparison';
+import { withPanel } from '../panel-count';
 import { PriceStack } from '../price-stack';
 import { QuotationLines } from '../quotation-lines';
 import { BuilderActions } from './builder-actions';
@@ -54,7 +55,7 @@ export function QuotationBuilder() {
       .sort(
         (a, b) => Math.abs((a.wattageWp ?? 0) - wattage) - Math.abs((b.wattageWp ?? 0) - wattage),
       )[0];
-    if (other) patch({ panelProductId: other.id, panelChosen: true });
+    if (other) patch(withPanel(state, other));
   };
 
   if (catalog.isError) return <LoadError error={catalog.error} onRetry={() => catalog.refetch()} />;
@@ -77,7 +78,7 @@ export function QuotationBuilder() {
         }
         description={t('description')}
       />
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)] lg:items-start">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)] lg:items-start">
         <div className="flex flex-col gap-12">
           <Step index="01" title={t('sections.customer')}>
             <PropertyPicker
@@ -128,6 +129,7 @@ export function QuotationBuilder() {
             input={input}
             refused={refused}
             needsApproval={preview?.discountNeedsApproval ?? false}
+            warnings={builder.warnings}
             onFieldErrors={setSaveErrors}
           />
         </aside>

@@ -40,7 +40,10 @@ export const lineView = (line: Line, index: number): LineView => ({
   gst: line.extra === 'gift' ? '—' : percent(line.taxRateBp),
   amount:
     line.extra === 'gift'
-      ? 'Free'
+      ? // Paid for inside the system's price: calling it free would not be true.
+        line.addToPrice
+        ? 'Included'
+        : 'Free'
       : line.amountPaise < 0
         ? `− ${formatInr(-line.amountPaise)}`
         : formatInr(line.amountPaise + line.contingencyPaise),

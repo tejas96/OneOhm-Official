@@ -39,6 +39,7 @@ export function quotationRow(
     // The main (first) inverter; all of them are in quotation_inverters.
     inverterProductId: priced.inverters[0]?.productId ?? '',
     batteryProductId: input.batteryProductId ?? null,
+    batteryQuantity: input.batteryProductId ? (input.batteryQuantity ?? 1) : 1,
     structureType: input.structureType,
     floors: input.floors,
     distanceKm: input.distanceKm,
@@ -102,5 +103,7 @@ export function lineRows(quotationId: string, priced: PricedQuotation): LineRow[
     extraKind: line.extra ?? null,
     reason: line.reason,
     productId: line.productId,
+    addToPrice: line.addToPrice ?? false,
+    giftUnitPaise: line.giftUnitPaise ?? 0,
   }));
 }

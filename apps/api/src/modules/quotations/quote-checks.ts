@@ -1,5 +1,11 @@
 import type { QuotationPreviewInput, QuotationTotals } from '@oneohm/api-contracts';
-import { detailProblems, type RateCard, structureKindProblem, zeroCostLines } from '@oneohm/domain';
+import {
+  detailProblems,
+  type ExtraLine,
+  type RateCard,
+  structureKindProblem,
+  zeroCostLines,
+} from '@oneohm/domain';
 import { invalid } from '../../common/http/errors';
 import type { QuotedLine } from './quotation-totals';
 
@@ -62,6 +68,14 @@ export function assertWorthSelling(
   throw invalid('The discount is as much as the price, or more.', {
     discountPaise: 'Type a discount smaller than the price.',
   });
+}
+
+/** A gift can only be added to the price when its cost is known; else nothing would be added. */
+export function assertGiftCosts(extras: readonly ExtraLine[]): void {
+  const unknown = extras.filter((extra) => extra.addToPrice && extra.unitCostPaise <= 0);
+  if (unknown.length === 0) return;
+  const message = `${unknown.map((extra) => extra.description).join(', ')} has no cost yet, so it cannot be added to the price.`;
+  throw invalid(message, { extras: `${message} Add the cost, or turn the switch off.` });
 }
 
 /** Cost plus target margin prices from cost: an item with no cost would sell at ₹0. */

@@ -10,6 +10,8 @@ export interface InverterPick {
 /** Most inverters a quotation may list, and most of one model. */
 export const MAX_INVERTER_MODELS = 10;
 export const MAX_INVERTERS_PER_MODEL = 50;
+/** Most batteries of the one battery model. */
+export const MAX_BATTERIES = 50;
 
 /**
  * The inverter picks of an input. Older clients send one `inverterProductId`; that reads
@@ -146,5 +148,7 @@ export function suggestInverterMix(
         : [{ productId: largest.id, quantity: 1 }];
   return inverterPicks({
     inverters: [{ productId: largest.id, quantity: count }, ...rest],
-  }).slice(0, MAX_INVERTER_MODELS);
+  })
+    .slice(0, MAX_INVERTER_MODELS)
+    .map((pick) => ({ ...pick, quantity: Math.min(pick.quantity, MAX_INVERTERS_PER_MODEL) }));
 }

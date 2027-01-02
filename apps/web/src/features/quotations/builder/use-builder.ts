@@ -15,6 +15,7 @@ import {
   withProperty,
 } from './builder-state';
 import { withGpsDistance, withSuggestions } from './builder-suggestions';
+import { systemWarnings } from './builder-warnings';
 import { useProperty } from './property-summary';
 import type { Catalog } from './system-fields';
 
@@ -106,11 +107,22 @@ export function useBuilder() {
   }, [kinds, fromId, state.structureType, patch]);
 
   const products = catalog.data;
-  const { panelChosen, inverterChosen, subsidyCategory, targetKw, systemType } = state;
+  const { panelChosen, panelProductId, inverterChosen, subsidyCategory, targetKw, systemType } =
+    state;
+  const sitePhase = property.data?.phase ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: what the suggestion is made from
   useEffect(() => {
-    if (products) setState((current) => withSuggestions(current, products));
-  }, [products, panelChosen, inverterChosen, subsidyCategory, targetKw, systemType]);
+    if (products) setState((current) => withSuggestions(current, products, sitePhase));
+  }, [
+    products,
+    panelChosen,
+    panelProductId,
+    inverterChosen,
+    subsidyCategory,
+    targetKw,
+    systemType,
+    sitePhase,
+  ]);
 
   const selectProperty = useCallback((site: Property) => {
     applied.current = { ...applied.current, property: site.id };
@@ -136,11 +148,17 @@ export function useBuilder() {
   }, [gpsKm, state.distanceTouched]);
 
   const input = useMemo(() => toInput(state), [state]);
+  const site = property.data;
+  const warnings = useMemo(
+    () => (products ? systemWarnings(state, products, site) : []),
+    [state, products, site],
+  );
   return {
     distance: distance.data,
     state,
     patch,
     input,
+    warnings,
     catalog,
     revision: revision.data,
     /** The quotation to revise could not be loaded: an empty form would be a new quote. */

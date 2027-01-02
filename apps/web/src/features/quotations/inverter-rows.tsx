@@ -1,20 +1,27 @@
 'use client';
 
 import type { Product } from '@oneohm/api-contracts';
-import { Button, Field, IconButton, Input, SearchSelect } from '@oneohm/design-system/web';
-import { type ElectricPhase, inverterFit, phaseMismatch } from '@oneohm/domain';
-import { CircleAlert, Plus, X } from 'lucide-react';
+import {
+  Button,
+  Field,
+  IconButton,
+  SearchSelect,
+  SegmentedControl,
+} from '@oneohm/design-system/web';
+import { type ElectricPhase, MAX_INVERTERS_PER_MODEL } from '@oneohm/domain';
+import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
+import { CountStepper } from '@/components/count-stepper';
 import { catalogName, productOptions, useSearchWords, withHint } from '@/components/product-search';
 import {
   EMPTY_INVERTER_ROW,
   type InverterRow,
-  inverterKind,
   MAX_INVERTER_MODELS,
   rowsTotalW,
-  runsBattery,
 } from './inverter-rows-state';
+import { SystemWarningList } from './system-warning-list';
+import { inverterWarnings } from './system-warnings';
 
 const kw = (watts: number) => `${Number((watts / 1000).toFixed(2)).toLocaleString('en-IN')} kW`;
 
@@ -32,6 +39,7 @@ export function InverterRowsField({
   hint,
   needsBattery = false,
   sitePhase = null,
+  auto,
 }: {
   readonly rows: readonly InverterRow[];
   readonly onChange: (rows: InverterRow[]) => void;
@@ -44,6 +52,8 @@ export function InverterRowsField({
   readonly needsBattery?: boolean;
   /** The site's supply phase, when recorded; a model with another phase is flagged. */
   readonly sitePhase?: ElectricPhase | null;
+  /** The Auto / Manual switch; left out where inverters are only picked by hand. */
+  readonly auto?: { readonly on: boolean; readonly onChange: (on: boolean) => void } | undefined;
 }) {
   const t = useTranslations('quotations.inverters');
   const words = useSearchWords();
@@ -66,16 +76,23 @@ export function InverterRowsField({
   const update = (index: number, next: Partial<InverterRow>) =>
     onChange(shown.map((row, at) => (at === index ? { ...row, ...next } : row)));
   const totalW = rowsTotalW(shown, inverters);
-  const fit = inverterFit(capacityWp, totalW);
-  const gridOnly =
-    needsBattery &&
-    shown.some((row) => {
-      const product = inverters.find((entry) => entry.id === row.productId);
-      return product !== undefined && !runsBattery(inverterKind(product));
-    });
+  const warnings = inverterWarnings(shown, inverters, { capacityWp, needsBattery, sitePhase });
   return (
     <Field label={t('label')} hint={error ? undefined : hint} error={error} required>
       <div className="flex flex-col gap-2">
+        {auto && (
+          <SegmentedControl
+            size="sm"
+            label={t('mode')}
+            value={auto.on ? 'auto' : 'manual'}
+            onValueChange={(value) => auto.onChange(value === 'auto')}
+            options={[
+              { value: 'auto', label: t('auto') },
+              { value: 'manual', label: t('manual') },
+            ]}
+            className="self-start"
+          />
+        )}
         <ul className="flex flex-col gap-2">
           {shown.map((row, index) => {
             const product = inverters.find((entry) => entry.id === row.productId);
@@ -95,14 +112,11 @@ export function InverterRowsField({
                   <span aria-hidden className="type-body-sm text-ink-faint">
                     ×
                   </span>
-                  <Input
-                    aria-label={t('count', { name: rowName })}
-                    inputMode="numeric"
-                    value={row.quantity}
-                    onChange={(event) =>
-                      update(index, { quantity: event.target.value.replace(/\D/g, '').slice(0, 2) })
-                    }
-                    className="w-16 text-center font-mono"
+                  <CountStepper
+                    label={t('count', { name: rowName })}
+                    value={Number(row.quantity) || 1}
+                    max={MAX_INVERTERS_PER_MODEL}
+                    onChange={(quantity) => update(index, { quantity: String(quantity) })}
                   />
                   {shown.length > 1 && (
                     <IconButton
@@ -115,16 +129,6 @@ export function InverterRowsField({
                     </IconButton>
                   )}
                 </div>
-                {product?.phase && sitePhase && phaseMismatch(product.phase, sitePhase) && (
-                  <p className="flex items-start gap-1.5 type-body-sm text-at-risk">
-                    <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                    {t('phaseMismatch', {
-                      name: rowName,
-                      inverter: t(`phaseName.${product.phase}`),
-                      site: t(`phaseName.${sitePhase}`),
-                    })}
-                  </p>
-                )}
               </li>
             );
           })}
@@ -147,18 +151,7 @@ export function InverterRowsField({
             </span>
           )}
         </div>
-        {gridOnly && (
-          <p className="flex items-start gap-1.5 rounded-md bg-at-risk-tint px-3 py-2 type-body-sm text-at-risk">
-            <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-            {t('gridOnly')}
-          </p>
-        )}
-        {(fit === 'small' || fit === 'large') && (
-          <p className="flex items-start gap-1.5 rounded-md bg-at-risk-tint px-3 py-2 type-body-sm text-at-risk">
-            <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-            {t(`fit.${fit}`)}
-          </p>
-        )}
+        <SystemWarningList warnings={warnings} />
       </div>
     </Field>
   );

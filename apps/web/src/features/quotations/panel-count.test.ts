@@ -1,0 +1,38 @@
+import type { Product } from '@oneohm/api-contracts';
+import { describe, expect, it } from 'vitest';
+import { panelCountFor, panelLimits, sizeForPanels, withPanel } from './panel-count';
+
+const panel = (wattageWp: number) => ({ id: `p${wattageWp}`, wattageWp }) as Product;
+
+describe('panel count', () => {
+  it('rounds a typed size up to whole panels', () => {
+    expect(panelCountFor('3', panel(550))).toBe(6);
+    expect(panelCountFor('', panel(550))).toBeNull();
+    expect(panelCountFor('3', undefined)).toBeNull();
+  });
+
+  it('gives back exactly the count that was set, for every panel and count', () => {
+    for (let wattage = 300; wattage <= 750; wattage += 5)
+      for (let count = 1; count <= 300; count += 1)
+        if (panelCountFor(sizeForPanels(count, panel(wattage)), panel(wattage)) !== count)
+          throw new Error(`${count} × ${wattage} Wp`);
+  });
+
+  it('stays inside the sizes a quotation can have', () => {
+    expect(panelLimits(panel(550))).toEqual({ min: 1, max: 3636 });
+    expect(panelLimits(panel(400)).min).toBe(2);
+    expect(panelLimits(undefined)).toEqual({ min: 1, max: 1 });
+  });
+
+  it('keeps a count set by hand when the panel changes, and a typed size otherwise', () => {
+    expect(withPanel({ panelCount: 5 }, panel(600))).toMatchObject({
+      panelCount: 5,
+      targetKw: '3',
+    });
+    expect(withPanel({ panelCount: null }, panel(600))).not.toHaveProperty('targetKw');
+    expect(withPanel({ panelCount: 1 }, panel(400))).toMatchObject({
+      panelCount: 2,
+      targetKw: '0.8',
+    });
+  });
+});

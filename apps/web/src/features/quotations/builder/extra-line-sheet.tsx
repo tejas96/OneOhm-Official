@@ -8,6 +8,7 @@ import {
   SearchSelect,
   SegmentedControl,
   Sheet,
+  Switch,
   Textarea,
 } from '@oneohm/design-system/web';
 import { useQuery } from '@tanstack/react-query';
@@ -141,6 +142,14 @@ export function ExtraLineSheet({
           />
         </Field>
         <AmountFields draft={draft} picked={picked} patch={patch} error={error} />
+        {kind === 'gift' && (
+          <Switch
+            checked={draft.addToPrice}
+            onCheckedChange={(addToPrice) => patch({ addToPrice })}
+            label={t('addToPrice')}
+            description={t(draft.addToPrice ? 'addToPriceOn' : 'addToPriceOff')}
+          />
+        )}
         {takesReason(kind) && (
           <Field
             label={t('reason')}

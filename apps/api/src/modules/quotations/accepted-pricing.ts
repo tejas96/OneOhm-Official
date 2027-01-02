@@ -85,6 +85,7 @@ export async function acceptedPricing(
       key: quotationLines.key,
       unitPricePaise: quotationLines.unitPricePaise,
       unitCostPaise: quotationLines.unitCostPaise,
+      giftUnitPaise: quotationLines.giftUnitPaise,
       taxRateBp: quotationLines.taxRateBp,
       productId: quotationLines.productId,
     })

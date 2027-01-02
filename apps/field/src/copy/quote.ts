@@ -106,6 +106,7 @@ export const QUOTE = {
     reason: 'Reason',
     add: 'Add',
     free: 'Free',
+    included: 'Included',
     remove: (item: string) => `Remove ${item}`,
     optionalTitle: 'Optional items',
     optionalNote: 'Not in the total. The customer can ask to add them.',

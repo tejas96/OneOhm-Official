@@ -21,13 +21,16 @@ export function quotationNeeds(
     /** Every inverter model with how many. */
     readonly inverters: readonly InverterPick[];
     readonly batteryProductId: string | null;
+    readonly batteryQuantity: number;
   },
   stocked: readonly { key: string; productId: string | null; quantity: number }[],
 ) {
   return mergeNeeds([
     { productId: quotation.panelProductId, quantity: quotation.moduleCount },
     ...quotation.inverters.map((pick) => ({ productId: pick.productId, quantity: pick.quantity })),
-    ...(quotation.batteryProductId ? [{ productId: quotation.batteryProductId, quantity: 1 }] : []),
+    ...(quotation.batteryProductId
+      ? [{ productId: quotation.batteryProductId, quantity: quotation.batteryQuantity }]
+      : []),
     ...stocked.flatMap((line) =>
       line.productId && !isHeaderKey(line.key)
         ? [{ productId: line.productId, quantity: line.quantity }]

@@ -47,15 +47,16 @@ describe('inverter rows', () => {
     ).toEqual([{ productId: 'i5', quantity: 3 }]);
   });
 
-  it('suggests one inverter that fits, else several of the largest', () => {
+  it('suggests one inverter that fits, else the cheapest mix', () => {
     expect(suggestInverters(catalog, 4800, 'on_grid')).toEqual([
       { productId: 'i5', quantity: '1' },
     ]);
     expect(suggestInverters(catalog, 115_000, 'on_grid')).toEqual([
       { productId: 'i50', quantity: '2' },
-      { productId: 'i5', quantity: '3' },
+      { productId: 'i5', quantity: '1' },
     ]);
     expect(suggestInverters([], 5000, 'on_grid')).toEqual([]);
+    expect(suggestInverters(catalog, 0, 'on_grid')).toEqual([]);
   });
 
   it('adds up the AC rating of complete rows', () => {

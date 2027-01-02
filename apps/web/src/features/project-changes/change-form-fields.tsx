@@ -14,15 +14,14 @@ import { formatInr, formatKwp, formatWp } from '@oneohm/shared';
 import { Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { batteryLine, productOptions, useSearchWords, withHint } from '@/components/product-search';
+import { productOptions, useSearchWords } from '@/components/product-search';
+import { BatteryField } from '@/features/quotations/battery-field';
 import { ExtraLineSheet } from '@/features/quotations/builder/extra-line-sheet';
 import { type Catalog, inverterError } from '@/features/quotations/builder/system-fields';
 import { InverterRowsField } from '@/features/quotations/inverter-rows';
 import { dcCapacityWp } from '@/features/quotations/inverter-rows-state';
 import { useStructureOptions } from '@/features/quotations/structure-kinds';
 import type { ChangeDraft } from './change-draft';
-
-const NO_BATTERY = 'none';
 
 type Patch = (patch: Partial<ChangeDraft>) => void;
 
@@ -37,16 +36,18 @@ function ExtraLines({
   readonly onChange: (added: readonly ExtraLineInput[]) => void;
 }) {
   const t = useTranslations('scopeChanges.form');
-  const kindT = useTranslations('quotations.extras.kinds');
+  const extraT = useTranslations('quotations.extras');
   const [adding, setAdding] = useState(false);
   const row = (line: ExtraLineInput) => (
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
       <Badge variant="soft" className="py-0">
-        {kindT(line.kind)}
+        {extraT(`kinds.${line.kind}`)}
       </Badge>
       <span className="type-body-sm text-ink">{line.description}</span>
       <span className="font-mono text-[0.75rem] text-ink-faint">
-        {formatInr(Math.round(line.quantity * line.unitPricePaise))}
+        {line.kind === 'gift'
+          ? extraT(line.addToPrice ? 'included' : 'free')
+          : formatInr(Math.round(line.quantity * line.unitPricePaise))}
       </span>
     </span>
   );
@@ -169,23 +170,12 @@ export function ChangeFormFields({
         error={inverterError(errors)}
         needsBattery={draft.batteryProductId !== null}
       />
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field label={t('battery')} error={errors.batteryProductId}>
-          <SearchSelect
-            {...words}
-            value={draft.batteryProductId ?? NO_BATTERY}
-            onValueChange={(value) =>
-              patch({ batteryProductId: value === NO_BATTERY ? null : value })
-            }
-            options={[
-              { value: NO_BATTERY, label: t('noBattery') },
-              ...productOptions(catalog.batteries, (product) =>
-                withHint(product, batteryLine(product)),
-              ),
-            ]}
-          />
-        </Field>
-      </div>
+      <BatteryField
+        value={draft}
+        onChange={patch}
+        batteries={catalog.batteries}
+        error={errors.batteryProductId ?? errors.batteryQuantity}
+      />
       <ExtraLines
         kept={keptExtras}
         added={draft.newExtras}

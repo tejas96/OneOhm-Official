@@ -1,18 +1,12 @@
 import type {
   CostingDetailInput,
   ExtraLineInput,
-  Product,
   Property,
   QuotationDetail,
   QuotationInput,
 } from '@oneohm/api-contracts';
 import { rupeesToPaise } from '@oneohm/shared';
-import {
-  type InverterRow,
-  picksFromRows,
-  rowsFromInput,
-  suggestInverters,
-} from '../inverter-rows-state';
+import { type InverterRow, picksFromRows, rowsFromInput } from '../inverter-rows-state';
 import { builderProblems } from './builder-problems';
 
 export type SubsidyCategory = QuotationInput['subsidyCategory'];
@@ -30,10 +24,13 @@ export interface BuilderState {
   readonly households: string;
   readonly systemType: SystemType;
   readonly targetKw: string;
+  /** Panels counted by hand; null while the size decides how many. */
+  readonly panelCount: number | null;
   readonly panelProductId: string | null;
   /** One row per inverter model with how many; the first is the main one. */
   readonly inverters: readonly InverterRow[];
   readonly batteryProductId: string | null;
+  readonly batteryQuantity: number;
   readonly structureType: StructureType;
   readonly floors: string;
   readonly distanceKm: string;
@@ -42,7 +39,10 @@ export interface BuilderState {
   readonly discountRupees: string;
   /** Optional items, gifts, site charges and adjustments, each complete as added. */
   readonly extras: readonly ExtraLineInput[];
-  /** Set once sales picks a product by hand; until then the builder suggests one. */
+  /**
+   * Set once sales picks by hand; until then the builder suggests. For inverters this is
+   * the Manual side of the Auto / Manual switch.
+   */
   readonly inverterChosen: boolean;
   readonly panelChosen: boolean;
   /** Measured runs, structure, crew and visits; null means the site type's defaults. */
@@ -58,9 +58,11 @@ export const EMPTY_BUILDER: BuilderState = {
   households: '',
   systemType: 'on_grid',
   targetKw: '',
+  panelCount: null,
   panelProductId: null,
   inverters: [],
   batteryProductId: null,
+  batteryQuantity: 1,
   structureType: 'rcc_elevated',
   floors: '1',
   distanceKm: '0',
@@ -95,9 +97,11 @@ export function fromQuotation(quotation: QuotationDetail): BuilderState {
     households: input.households ? String(input.households) : '',
     systemType: input.systemType,
     targetKw: String(input.targetWp / 1000),
+    panelCount: null,
     panelProductId: input.panelProductId,
     inverters: rowsFromInput(input),
     batteryProductId: input.batteryProductId ?? null,
+    batteryQuantity: input.batteryQuantity ?? 1,
     structureType: input.structureType,
     floors: String(input.floors),
     distanceKm: String(input.distanceKm),
@@ -147,6 +151,7 @@ export function toInput(state: BuilderState): QuotationInput | null {
     panelProductId: state.panelProductId,
     inverters,
     batteryProductId: battery,
+    batteryQuantity: battery ? state.batteryQuantity : 1,
     structureType: state.structureType,
     floors,
     distanceKm,
@@ -156,13 +161,4 @@ export function toInput(state: BuilderState): QuotationInput | null {
     extras: [...state.extras],
     costing: state.costing,
   };
-}
-
-/** The inverters suggested for the size typed; several of the largest when one is not enough. */
-export function suggestInverter(
-  inverters: readonly Product[],
-  targetKw: string,
-  systemType: SystemType,
-): InverterRow[] {
-  return suggestInverters(inverters, (positive(targetKw) ?? 0) * 1000, systemType);
 }

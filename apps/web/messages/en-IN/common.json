@@ -190,5 +190,10 @@
     "title": "You can't open {tab}",
     "body": "Your role does not include it. Ask an admin if you need it.",
     "action": "Go to {tab}"
+  },
+  "countStepper": {
+    "less": "One less: {item}",
+    "more": "One more: {item}",
+    "range": "From {min} to {max}"
   }
 }

@@ -1,5 +1,6 @@
 import {
   type AnyPgColumn,
+  boolean,
   doublePrecision,
   index,
   integer,
@@ -52,6 +53,8 @@ export const quotations = pgTable(
       .notNull()
       .references(() => products.id),
     batteryProductId: uuid('battery_product_id').references(() => products.id),
+    /** How many of the battery; means nothing without one. */
+    batteryQuantity: integer('battery_quantity').notNull().default(1),
     /** A structure kind key from the rate card (built-in or added in Settings → Rate card). */
     structureType: text('structure_type').notNull(),
     floors: integer('floors').notNull(),
@@ -126,6 +129,10 @@ export const quotationLines = pgTable(
     reason: text('reason'),
     /** The catalog product an optional item or gift was picked from, if any. */
     productId: uuid('product_id').references(() => products.id),
+    /** A gift whose cost the price carries; the customer reads "Included", never an amount. */
+    addToPrice: boolean('add_to_price').notNull().default(false),
+    /** The part of this line's rate that pays for such gifts (0 on most quotations). */
+    giftUnitPaise: money('gift_unit_paise').notNull().default(0),
   },
   (table) => [index('quotation_lines_quotation_idx').on(table.quotationId)],
 );
