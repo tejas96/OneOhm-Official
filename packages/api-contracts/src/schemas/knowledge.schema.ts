@@ -43,6 +43,8 @@ export const listedFileSchema = knowledgeFileSchema.extend({
 export type ListedFile = z.infer<typeof listedFileSchema>;
 
 export const knowledgeFilesQuerySchema = z.object({
+  /** Just this file, for a link that opens it. */
+  id: idSchema.optional(),
   q: z.string().trim().max(100).optional(),
   department: knowledgeDepartmentSchema.optional(),
   /** Files of the guides that help on this screen. */

@@ -72,6 +72,7 @@ describe('Knowledge files', () => {
       { id: draft.id, title: 'With files' },
     ]);
     expect(files.some((file) => file.id === picture.id)).toBe(false);
+    expect(await listed(sales, `?id=${paper.id}`)).toEqual([paper.id]);
     expect(await listed(sales, '?screen=leads')).toContain(paper.id);
     expect(await listed(sales, '?screen=finance')).not.toContain(paper.id);
   });

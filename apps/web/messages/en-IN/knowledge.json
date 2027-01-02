@@ -1,0 +1,123 @@
+{
+  "knowledge": {
+    "title": "Knowledge centre",
+    "loading": "Opening the Knowledge centre…",
+    "home": {
+      "title": "How do I…?",
+      "intro": "Guides, steps and files for every team. Search, or pick your department.",
+      "newGuide": "New guide",
+      "uploadFile": "Upload file",
+      "search": "Search guides and files",
+      "searchPlaceholder": "Search — try “create quotation”",
+      "clear": "Clear the search",
+      "popularSearch": "People often look for",
+      "startHere": "Start here",
+      "startHereFor": "Start here · for {department}",
+      "departments": "Browse by department",
+      "popular": "Most read this month",
+      "recent": "Recently added",
+      "emptyTitle": "The first guides are on the way",
+      "emptyBody": "No guide is published yet. Ask for the one you need most.",
+      "emptyWriter": "No guide is published yet. Write the first one.",
+      "noPopular": "No one has read a guide this month yet."
+    },
+    "views": {
+      "label": "What to show",
+      "guides": "Guides",
+      "drafts": "Drafts",
+      "archive": "Archive",
+      "requests": "Requests"
+    },
+    "results": {
+      "guides": "Guides",
+      "files": "Files and videos",
+      "none": "Nothing matches “{query}”",
+      "noneBody": "Try fewer or other words, or ask for a guide."
+    },
+    "drafts": {
+      "empty": "No drafts",
+      "emptyBody": "A guide you write stays here until you publish it.",
+      "untitled": "Untitled guide"
+    },
+    "archive": {
+      "empty": "Nothing in the archive",
+      "emptyBody": "A guide you take away from readers moves here. You can bring it back."
+    },
+    "requests": {
+      "empty": "No open requests",
+      "emptyBody": "When someone cannot find a guide and asks for it, you see it here.",
+      "askedBy": "{name} · {date}",
+      "someone": "Someone who left",
+      "done": "Done",
+      "doneToast": "Request closed",
+      "failed": "The request was not closed"
+    },
+    "ask": {
+      "title": "Can’t find it?",
+      "body": "Ask for a guide. The people who write guides get your request.",
+      "open": "Request a guide",
+      "dialogTitle": "Request a guide",
+      "dialogBody": "Write what you want to do. For example: how to change the address of a project.",
+      "label": "What do you need help with?",
+      "send": "Send request",
+      "cancel": "Cancel",
+      "sent": "Request sent",
+      "sentBody": "The people who write guides can see it now."
+    },
+    "departments": {
+      "sales": { "name": "Sales", "about": "Leads, surveys, quotations" },
+      "projects": { "name": "Projects", "about": "Install, material, handover" },
+      "discom": { "name": "DISCOM", "about": "Net metering, subsidy, papers" },
+      "service": { "name": "Service", "about": "Tickets, visits, AMC" },
+      "finance": { "name": "Finance", "about": "Payments, bills, GST" },
+      "inventory": { "name": "Inventory", "about": "Stock, purchase, returns" },
+      "team_hr": { "name": "Team & HR", "about": "Attendance, leave, rewards" },
+      "using_oneohm": { "name": "Using OneOhm", "about": "Every screen, step by step" }
+    },
+    "counts": {
+      "guides": "{count, plural, one {# guide} other {# guides}}",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "videos": "{count, plural, one {# video} other {# videos}}",
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "reads": "{count, plural, one {# read} other {# reads}}",
+      "minRead": "{count} min read",
+      "minVideo": "{count} min"
+    },
+    "department": {
+      "search": "Search in {department}",
+      "tabs": "What to show",
+      "guides": "Guides",
+      "files": "Files",
+      "videos": "Videos",
+      "screens": "Show guides for",
+      "allScreens": "All topics",
+      "noGuides": "No guides here yet",
+      "noFiles": "No files here yet",
+      "noVideos": "No videos here yet",
+      "emptyBody": "Ask for the one you need."
+    },
+    "file": {
+      "kinds": {
+        "guide": "GUIDE",
+        "file": "File",
+        "video": "Video"
+      },
+      "usedIn": "{count, plural, one {used in # guide} other {used in # guides}}",
+      "added": "{size} · added {date}",
+      "addedBy": "{size} · added {date} by {name}",
+      "download": "Download",
+      "openFull": "Open full screen",
+      "usedInTitle": "Used in",
+      "pdfLoading": "Opening the PDF…",
+      "noInline": "This file cannot show here. Download it to open it.",
+      "gone": "This file is not here any more",
+      "goneBody": "It was removed, or it is not for your role.",
+      "remove": "Remove",
+      "removeTitle": "Remove this file?",
+      "removeBody": "People cannot open it any more. You can upload it again later.",
+      "keep": "Keep it",
+      "removed": "File removed",
+      "removeFailed": "The file was not removed"
+    }
+  }
+}

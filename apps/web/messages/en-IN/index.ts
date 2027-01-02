@@ -13,6 +13,7 @@ import discomSetup from './discom-setup.json';
 import documents from './documents.json';
 import finance from './finance.json';
 import inventory from './inventory.json';
+import knowledge from './knowledge.json';
 import leads from './leads.json';
 import lists from './lists.json';
 import liveMap from './live-map.json';
@@ -61,6 +62,7 @@ const messages = {
   ...finance,
   ...discom,
   ...discomSetup,
+  ...knowledge,
   ...leads,
   ...lists,
   ...liveMap,

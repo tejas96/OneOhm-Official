@@ -1,6 +1,7 @@
 import type { Capability } from '@oneohm/domain';
 import {
   Award,
+  BookOpen,
   Boxes,
   CalendarClock,
   ChartColumn,
@@ -32,6 +33,8 @@ export interface NavItem {
   readonly requires?: readonly Capability[];
   /** Also shown to anyone someone reports to (the live map). */
   readonly orHasReports?: boolean;
+  /** For OneOhm's own people only: partners and resellers do not see it. */
+  readonly staffOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -186,6 +189,13 @@ export const NAVIGATION: readonly NavGroup[] = [
   {
     key: null,
     items: [
+      {
+        key: 'knowledge',
+        href: '/knowledge',
+        icon: BookOpen,
+        built: true,
+        staffOnly: true,
+      },
       {
         key: 'settings',
         href: '/settings',

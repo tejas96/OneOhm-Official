@@ -13,6 +13,7 @@ describe('hrefOf', () => {
     // An employee's bank details have no vendor or crew page: Finance → Payables opens.
     expect(hrefOf({ subject: null, kind: 'payee_bank_changed' })).toBe('/finance?tab=payables');
     expect(hrefOf({ subject: null, kind: 'job_failed' })).toBe('/settings?tab=automation');
+    expect(hrefOf({ subject: null, kind: 'knowledge_requested' })).toBe('/knowledge?tab=requests');
     expect(hrefOf({ subject: null, kind: 'something_else' })).toBe('/');
   });
 
