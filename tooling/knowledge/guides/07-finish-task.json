@@ -1,0 +1,44 @@
+{
+  "title": "Do and finish a project task",
+  "department": "projects",
+  "screen": "projects",
+  "summary": "Start a task, add the photos and the facts, and send it for approval.",
+  "pinned": false,
+  "beforeStart": ["The task is yours", "A phone with a camera, if the task needs photos"],
+  "steps": [
+    {
+      "title": "Open Today and press the task",
+      "body": "Your tasks are under “My work”. You can also open a project and press the Tasks tab.",
+      "picture": "today-tasks.png"
+    },
+    {
+      "title": "Press “Start”",
+      "body": "Now the team sees that you work on it.",
+      "tip": "If you see no “Start” button, look at “Waiting for”. Another task must finish first.",
+      "picture": "task-started.png"
+    },
+    {
+      "title": "Do the checklist",
+      "body": "Tick each line when it is done. Press “Add photos or PDF” for the photos."
+    },
+    {
+      "title": "Press “Complete” and fill in the details",
+      "body": "Some tasks ask for facts, such as the cable length. The required ones have the word “required”.",
+      "picture": "task-complete.png"
+    },
+    {
+      "title": "Press “Send for approval” or “Mark complete”",
+      "body": "A task that needs approval goes to its reviewer. You cannot approve your own work."
+    },
+    {
+      "title": "If you must wait, press “Mark as waiting”",
+      "body": "The button is in the menu with three dots. Pick who you wait for: our team, the customer, the bank or the DISCOM.",
+      "tip": "Waiting time for a customer, bank or DISCOM does not count as the time of our team."
+    },
+    {
+      "title": "Managers: approve the work",
+      "body": "Open Today and press “Waiting for my approval”. Press “Open” to check the photos and the facts. Then press “Approve”.",
+      "picture": "approvals.png"
+    }
+  ]
+}

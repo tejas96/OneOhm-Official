@@ -1,0 +1,39 @@
+{
+  "title": "Follow up a lead and book a site survey",
+  "department": "sales",
+  "screen": "leads",
+  "summary": "Write down each call, set the next one, and book the day of the site visit.",
+  "pinned": false,
+  "beforeStart": ["The lead is in OneOhm"],
+  "steps": [
+    {
+      "title": "Open the lead",
+      "body": "Open Leads. Today’s follow-ups come first, then the missed ones. Press a name to open the lead."
+    },
+    {
+      "title": "Write what happened",
+      "body": "In “Log what happened”, pick Call, Visit, WhatsApp or Note. Write one or two lines about the talk.",
+      "picture": "lead-log.png"
+    },
+    {
+      "title": "Set the next follow-up and press “Save”",
+      "body": "Pick a day in “Next follow-up” and write the next step. The first call also moves the lead from New to Contacted.",
+      "tip": "Never leave a lead without a next day. A lead with no day gets lost."
+    },
+    {
+      "title": "Book the site survey",
+      "body": "In “Site survey visit”, pick a day and a time. Press “Book”. The stage moves to Survey booked.",
+      "tip": "Press “Ask the customer to pick a day” if you want the customer to choose.",
+      "warning": "Read the yellow note, if there is one. It says that the customer gets no WhatsApp message. Then call the customer and tell them the day.",
+      "picture": "lead-booked.png"
+    },
+    {
+      "title": "After the visit, press “Mark done”",
+      "body": "Or log a Visit and write what you saw on the site."
+    },
+    {
+      "title": "If the customer says no, press “Mark as lost”",
+      "body": "The button is in the Stage card on the right."
+    }
+  ]
+}

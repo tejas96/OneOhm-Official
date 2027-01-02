@@ -1,0 +1,40 @@
+{
+  "title": "Create a lead",
+  "department": "sales",
+  "screen": "leads",
+  "summary": "Save a new enquiry with a phone number, a town and a day for the next call.",
+  "pinned": true,
+  "beforeStart": [
+    "The name of the person",
+    "Their 10-digit mobile number",
+    "Their town or village"
+  ],
+  "steps": [
+    {
+      "title": "Open Leads and press “New lead”",
+      "body": "Open Leads in the menu. The “New lead” button is at the top right.",
+      "picture": "lead-list.png"
+    },
+    {
+      "title": "Fill in the name, the number and the town",
+      "body": "These three are required. The mobile number has 10 digits.",
+      "tip": "If this number already has an open lead, OneOhm tells you. Open that lead. Do not make a second one.",
+      "picture": "lead-new.png"
+    },
+    {
+      "title": "Say where the lead came from",
+      "body": "Pick the site type: Residential, Housing society or Commercial. Then pick a value in “Came from”. If a customer sent them, write the referral code."
+    },
+    {
+      "title": "Set the next follow-up",
+      "body": "Pick a day in “Follow up on”. Write what you will do in “Next step”. Pick Hot, Warm or Cold.",
+      "tip": "If the person wants a loan, turn on “Wants a loan”. The loan team then sees the lead early.",
+      "picture": "lead-filled.png"
+    },
+    {
+      "title": "Press “Add lead”",
+      "body": "The page of the new lead opens. Its next follow-up is on the right.",
+      "picture": "lead-page.png"
+    }
+  ]
+}

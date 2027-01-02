@@ -1,0 +1,47 @@
+{
+  "title": "File a net-metering application",
+  "department": "discom",
+  "screen": "discom",
+  "summary": "Apply on the DISCOM portal, save the number, and follow up until you get the sanction.",
+  "pinned": true,
+  "beforeStart": [
+    "The bill check is done: consumer number, name and sanctioned load",
+    "Your sign-in for the DISCOM portal",
+    "The application receipt as a PDF or photo"
+  ],
+  "steps": [
+    {
+      "title": "Open the task “Apply for net metering”",
+      "body": "Open the project and press the Tasks tab. The task is under Net metering. Press “Start”.",
+      "tip": "If the task says “Waiting for”, finish the bill check first."
+    },
+    {
+      "title": "Apply on the portal of the DISCOM",
+      "body": "Do this on the website of the DISCOM. Save the receipt and write down the application number."
+    },
+    {
+      "title": "Press “Complete” and save the number",
+      "body": "Write the DISCOM application number. Add the receipt. Press “Mark complete”.",
+      "warning": "The task needs the document. Without it, OneOhm does not close the task.",
+      "picture": "discom-complete.png"
+    },
+    {
+      "title": "Open the sanction task and press “Start”",
+      "body": "The next task is the sanction for net metering. The DISCOM must now do its part."
+    },
+    {
+      "title": "Press “Mark as waiting”",
+      "body": "It is in the menu with three dots. Pick “DISCOM” and write what you wait for.",
+      "picture": "discom-waiting.png"
+    },
+    {
+      "title": "Follow up from the DISCOM desk",
+      "body": "Open DISCOM in the menu. The oldest work is first. Press “Follow up”, write the note and the next day, and press “Save follow-up”.",
+      "picture": "discom-follow-up.png"
+    },
+    {
+      "title": "When the letter comes, complete the task",
+      "body": "Write the sanction number and the date. Attach the letter. Then the next task opens."
+    }
+  ]
+}
