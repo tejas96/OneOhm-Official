@@ -150,7 +150,10 @@ Every night at 02:00 IST the systemd timer `oneohm-backup.timer` runs
    `oneohm-prod-server` + policy `oneohm-prod-server-backups` allow only this bucket and the
    `oneohm_backup` metric.
 4. Posts metric `oneohm_backup/backup_success` (1 or 0). Alarm `oneohm-backup-missing` emails
-   topic `oneohm-alerts` when it is 0, or missing for 26 hours.
+   topic `oneohm-alerts` when it is 0, or missing for about 25 hours. Rule 1 is
+   `backup_success[1d]{host = "oneohm-prod-01"}.absent(3d)` with a 60-minute trigger delay.
+   The `[1d]` interval sets the wait; `absent(3d)` only sets how long Oracle keeps watching.
+   (`[1h]...absent(26h)` was wrong: it fired 1 hour after every good backup.)
 
 The unit files are in `infrastructure/systemd/` (install with `sudo cp` + `systemctl enable --now oneohm-backup.timer`).
 
@@ -173,7 +176,7 @@ OCI alarms (compartment `oneohm-prod`) email topic **`oneohm-alerts`** (subscrib
 | `oneohm-site-down` (critical) | `site_up` < 1 for 10 min |
 | `oneohm-server-silent` (critical) | no health report for 15 min (VM down) |
 | `oneohm-service-down` (critical) | any of the 7 containers not running for 10 min |
-| `oneohm-backup-missing` (critical) | nightly backup failed, or no success for 26 h |
+| `oneohm-backup-missing` (critical) | nightly backup failed, or no success for about 25 h |
 | `oneohm-disk-high` (warning) | disk > 80% for 15 min |
 | `oneohm-memory-high` (warning) | memory > 90% for 30 min |
 | `oneohm-tls-expiring` (warning) | certificate expires in < 14 days |
