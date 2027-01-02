@@ -35,6 +35,13 @@ describe('universal search scope', () => {
     expect(types).not.toContain('contractors');
   });
 
+  it('finds guides for all staff, never for partners and resellers', () => {
+    for (const role of ['sales', 'accounts', 'execution'])
+      expect(searchableTypes(searcher(role), SEARCH_TYPES)).toContain('guides');
+    for (const role of ['reseller', 'ic_partner'])
+      expect(searchableTypes(searcher(role), SEARCH_TYPES)).not.toContain('guides');
+  });
+
   it('searches only the kinds asked for', () => {
     const asked = ['projects', 'tasks'] as const;
     expect(searchableTypes(searcher('execution'), asked)).toEqual(['projects', 'tasks']);

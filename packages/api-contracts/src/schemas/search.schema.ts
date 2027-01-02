@@ -13,6 +13,7 @@ export const SEARCH_TYPES = [
   'documents',
   'contractors',
   'vendors',
+  'guides',
 ] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 

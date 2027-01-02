@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { GuideCard, GuideDetail, KnowledgeHome, Page } from '@oneohm/api-contracts';
+import type {
+  GuideCard,
+  GuideDetail,
+  KnowledgeHome,
+  Page,
+  SearchResult,
+} from '@oneohm/api-contracts';
 import { todayIn } from '@oneohm/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb, rows } from '../support/db';
@@ -52,6 +58,13 @@ describe('Knowledge guides', () => {
     const related = (await sales.get<GuideDetail>(`/knowledge/guides/${open.id}`)).related;
     expect(titles({ items: related })).not.toContain(hidden.title);
     expect(JSON.stringify(await sales.get('/knowledge'))).not.toContain(hidden.title);
+
+    const found = (who: Session) =>
+      who
+        .get<SearchResult>('/search?q=secret%20margin')
+        .then((result) => result.hits.filter((hit) => hit.type === 'guides').map((hit) => hit.id));
+    expect(await found(sales)).toEqual([]);
+    expect(await found(accounts)).toEqual([hidden.id]);
 
     // The people it is for do see it, and it starts their page.
     const home = await accounts.get<KnowledgeHome>('/knowledge');

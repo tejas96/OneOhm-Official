@@ -5,8 +5,9 @@ import type { KnowledgeScreen } from '@oneohm/domain';
 import { ArrowLeft, ArrowRight, BookOpen, ExternalLink, SearchX } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ListSkeleton, LoadError } from '@/components/query-state';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { FileList } from '../file-list';
 import { GuideBody } from '../guide-body';
 import { GuideFeedback } from '../guide-feedback';
@@ -36,7 +37,7 @@ export function HelpSheet({ screen, open, onOpenChange }: HelpSheetProps) {
   const nav = useTranslations('nav.items');
   const [guideId, setGuideId] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
-  const search = useSettled(typed.trim());
+  const search = useDebouncedValue(typed.trim(), 300);
   // The next time starts with this screen's guides again.
   const closed = () => {
     setGuideId(null);
@@ -177,14 +178,4 @@ function HelpGuide({ id }: { readonly id: string }) {
       <GuideFeedback helpful={guide.helpful} onAnswer={progress.answer} />
     </article>
   );
-}
-
-/** The search after a short pause, so each key does not ask the server. */
-function useSettled(value: string): string {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(value), value ? 300 : 0);
-    return () => window.clearTimeout(timer);
-  }, [value]);
-  return settled;
 }

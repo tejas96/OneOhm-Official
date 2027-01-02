@@ -27,6 +27,7 @@ const RULES: Readonly<Record<SearchType, (searcher: Searcher) => boolean>> = {
   contractors: (s) => has(s, 'contractors.manage'),
   vendors: (s) =>
     has(s, 'inventory.view', 'inventory.manage', 'procurement.manage', 'dispatch.manage'),
+  guides: (s) => s.kind === 'staff',
 };
 
 /** The asked-for kinds this person may search, in the order results show. */
