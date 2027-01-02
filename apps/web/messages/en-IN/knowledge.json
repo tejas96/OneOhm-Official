@@ -272,6 +272,16 @@
         "look": "See their version",
         "toast": "Go to the top of the page and pick a version."
       },
+      "held": {
+        "published": {
+          "title": "This guide is live now",
+          "body": "Someone published it while you were writing. Your words are not sent yet. Check them, and who can see the guide. Then press “Save changes”."
+        },
+        "archived": {
+          "title": "This guide is in the archive now",
+          "body": "Someone took it away from readers while you were writing. Press “Save draft” to keep your words in the archive."
+        }
+      },
       "steps": {
         "title": "Steps",
         "hint": "Drag to change the order",

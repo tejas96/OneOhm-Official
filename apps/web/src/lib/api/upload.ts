@@ -32,6 +32,8 @@ function send<T>(
   onProgress?: (fraction: number) => void,
   signal?: AbortSignal,
 ): Promise<T> {
+  // Cancelled while its length was still being read: the listener below would miss that.
+  if (signal?.aborted) return Promise.reject(networkError());
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) if (value) form.append(key, value);
   form.append('file', file, file.name);

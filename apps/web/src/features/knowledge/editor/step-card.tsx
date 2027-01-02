@@ -16,6 +16,7 @@ import {
 import { useTranslations } from 'next-intl';
 import type { ClipboardEvent } from 'react';
 import { knowledgeFileUrl } from '../use-knowledge';
+import { picturesIn } from './paste-pictures';
 import { ACCEPT, PickButton } from './pick-files';
 import { UploadRow } from './upload-row';
 import type { Upload, UploadsStore } from './uploads-store';
@@ -42,9 +43,7 @@ export function StepCard(props: StepCardProps) {
   const drop = useDroppable({ id: step.id });
   const from = drop.active ? Number(drop.active.data.current?.index) : index;
   const paste = (event: ClipboardEvent) => {
-    const pictures = [...event.clipboardData.files].filter((file) =>
-      file.type.startsWith('image/'),
-    );
+    const pictures = picturesIn(event.clipboardData);
     if (pictures.length === 0) return;
     event.preventDefault();
     onPicture(pictures);

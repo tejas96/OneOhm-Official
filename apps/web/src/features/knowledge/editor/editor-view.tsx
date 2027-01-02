@@ -23,7 +23,7 @@ import { EditorSide } from './editor-side';
 import { FilesEditor, VideoEditor } from './files-editor';
 import { emptyDraft, readyList } from './guide-draft';
 import { GuidePreview } from './guide-preview';
-import { StaleNotice } from './stale-notice';
+import { HeldNotice, StaleNotice } from './stale-notice';
 import { StepsEditor } from './steps-editor';
 import { type GuideEditor, useGuideEditor } from './use-guide-editor';
 
@@ -166,6 +166,7 @@ function Editor({
           </>
         }
       />
+      {state.held && <HeldNotice held={state.held} />}
       {state.stale ? <StaleNotice editor={editor} /> : <FormError message={state.error} />}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-5">
