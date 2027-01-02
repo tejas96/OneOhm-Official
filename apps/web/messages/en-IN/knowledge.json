@@ -65,14 +65,38 @@
       "sentBody": "The people who write guides can see it now."
     },
     "departments": {
-      "sales": { "name": "Sales", "about": "Leads, surveys, quotations" },
-      "projects": { "name": "Projects", "about": "Install, material, handover" },
-      "discom": { "name": "DISCOM", "about": "Net metering, subsidy, papers" },
-      "service": { "name": "Service", "about": "Tickets, visits, AMC" },
-      "finance": { "name": "Finance", "about": "Payments, bills, GST" },
-      "inventory": { "name": "Inventory", "about": "Stock, purchase, returns" },
-      "team_hr": { "name": "Team & HR", "about": "Attendance, leave, rewards" },
-      "using_oneohm": { "name": "Using OneOhm", "about": "Every screen, step by step" }
+      "sales": {
+        "name": "Sales",
+        "about": "Leads, surveys, quotations"
+      },
+      "projects": {
+        "name": "Projects",
+        "about": "Install, material, handover"
+      },
+      "discom": {
+        "name": "DISCOM",
+        "about": "Net metering, subsidy, papers"
+      },
+      "service": {
+        "name": "Service",
+        "about": "Tickets, visits, AMC"
+      },
+      "finance": {
+        "name": "Finance",
+        "about": "Payments, bills, GST"
+      },
+      "inventory": {
+        "name": "Inventory",
+        "about": "Stock, purchase, returns"
+      },
+      "team_hr": {
+        "name": "Team & HR",
+        "about": "Attendance, leave, rewards"
+      },
+      "using_oneohm": {
+        "name": "Using OneOhm",
+        "about": "Every screen, step by step"
+      }
     },
     "counts": {
       "guides": "{count, plural, one {# guide} other {# guides}}",
@@ -118,6 +142,47 @@
       "keep": "Keep it",
       "removed": "File removed",
       "removeFailed": "The file was not removed"
+    },
+    "guide": {
+      "pageTitle": "Guide",
+      "beforeStart": "Before you start",
+      "files": "Files with this guide",
+      "progress": "Your progress",
+      "related": "Related",
+      "openScreen": "Open {screen}",
+      "markDone": "Mark done",
+      "markStep": "Mark step {number} done",
+      "done": "Done",
+      "untitledStep": "Step {number}",
+      "pictureOf": "Picture for: {title}",
+      "pictureFailed": "The picture of this step did not open.",
+      "videoFailed": "This video cannot play here. Download it to watch it.",
+      "tip": "Tip.",
+      "warning": "Careful.",
+      "updated": "Updated {date}",
+      "updatedBy": "Updated {date} by {name}",
+      "copyLink": "Copy link",
+      "copied": "Link copied",
+      "copyFailed": "The link was not copied",
+      "edit": "Edit",
+      "restore": "Bring back as draft",
+      "restored": "The guide is a draft again",
+      "notSaved": "This was not saved",
+      "gone": "This guide is not here",
+      "goneBody": "It was taken away, or it is not for your role. You can ask for the guide you need.",
+      "status": {
+        "draft": "Draft",
+        "archived": "In the archive"
+      },
+      "feedback": {
+        "label": "Feedback",
+        "ask": "Was this guide helpful?",
+        "yes": "Yes",
+        "no": "No",
+        "thanksYes": "Thanks. Glad it helped.",
+        "thanksNo": "Thanks. The editor can now improve this guide.",
+        "change": "Change my answer"
+      }
     }
   }
 }

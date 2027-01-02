@@ -3,13 +3,13 @@
 import { cn, EmptyState, PageHeader, pageEnter, TabPanel, Tabs } from '@oneohm/design-system/web';
 import type { KnowledgeDepartment } from '@oneohm/domain';
 import { KNOWLEDGE_SCREENS } from '@oneohm/domain';
-import { ChevronRight, SearchX } from 'lucide-react';
+import { SearchX } from 'lucide-react';
 import { motion } from 'motion/react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { BlockedPage } from '@/components/query-state';
 import { useChoiceParam } from '@/lib/use-choice-param';
 import { useSearchParam } from '@/lib/use-search-param';
+import { Crumbs } from './crumbs';
 import { DEPARTMENT_LOOK } from './department-look';
 import { FileList } from './file-list';
 import { FilePreview } from './file-preview';
@@ -29,30 +29,6 @@ export function DepartmentView({ department }: { readonly department: KnowledgeD
     <DepartmentContent department={department} />
   ) : (
     <BlockedPage title={t('title')} />
-  );
-}
-
-/** Where the person is: the centre, then the department. */
-export function Crumbs({
-  department,
-}: {
-  readonly department?: KnowledgeDepartment | null | undefined;
-}) {
-  const t = useTranslations('knowledge');
-  return (
-    <nav aria-label={t('title')} className="flex flex-wrap items-center gap-1.5 type-body-sm">
-      <Link href="/knowledge" className="text-accent hover:underline">
-        {t('title')}
-      </Link>
-      {department && (
-        <>
-          <ChevronRight aria-hidden className="size-3.5 text-ink-faint" />
-          <Link href={`/knowledge/${department}`} className="text-accent hover:underline">
-            {t(`departments.${department}.name`)}
-          </Link>
-        </>
-      )}
-    </nav>
   );
 }
 
