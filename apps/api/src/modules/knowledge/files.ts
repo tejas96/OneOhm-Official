@@ -86,7 +86,10 @@ async function readFile(db: Database, id: string): Promise<KnowledgeFile> {
   return fileOf(row);
 }
 
-/** Files people can look for: added on their own, or listed by a guide the person may read. */
+/**
+ * Files people can look for: added on their own, or listed by a guide the person may read.
+ * One file asked for by its id is given to everyone who may open it.
+ */
 export async function listFiles(
   db: Database,
   actor: Actor,
@@ -109,9 +112,10 @@ export async function listFiles(
     .leftJoin(users, eq(users.id, knowledgeFiles.uploadedByUserId))
     .where(
       and(
-        query.id ? eq(knowledgeFiles.id, query.id) : undefined,
         isNull(knowledgeFiles.archivedAt),
-        or(mayFind(actor), inGuides()),
+        query.id
+          ? and(eq(knowledgeFiles.id, query.id), canOpenFile(actor))
+          : or(mayFind(actor), inGuides()),
         query.department
           ? sql`${query.department} IN (SELECT d."place" FROM ${departmentsOfFile(actor)} d)`
           : undefined,

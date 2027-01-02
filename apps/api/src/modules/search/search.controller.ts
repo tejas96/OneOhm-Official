@@ -7,6 +7,7 @@ import { searchWords } from '../../common/paging';
 import { DATABASE, type Database } from '../../config/core.module';
 import { apiContract } from '../../contract';
 import type { Finder } from './search-hit';
+import { findGuides } from './search-knowledge';
 import { findContractors, findVendors } from './search-parties';
 import { findCustomers, findLeads, findProjects, findQuotations } from './search-sales';
 import { searchableTypes } from './search-scope';
@@ -23,6 +24,7 @@ const FINDERS: Readonly<Record<SearchType, Finder>> = {
   documents: findDocuments,
   contractors: findContractors,
   vendors: findVendors,
+  guides: findGuides,
 };
 
 /**

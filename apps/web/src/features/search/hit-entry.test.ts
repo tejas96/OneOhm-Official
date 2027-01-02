@@ -26,6 +26,10 @@ describe('hrefOf', () => {
     expect(hrefOf(hit({ type: 'tasks' }))).toBe('/command-center/tasks?task=h1');
   });
 
+  it('opens a guide on its own page', () => {
+    expect(hrefOf(hit({ type: 'guides' }))).toBe('/knowledge/guides/h1');
+  });
+
   it('opens a vendor file on the vendor Papers tab', () => {
     expect(hrefOf(hit({ type: 'documents', parent: { type: 'vendors', id: 'v1' } }))).toBe(
       '/inventory/vendors/v1?tab=papers',

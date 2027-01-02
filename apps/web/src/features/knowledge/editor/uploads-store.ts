@@ -39,7 +39,9 @@ function wrongSort(target: UploadTarget, type: string): Upload['problem'] {
 
 function problemOf(file: File, target: UploadTarget): Upload['problem'] {
   if (file.size === 0) return 'empty';
-  return file.size > MAX_KNOWLEDGE_BYTES ? 'tooBig' : wrongSort(target, file.type);
+  if (file.size > MAX_KNOWLEDGE_BYTES) return 'tooBig';
+  // Windows does not know every type by name; the server looks inside the file.
+  return file.type === '' ? null : wrongSort(target, file.type);
 }
 
 const samePlace = (a: UploadTarget, b: UploadTarget) =>
@@ -113,29 +115,44 @@ export function createUploads({
     next();
   };
 
+  const stop = () => {
+    const stopped = [...running.values()];
+    running.clear();
+    // The waiting ones go first, or a free place would start them.
+    set([]);
+    for (const controller of stopped) controller.abort();
+  };
+
+  const add = (files: Iterable<File>, target: UploadTarget) => {
+    for (const upload of uploads) if (samePlace(upload.target, target)) cancel(upload.key);
+    const added = Array.from(files).map((file): Upload => {
+      count += 1;
+      const problem = problemOf(file, target);
+      return {
+        key: `upload-${count}`,
+        file,
+        target,
+        progress: 0,
+        problem,
+        error: null,
+        retryable: false,
+      };
+    });
+    set([...uploads, ...added]);
+    next();
+  };
+
   return {
     get: () => uploads,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    add(files: Iterable<File>, target: UploadTarget) {
-      for (const upload of uploads) if (samePlace(upload.target, target)) cancel(upload.key);
-      const added = Array.from(files).map((file): Upload => {
-        count += 1;
-        const problem = problemOf(file, target);
-        return {
-          key: `upload-${count}`,
-          file,
-          target,
-          progress: 0,
-          problem,
-          error: null,
-          retryable: false,
-        };
-      });
-      set([...uploads, ...added]);
-      next();
+    add,
+    /** This file and no other: a second press starts it again, and never sends it twice. */
+    only(file: File, target: UploadTarget) {
+      stop();
+      add([file], target);
     },
     retry(key: string) {
       change(key, { error: null, progress: 0 });
@@ -147,9 +164,7 @@ export function createUploads({
       for (const upload of uploads)
         if (samePlace(upload.target, { kind: 'picture', stepId })) cancel(upload.key);
     },
-    stop() {
-      for (const upload of uploads) cancel(upload.key);
-    },
+    stop,
   };
 }
 

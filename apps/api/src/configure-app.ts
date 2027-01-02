@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { allowSlowUploads } from './common/http/slow-uploads';
 import type { Environment } from './config/environment';
 
 /** HTTP-level setup shared by `main.ts` and tests. */
@@ -15,5 +16,6 @@ export function configureApp(app: NestExpressApplication, env: Environment): voi
     credentials: true,
     allowedHeaders: ['content-type', 'authorization', 'x-oneohm-csrf'],
   });
+  allowSlowUploads(app.getHttpServer());
   app.enableShutdownHooks();
 }

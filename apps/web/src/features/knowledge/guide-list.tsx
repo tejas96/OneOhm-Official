@@ -16,12 +16,15 @@ export function GuideList({
   department,
   screen,
   status = 'published',
+  onOpen,
   empty,
 }: {
   readonly q?: string | undefined;
   readonly department?: KnowledgeDepartment | undefined;
   readonly screen?: KnowledgeScreen | undefined;
   readonly status?: GuideStatus;
+  /** Read the guide right here; without it, a press goes to the guide's page. */
+  readonly onOpen?: (id: string) => void;
   readonly empty: ReactNode;
 }) {
   const t = useTranslations('knowledge');
@@ -43,6 +46,7 @@ export function GuideList({
             <li key={guide.id}>
               <GuideRow
                 guide={guide}
+                {...(onOpen ? { onOpen } : {})}
                 {...(status === 'draft' ? { href: `/knowledge/guides/${guide.id}/edit` } : {})}
               />
             </li>

@@ -71,7 +71,7 @@ function GuideContent({ id }: { readonly id: string }) {
         </div>
         <GuideSide guide={guide} />
       </div>
-      <FilePreview id={openId} onClose={() => openFile(null)} />
+      <FilePreview id={openId} removable={false} onClose={() => openFile(null)} />
     </motion.div>
   );
 }

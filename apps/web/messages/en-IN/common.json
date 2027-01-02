@@ -50,11 +50,11 @@
   "search": {
     "title": "Jump to",
     "open": "Search and jump to",
-    "label": "Search pages, projects, customers, leads, quotations, tasks, receipts, service requests, files, contractors and vendors",
+    "label": "Search pages, projects, customers, leads, quotations, tasks, receipts, service requests, files, contractors, vendors and how-to guides",
     "placeholder": "Search or jump to…",
     "close": "Close search",
     "results": "Results",
-    "startHint": "Type a project code, a name or phone, a quotation or receipt number, a task or a file name.",
+    "startHint": "Type a project code, a name or phone, a quotation or receipt number, a task, a file name or “how to”.",
     "emptyTitle": "Nothing matches “{query}”",
     "emptyHint": "Try a project code like OH-2026-002, part of a name, a phone number or a receipt number.",
     "loading": "Looking through records…",
@@ -74,7 +74,8 @@
       "service": "Service requests",
       "documents": "Files",
       "contractors": "Contractors",
-      "vendors": "Vendors"
+      "vendors": "Vendors",
+      "guides": "How-to guides"
     },
     "states": {
       "projects": {

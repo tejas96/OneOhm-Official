@@ -77,6 +77,20 @@ describe('Knowledge files', () => {
     expect(await listed(sales, '?screen=finance')).not.toContain(paper.id);
   });
 
+  it('a writer can look up the file of a draft or an archived guide; a reader cannot', async () => {
+    const paper = await add(await testPdf(), 'old-rules.pdf');
+    const draft = await admin.post<GuideDetail>(
+      '/knowledge/guides',
+      guideBody('Old rules', { fileIds: [paper.id] }),
+    );
+    const look = `?id=${paper.id}`;
+    expect([await listed(admin, look), await listed(sales, look)]).toEqual([[paper.id], []]);
+    await admin.post(`/knowledge/guides/${draft.id}/status`, { status: 'archived', version: 1 });
+    expect([await listed(admin, look), await listed(sales, look)]).toEqual([[paper.id], []]);
+    // It is still not a file to look for.
+    expect(await listed(admin, '?q=old-rules')).toEqual([]);
+  });
+
   it('a file of a hidden guide is closed, and so is its name', async () => {
     const secret = await add(await testPdf(), 'margin-table.pdf');
     await published(admin, 'Only for accounts', { roleKeys: ['accounts'], fileIds: [secret.id] });

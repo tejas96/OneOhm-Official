@@ -1,6 +1,7 @@
 import type { SearchHit, SearchType } from '@oneohm/api-contracts';
 import { formatInr } from '@oneohm/shared';
 import {
+  BookOpen,
   ClipboardCheck,
   FileText,
   Folder,
@@ -28,6 +29,7 @@ const ICONS: Readonly<Record<SearchType, LucideIcon>> = {
   documents: Folder,
   contractors: HardHat,
   vendors: Store,
+  guides: BookOpen,
 };
 
 /** Words for a state value (a lead stage, a status, a file category); the value if none. */
@@ -54,6 +56,8 @@ export function hrefOf(hit: SearchHit): string {
       return documentHref(hit);
     case 'vendors':
       return `/inventory/vendors/${hit.id}`;
+    case 'guides':
+      return `/knowledge/guides/${hit.id}`;
     default:
       return `/${hit.type}/${hit.id}`;
   }

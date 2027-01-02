@@ -4,6 +4,7 @@ import { cn, Tooltip } from '@oneohm/design-system/web';
 import { PanelLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { HelpButton } from '@/features/knowledge/help/help-button';
 import { CommandPalette } from '@/features/search/command-palette';
 import { AccountMenu } from './account-menu';
 import { AlertsBell } from './alerts-bell';
@@ -84,7 +85,10 @@ export function Sidebar() {
           </div>
         </div>
 
-        <SearchButton compact={collapsed} />
+        <div className={cn('flex shrink-0 items-center gap-2', collapsed && 'flex-col')}>
+          <SearchButton compact={collapsed} className={collapsed ? 'w-full' : 'min-w-0 flex-1'} />
+          <HelpButton side={collapsed ? 'right' : 'bottom'} />
+        </div>
 
         <NavList
           variant="sidebar"

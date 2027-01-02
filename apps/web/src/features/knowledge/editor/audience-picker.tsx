@@ -4,6 +4,7 @@ import { Checkbox, GroupError, SegmentedControl } from '@oneohm/design-system/we
 import { useTranslations } from 'next-intl';
 import { useRoles } from '@/features/team/use-team';
 import type { GuideDraft } from './guide-draft';
+import { pickableRoles } from './pickable-roles';
 
 type Audience = Pick<GuideDraft, 'audience' | 'roleKeys'>;
 
@@ -38,10 +39,8 @@ export function AudiencePicker({
       {value.audience === 'roles' && (
         <div className="flex flex-col gap-1">
           {roles.isError && <p className="type-body-sm text-overdue">{t('rolesFailed')}</p>}
-          {roles.data
-            // A role that was archived stays on show only while this guide still has it.
-            ?.filter((role) => !role.archived || value.roleKeys.includes(role.key))
-            .map((role) => (
+          {roles.data &&
+            pickableRoles(roles.data, value.roleKeys).map((role) => (
               <Checkbox
                 key={role.id}
                 checked={value.roleKeys.includes(role.key)}

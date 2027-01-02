@@ -123,6 +123,42 @@ describe('uploads of a guide', () => {
     expect(uploads.get()).toEqual([]);
   });
 
+  it('sends nothing more when the page closes, also not the ones that wait', async () => {
+    const send = vi.fn<SendFile>(() => new Promise(() => {}));
+    const uploads = createUploads({ send, onDone: vi.fn() });
+    uploads.add([file('1.pdf'), file('2.pdf'), file('3.pdf'), file('4.pdf')], FILES);
+    await settle();
+    uploads.stop();
+    await settle();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls.every(([, { signal }]) => signal.aborted)).toBe(true);
+    expect(uploads.get()).toEqual([]);
+  });
+
+  it('starts one file again instead of sending it twice', async () => {
+    const send = vi.fn<SendFile>().mockRejectedValueOnce(networkError());
+    send.mockReturnValue(new Promise(() => {}));
+    const uploads = createUploads({ send, onDone: vi.fn() });
+    uploads.only(file('a.pdf'), FILES);
+    await settle();
+    uploads.only(file('a.pdf'), FILES);
+    await settle();
+    expect(uploads.get()).toHaveLength(1);
+    expect(uploads.get()[0]?.error).toBeNull();
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets the server look at a file the computer does not know', async () => {
+    const send = vi.fn<SendFile>(
+      async () => ({ id: 'v', contentType: 'video/quicktime' }) as KnowledgeFile,
+    );
+    const onDone = vi.fn();
+    const uploads = createUploads({ send, onDone });
+    uploads.add([file('clip.mov', 10, '')], { kind: 'video' });
+    await settle();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it('a new picture for a step takes the place of the one still uploading', async () => {
     const onDone = vi.fn();
     const gates: (() => void)[] = [];
