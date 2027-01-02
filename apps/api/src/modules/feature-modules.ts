@@ -13,6 +13,7 @@ import { DiscomModule } from './discom/discom.module';
 import { DocumentsModule } from './documents/documents.module';
 import { FinanceModule } from './finance/finance.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { KnowledgeModule } from './knowledge/knowledge.module';
 import { ListsModule } from './lists/lists.module';
 import { LiveMapModule } from './live-map/live-map.module';
 import { MapsModule } from './maps/maps.module';
@@ -87,4 +88,5 @@ export const FEATURE_MODULES = [
   MonthSheetModule,
   MarketingModule,
   MarketingIntakeModule,
+  KnowledgeModule,
 ];

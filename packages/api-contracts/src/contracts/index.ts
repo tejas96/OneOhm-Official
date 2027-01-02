@@ -34,6 +34,7 @@ import { engagementContract } from './engagement.contract';
 import { financeContract } from './finance.contract';
 import { gatewayCheckContract } from './gateway-check.contract';
 import { inventoryContract } from './inventory.contract';
+import { knowledgeContract } from './knowledge.contract';
 import { leadCampaignsContract } from './lead-campaigns.contract';
 import { leadIntakeContract } from './lead-intake.contract';
 import { leadStepsContract } from './lead-steps.contract';
@@ -143,6 +144,7 @@ export type ApiRouterDefinition = typeof customerActionContracts & {
   readonly search: typeof searchContract;
   readonly maps: typeof mapsContract;
   readonly marketing: typeof marketingContract;
+  readonly knowledge: typeof knowledgeContract;
   readonly businessSettings: typeof businessSettingsContract;
   readonly projectChanges: typeof projectChangesContract;
   readonly stateSupport: typeof stateSupportContract;
@@ -220,6 +222,7 @@ export const apiRouterDefinition: ApiRouterDefinition = {
   search: searchContract,
   maps: mapsContract,
   marketing: marketingContract,
+  knowledge: knowledgeContract,
   businessSettings: businessSettingsContract,
   projectChanges: projectChangesContract,
   stateSupport: stateSupportContract,

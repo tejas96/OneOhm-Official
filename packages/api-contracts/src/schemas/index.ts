@@ -34,6 +34,7 @@ export * from './finance.schema';
 export * from './identity.schema';
 export * from './incentives.schema';
 export * from './inventory.schema';
+export * from './knowledge.schema';
 export * from './lead-campaign.schema';
 export * from './lead-interest.schema';
 export * from './lead-step.schema';
