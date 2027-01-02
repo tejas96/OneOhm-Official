@@ -3,6 +3,7 @@ import type { GuideCard, GuideDetail, Page } from '@oneohm/api-contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Session } from '../support/http';
 import { editOf, guideBody, published, step } from '../support/knowledge';
+import { uniquePhone } from '../support/sales';
 import { STAFF } from '../support/team';
 
 // The Knowledge Centre: a manager writes, publishes and archives guides.
@@ -126,5 +127,26 @@ describe('Knowledge guides: writing', () => {
     });
     expect(back.status).toBe('draft');
     expect((await sales.raw('GET', `/knowledge/guides/${guide.id}`)).status).toBe(404);
+  });
+
+  it('someone who may only write guides can pick the roles that see one', async () => {
+    const phone = uniquePhone();
+    const role = await admin.post<{ id: string }>('/roles', {
+      name: `Guide Writer ${phone} (test)`,
+      kind: 'staff',
+      capabilities: ['knowledge.manage'],
+    });
+    await admin.post('/people', {
+      fullName: 'Guide Writer (test)',
+      phone,
+      email: null,
+      roleIds: [role.id],
+    });
+    const writer = await Session.code(phone);
+    const roles = await writer.get<{ key: string }[]>('/roles');
+    expect(roles.map((one) => one.key)).toContain('sales');
+    const guide = await published(writer, 'Only sales read this', { roleKeys: ['sales'] });
+    expect((await sales.raw('GET', `/knowledge/guides/${guide.id}`)).status).toBe(200);
+    expect((await writer.raw('GET', '/people')).status).toBe(403);
   });
 });

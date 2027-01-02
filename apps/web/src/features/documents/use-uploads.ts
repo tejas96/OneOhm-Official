@@ -1,23 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, describeError } from '@/lib/api/api-error';
+import { describeError } from '@/lib/api/api-error';
 import { type UploadLinks, uploadDocument } from '@/lib/api/upload';
+import { worthRetrying } from '@/lib/api/worth-retrying';
 import type { PendingUpload } from './document-thumb';
 import { previewable } from './document-thumb';
 
 let counter = 0;
-
-/**
- * QA F16: a file the server refused (wrong kind, too big, not allowed) fails the same way
- * again, so only a lost connection or a server hiccup offers a retry.
- */
-const worthRetrying = (error: unknown) =>
-  !(error instanceof ApiError) ||
-  error.status === 0 ||
-  error.status === 408 ||
-  error.status === 429 ||
-  error.status >= 500;
 
 /**
  * Uploads start as soon as files are picked. Each shows its progress; a failed one keeps

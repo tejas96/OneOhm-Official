@@ -1,0 +1,349 @@
+{
+  "knowledge": {
+    "title": "Knowledge centre",
+    "loading": "Opening the Knowledge centre…",
+    "home": {
+      "title": "How do I…?",
+      "intro": "Guides, steps and files for every team. Search, or pick your department.",
+      "newGuide": "New guide",
+      "uploadFile": "Upload file",
+      "search": "Search guides and files",
+      "searchPlaceholder": "Search — try “create quotation”",
+      "clear": "Clear the search",
+      "popularSearch": "People often look for",
+      "startHere": "Start here",
+      "startHereFor": "Start here · for {department}",
+      "departments": "Browse by department",
+      "popular": "Most read this month",
+      "recent": "Recently added",
+      "emptyTitle": "The first guides are on the way",
+      "emptyBody": "No guide is published yet. Ask for the one you need most.",
+      "emptyWriter": "No guide is published yet. Write the first one.",
+      "noPopular": "No one has read a guide this month yet."
+    },
+    "views": {
+      "label": "What to show",
+      "guides": "Guides",
+      "drafts": "Drafts",
+      "archive": "Archive",
+      "requests": "Requests"
+    },
+    "results": {
+      "guides": "Guides",
+      "files": "Files and videos",
+      "none": "Nothing matches “{query}”",
+      "noneBody": "Try fewer or other words, or ask for a guide."
+    },
+    "drafts": {
+      "empty": "No drafts",
+      "emptyBody": "A guide you write stays here until you publish it.",
+      "untitled": "Untitled guide"
+    },
+    "archive": {
+      "empty": "Nothing in the archive",
+      "emptyBody": "A guide you take away from readers moves here. You can bring it back."
+    },
+    "requests": {
+      "empty": "No open requests",
+      "emptyBody": "When someone cannot find a guide and asks for it, you see it here.",
+      "askedBy": "{name} · {date}",
+      "someone": "Someone who left",
+      "done": "Done",
+      "doneToast": "Request closed",
+      "failed": "The request was not closed",
+      "write": "Write this guide"
+    },
+    "ask": {
+      "title": "Can’t find it?",
+      "body": "Ask for a guide. The people who write guides get your request.",
+      "open": "Request a guide",
+      "dialogTitle": "Request a guide",
+      "dialogBody": "Write what you want to do. For example: how to change the address of a project.",
+      "label": "What do you need help with?",
+      "send": "Send request",
+      "cancel": "Cancel",
+      "sent": "Request sent",
+      "sentBody": "The people who write guides can see it now."
+    },
+    "departments": {
+      "sales": {
+        "name": "Sales",
+        "about": "Leads, surveys, quotations"
+      },
+      "projects": {
+        "name": "Projects",
+        "about": "Install, material, handover"
+      },
+      "discom": {
+        "name": "DISCOM",
+        "about": "Net metering, subsidy, papers"
+      },
+      "service": {
+        "name": "Service",
+        "about": "Tickets, visits, AMC"
+      },
+      "finance": {
+        "name": "Finance",
+        "about": "Payments, bills, GST"
+      },
+      "inventory": {
+        "name": "Inventory",
+        "about": "Stock, purchase, returns"
+      },
+      "team_hr": {
+        "name": "Team & HR",
+        "about": "Attendance, leave, rewards"
+      },
+      "using_oneohm": {
+        "name": "Using OneOhm",
+        "about": "Every screen, step by step"
+      }
+    },
+    "counts": {
+      "guides": "{count, plural, one {# guide} other {# guides}}",
+      "files": "{count, plural, one {# file} other {# files}}",
+      "videos": "{count, plural, one {# video} other {# videos}}",
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "reads": "{count, plural, one {# read} other {# reads}}",
+      "minRead": "{count} min read",
+      "minVideo": "{count} min"
+    },
+    "department": {
+      "search": "Search in {department}",
+      "tabs": "What to show",
+      "guides": "Guides",
+      "files": "Files",
+      "videos": "Videos",
+      "screens": "Show guides for",
+      "allScreens": "All topics",
+      "noGuides": "No guides here yet",
+      "noFiles": "No files here yet",
+      "noVideos": "No videos here yet",
+      "emptyBody": "Ask for the one you need."
+    },
+    "file": {
+      "kinds": {
+        "guide": "GUIDE",
+        "file": "File",
+        "video": "Video"
+      },
+      "usedIn": "{count, plural, one {used in # guide} other {used in # guides}}",
+      "added": "{size} · added {date}",
+      "addedBy": "{size} · added {date} by {name}",
+      "download": "Download",
+      "openFull": "Open full screen",
+      "usedInTitle": "Used in",
+      "pdfLoading": "Opening the PDF…",
+      "noInline": "This file cannot show here. Download it to open it.",
+      "gone": "This file is not here any more",
+      "goneBody": "It was removed, or it is not for your role.",
+      "remove": "Remove",
+      "removeTitle": "Remove this file?",
+      "removeBody": "People cannot open it any more. You can upload it again later.",
+      "keep": "Keep it",
+      "removed": "File removed",
+      "removeFailed": "The file was not removed"
+    },
+    "guide": {
+      "pageTitle": "Guide",
+      "beforeStart": "Before you start",
+      "files": "Files with this guide",
+      "progress": "Your progress",
+      "related": "Related",
+      "openScreen": "Open {screen}",
+      "markDone": "Mark done",
+      "markStep": "Mark step {number} done",
+      "done": "Done",
+      "untitledStep": "Step {number}",
+      "pictureOf": "Picture for: {title}",
+      "pictureFailed": "The picture of this step did not open.",
+      "videoFailed": "This video cannot play here. Download it to watch it.",
+      "tip": "Tip.",
+      "warning": "Careful.",
+      "updated": "Updated {date}",
+      "updatedBy": "Updated {date} by {name}",
+      "copyLink": "Copy link",
+      "copied": "Link copied",
+      "copyFailed": "The link was not copied",
+      "edit": "Edit",
+      "restore": "Bring back as draft",
+      "restored": "The guide is a draft again",
+      "notSaved": "This was not saved",
+      "gone": "This guide is not here",
+      "goneBody": "It was taken away, or it is not for your role. You can ask for the guide you need.",
+      "status": {
+        "draft": "Draft",
+        "archived": "In the archive"
+      },
+      "feedback": {
+        "label": "Feedback",
+        "ask": "Was this guide helpful?",
+        "yes": "Yes",
+        "no": "No",
+        "thanksYes": "Thanks. Glad it helped.",
+        "thanksNo": "Thanks. The editor can now improve this guide.",
+        "change": "Change my answer"
+      }
+    },
+    "editor": {
+      "newTitle": "New guide",
+      "editTitle": "Edit guide",
+      "pageTitle": "Write a guide",
+      "title": "Title",
+      "titleHint": "Start with a verb. People search for what they want to do.",
+      "titleExample": "Create a quotation",
+      "department": "Department",
+      "pickDepartment": "Pick a department",
+      "screen": "Show as help on screen",
+      "screenHint": "The Help button on that screen shows this guide.",
+      "noScreen": "No screen",
+      "summary": "Short summary",
+      "summaryHint": "One line: what does the reader have at the end?",
+      "beforeStart": "Before you start",
+      "beforeStartHint": "What the reader must have ready. You can leave this empty.",
+      "beforeStartLine": "Thing to have ready {number}",
+      "addLine": "Add a line",
+      "removeLine": "Remove line {number}",
+      "pin": "Show under Start here",
+      "pinHint": "People of this department see it first.",
+      "preview": "Preview",
+      "previewNote": "This is how readers see the guide.",
+      "saveDraft": "Save draft",
+      "publish": "Publish",
+      "saveChanges": "Save changes",
+      "published": "The guide is published",
+      "changesSaved": "Your changes are saved",
+      "notReady": "The guide is not ready yet",
+      "notReadyBody": "See what is missing under “Ready to publish?”.",
+      "tooManyFiles": "A guide can have up to {max} files",
+      "archived": "This guide is in the archive",
+      "archivedBody": "Bring it back as a draft first. Then you can change it.",
+      "openGuide": "Open the guide",
+      "save": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "In the archive",
+        "saving": "Saving…",
+        "unsaved": "Changes are not saved yet",
+        "saved": "Saved at {time}",
+        "same": "All changes are saved",
+        "never": "Not saved yet"
+      },
+      "missing": {
+        "title": "Add a title.",
+        "department": "Pick a department.",
+        "summary": "Say in one line what the guide is for.",
+        "steps": "Add at least 2 steps.",
+        "roles": "Pick at least one role."
+      },
+      "audience": {
+        "title": "Who can see it",
+        "label": "Who can see it",
+        "everyone": "Everyone",
+        "roles": "Some roles",
+        "everyoneHint": "All staff of the company. Partners never see it.",
+        "rolesHint": "Only people with these roles, and the people who write guides.",
+        "rolesFailed": "The roles did not load. Reload the page."
+      },
+      "ready": {
+        "title": "Ready to publish?",
+        "basics": "Title, department and summary",
+        "steps": "At least 2 steps, each with a title",
+        "audience": "A role that can see it",
+        "uploads": "All files are in",
+        "uploading": "A file is not in yet",
+        "done": " (done)",
+        "missing": " (missing)",
+        "note": "After you publish, people find the guide in the search.",
+        "noteScreen": "After you publish, people find the guide in the search and in Help on the {screen} screen."
+      },
+      "archive": {
+        "button": "Archive",
+        "title": "Put this guide in the archive?",
+        "body": "Readers do not see it any more. You can bring it back later.",
+        "keep": "Keep it",
+        "done": "The guide is in the archive"
+      },
+      "stale": {
+        "title": "Someone else changed this guide",
+        "body": "They saved it while you were writing. Your words are still here. Which version do you want to keep?",
+        "keepMine": "Save mine",
+        "takeTheirs": "Use theirs",
+        "look": "See their version",
+        "toast": "Go to the top of the page and pick a version."
+      },
+      "steps": {
+        "title": "Steps",
+        "hint": "Drag to change the order",
+        "add": "Add step {number}",
+        "needsTitle": "Give this step a title.",
+        "untitled": "Step without a title",
+        "moved": "Step {from} is now step {to}",
+        "full": "A guide can have up to {max} steps. Write a second guide for the rest.",
+        "removeTitle": "Remove this step?",
+        "removeBody": "“{title}” and its text go away.",
+        "remove": "Remove step",
+        "keep": "Keep it"
+      },
+      "step": {
+        "number": "Step {number}",
+        "title": "Step title",
+        "titleExample": "What to do: Open the lead",
+        "body": "What to do",
+        "bodyExample": "Say where to press and what happens then.",
+        "drag": "Drag to move",
+        "up": "Move step {number} up",
+        "down": "Move step {number} down",
+        "remove": "Remove step {number}",
+        "addPicture": "Add picture",
+        "replacePicture": "Replace",
+        "removePicture": "Remove",
+        "pictureAlt": "Picture of step {number}",
+        "addTip": "Add tip",
+        "addWarning": "Add warning",
+        "tip": "Tip",
+        "tipExample": "Something that helps",
+        "warning": "Warning",
+        "warningExample": "What can go wrong",
+        "removeNote": "Remove"
+      },
+      "video": {
+        "title": "Video",
+        "drop": "Drop a video here, or browse",
+        "hint": "MP4, MOV or WebM · up to 100 MB. It shows at the top of the guide."
+      },
+      "files": {
+        "title": "Files",
+        "drop": "Drop files here, or browse",
+        "hint": "PDF, Word, Excel, PowerPoint, images and video · up to 100 MB each",
+        "remove": "Remove {name}"
+      },
+      "upload": {
+        "progress": "Uploading {name}",
+        "checking": "Checking…",
+        "retry": "Try again",
+        "cancel": "Stop the upload",
+        "dismiss": "Take it off the list",
+        "tooBig": "This file is over 100 MB.",
+        "empty": "This file is empty.",
+        "notPicture": "A step takes a JPG, PNG or WebP picture.",
+        "notVideo": "This is not a video."
+      },
+      "uploadFile": {
+        "title": "Upload a file",
+        "body": "For a file that belongs to no guide, like a price list.",
+        "drop": "Drop a file here, or browse",
+        "another": "Press to pick another file",
+        "name": "Name",
+        "nameHint": "People see and search this name.",
+        "department": "Department",
+        "pickDepartment": "Pick a department",
+        "pickFile": "Pick a file.",
+        "pickRoles": "Pick at least one role.",
+        "send": "Upload",
+        "cancel": "Cancel",
+        "done": "File added"
+      }
+    }
+  }
+}

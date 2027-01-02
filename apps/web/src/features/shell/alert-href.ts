@@ -63,6 +63,8 @@ const KIND_HREF: Readonly<Record<string, string>> = {
   attendance_auto_closed: '/team?tab=attendance',
   // A scheduled job failed after its retries; the job log is in Settings, under Automation.
   job_failed: '/settings?tab=automation',
+  // Someone could not find a guide; the list of what people asked for is there.
+  knowledge_requested: '/knowledge?tab=requests',
 };
 
 /**

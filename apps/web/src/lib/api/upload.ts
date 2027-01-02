@@ -3,11 +3,12 @@
 import type {
   CompanyAssets,
   DocumentRecord,
+  KnowledgeFile,
   MaterialSlip,
   OrderDcrPapers,
   Product,
 } from '@oneohm/api-contracts';
-import type { CompanyAssetKind } from '@oneohm/domain';
+import type { CompanyAssetKind, KnowledgeDepartment } from '@oneohm/domain';
 import { networkError, toApiError } from './api-error';
 import { CSRF_COOKIE, CSRF_HEADER } from './contract';
 import { noteSessionEnded } from './session-ended';
@@ -29,6 +30,7 @@ function send<T>(
   file: File,
   fields: Readonly<Record<string, string | undefined>>,
   onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
 ): Promise<T> {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) if (value) form.append(key, value);
@@ -58,6 +60,8 @@ function send<T>(
       noteSessionEnded(error);
       reject(error);
     };
+    request.onabort = () => reject(networkError());
+    signal?.addEventListener('abort', () => request.abort(), { once: true });
     request.send(form);
   });
 }
@@ -97,6 +101,37 @@ export const uploadDcrCertificate = (receiptId: string, file: File) =>
 /** The maker's datasheet for a catalog product (Settings → Products). */
 export const uploadProductDatasheet = (productId: string, file: File) =>
   send<Product>(`/catalog/products/${productId}/datasheet`, file, {});
+
+export interface KnowledgeUpload {
+  /** Sent as its own field: a file name inside a form loses its Hindi letters. */
+  readonly name?: string | undefined;
+  readonly department?: KnowledgeDepartment | undefined;
+  /** Added on its own, not for a guide. */
+  readonly standalone?: boolean | undefined;
+  readonly roleKeys?: readonly string[] | undefined;
+  readonly durationSeconds?: number | undefined;
+}
+
+/** A file, picture or video for the Knowledge Centre. */
+export const uploadKnowledgeFile = (
+  file: File,
+  fields: KnowledgeUpload,
+  onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
+) =>
+  send<KnowledgeFile>(
+    '/knowledge/files',
+    file,
+    {
+      name: (fields.name ?? file.name).slice(0, 150),
+      department: fields.department,
+      standalone: fields.standalone ? 'true' : undefined,
+      roleKeys: fields.roleKeys?.join(','),
+      durationSeconds: fields.durationSeconds?.toString(),
+    },
+    onProgress,
+    signal,
+  );
 
 /** Where the browser reads a document (the API checks access on every request). */
 export const documentUrl = (id: string, disposition: 'inline' | 'attachment' = 'inline') =>

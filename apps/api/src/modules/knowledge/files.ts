@@ -109,6 +109,7 @@ export async function listFiles(
     .leftJoin(users, eq(users.id, knowledgeFiles.uploadedByUserId))
     .where(
       and(
+        query.id ? eq(knowledgeFiles.id, query.id) : undefined,
         isNull(knowledgeFiles.archivedAt),
         or(mayFind(actor), inGuides()),
         query.department
