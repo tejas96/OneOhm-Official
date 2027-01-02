@@ -42,6 +42,7 @@ export function buildQuoteInput(
     households: form.category === 'society' ? whole(form.households) : null,
     systemType: form.systemType,
     targetWp,
+    panelCount: form.panelCount,
     panelProductId: panelId,
     inverters,
     batteryProductId: battery,

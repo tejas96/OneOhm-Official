@@ -13,12 +13,15 @@ export function PanelField({
   patch,
   panels,
   panel,
+  siteLoading,
   errors,
 }: {
   readonly form: QuoteForm;
   readonly patch: (patch: Partial<QuoteForm>) => void;
   readonly panels: readonly Product[];
   readonly panel: Product | undefined;
+  /** The lead's size is on its way: a count now would start from nothing and replace it. */
+  readonly siteLoading: boolean;
   readonly errors: Readonly<Record<string, string>>;
 }) {
   const sameType = panels.filter((entry) => entry.dcr === panel?.dcr);
@@ -57,7 +60,7 @@ export function PanelField({
         {...panelLimits(panel)}
         title={QUOTE_SYSTEM.panelCount}
         label={QUOTE_SYSTEM.panelCount}
-        disabled={!panel?.wattageWp}
+        disabled={siteLoading || !panel?.wattageWp}
         value={panelCountFor(size, panel)}
         onChange={(count) => patch(countedPanels(count, panel))}
       />

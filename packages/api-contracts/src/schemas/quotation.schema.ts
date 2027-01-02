@@ -62,6 +62,11 @@ export const quotationInputSchema = z.object({
   households: z.number().int().positive().nullable().optional(),
   systemType: systemTypeSchema,
   targetWp: z.number().int().min(500).max(MAX_SYSTEM_WP),
+  /**
+   * Set when the panels were counted by hand: the DCR / non-DCR comparison then keeps the
+   * count, as switching the panel does. Left out, it keeps the size.
+   */
+  panelCount: z.number().int().positive().max(MAX_SYSTEM_WP).nullable().optional(),
   panelProductId: idSchema,
   /** The inverters: one row per model, in the order picked. The first is the main one. */
   inverters: z.array(inverterPickSchema).min(1).max(MAX_INVERTER_MODELS).optional(),

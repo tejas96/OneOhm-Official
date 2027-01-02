@@ -37,6 +37,7 @@ export function SystemInputs({
   inverterRows,
   panelId,
   site,
+  siteLoading,
   errors,
 }: {
   readonly form: QuoteForm;
@@ -47,6 +48,7 @@ export function SystemInputs({
   /** The panel priced. */
   readonly panelId: string | null;
   readonly site: QuoteSite | null;
+  readonly siteLoading: boolean;
   readonly errors: Readonly<Record<string, string>>;
 }) {
   const panel = catalog.panels.find((entry) => entry.id === panelId);
@@ -108,7 +110,14 @@ export function SystemInputs({
           accessibilityLabel={QUOTE.sizeCustom}
         />
       </Field>
-      <PanelField form={form} patch={patch} panels={catalog.panels} panel={panel} errors={errors} />
+      <PanelField
+        form={form}
+        patch={patch}
+        panels={catalog.panels}
+        panel={panel}
+        siteLoading={siteLoading}
+        errors={errors}
+      />
       <SystemWarningList warnings={loadWarnings(capacityWp, site?.sanctionedLoadW)} />
       <InverterRows
         rows={inverterRows}

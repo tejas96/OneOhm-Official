@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { panelCountFor, panelLimits, sizeForPanels, withPanel } from './panel-count';
+import { panelCountFor, panelLimits, sizeForPanels, targetWpWith, withPanel } from './panel-count';
 import type { QuoteProduct } from './quote-product';
 
 const panel = (wattageWp: number) => ({ id: `p${wattageWp}`, wattageWp }) as QuoteProduct;
@@ -34,5 +34,11 @@ describe('panel count', () => {
       panelCount: 2,
       targetKw: '0.8',
     });
+  });
+
+  it('compares another panel at the size a switch to it gives', () => {
+    expect(targetWpWith({ targetWp: 2_750, panelCount: 5 }, panel(545))).toBe(2_725);
+    expect(targetWpWith({ targetWp: 3_000, panelCount: null }, panel(545))).toBe(3_000);
+    expect(targetWpWith({ targetWp: 3_000 }, panel(545))).toBe(3_000);
   });
 });

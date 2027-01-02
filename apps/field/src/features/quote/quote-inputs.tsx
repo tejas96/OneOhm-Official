@@ -18,6 +18,7 @@ export function QuoteInputs({
   panelId,
   site,
   distance,
+  siteLoading,
   errors = {},
 }: {
   readonly form: QuoteForm;
@@ -30,6 +31,7 @@ export function QuoteInputs({
   readonly site: QuoteSite | null;
   /** The road distance from base, from the site's GPS. */
   readonly distance: SiteDistance | undefined;
+  readonly siteLoading: boolean;
   /** Messages keyed by the request's fields (targetWp, floors, distanceKm…). */
   readonly errors?: Readonly<Record<string, string>>;
 }) {
@@ -47,6 +49,7 @@ export function QuoteInputs({
         inverterRows={inverterRows}
         panelId={panelId}
         site={site}
+        siteLoading={siteLoading}
         errors={errors}
       />
       <Field label={QUOTE.structure} error={errors.structureType}>

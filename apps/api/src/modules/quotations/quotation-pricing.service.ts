@@ -16,6 +16,7 @@ import {
   ruleInForce,
   type StateTopUpRule,
   type SubsidyRule,
+  targetWpWith,
   withSizeMargin,
   zeroCostLines,
 } from '@oneohm/domain';
@@ -99,8 +100,8 @@ export class QuotationPricingService {
       : undefined;
     // One margin for the whole quotation, picked by its real size and saved with it.
     const card = against?.rates ?? (await this.catalog.pricedRateCard());
-    const ratesWith = (row: ProductRow) =>
-      withSizeMargin(card, panelArray(input.targetWp, row.wattageWp ?? 0).capacityWp);
+    const ratesWith = (row: ProductRow, targetWp = input.targetWp) =>
+      withSizeMargin(card, panelArray(targetWp, row.wattageWp ?? 0).capacityWp);
     const rates = ratesWith(panel);
     assertPriceable(rates, input, options.newQuote === true);
     const rule = against ? against.rule : await this.ruleToday(input);
@@ -124,12 +125,13 @@ export class QuotationPricingService {
       rule,
       stateRule,
     };
-    const totalsFor = (panelRow: ProductRow, discountPaise: number) =>
+    const totalsFor = (panelRow: ProductRow, discountPaise: number, targetWp = input.targetWp) =>
       quoteTotals(
         {
           ...parts,
+          input: { ...input, targetWp },
           // Panels of another wattage can make a size that sells at another margin.
-          rates: ratesWith(panelRow),
+          rates: ratesWith(panelRow, targetWp),
           panel: atAcceptedPrice(
             asPanel(panelRow),
             savedFor(against, 'panel', panelRow.id),
@@ -146,7 +148,9 @@ export class QuotationPricingService {
     // confuses (QA F49).
     const subsidised = rule !== null || stateRule !== null;
     const alternative = against || !subsidised ? null : await this.alternativePanel(panel);
-    const priced = alternative ? totalsFor(alternative, input.discountPaise) : null;
+    const priced = alternative
+      ? totalsFor(alternative, input.discountPaise, targetWpWith(input, alternative))
+      : null;
     // A panel with no cost has no fair price to compare under cost plus margin.
     const other = priced && zeroCostLines(rates, priced.lines).length === 0 ? priced : null;
     const comparison = other

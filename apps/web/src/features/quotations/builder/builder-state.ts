@@ -166,6 +166,7 @@ export function toInput(state: BuilderState): QuotationInput | null {
     households: households && households > 0 ? households : null,
     systemType: state.systemType,
     targetWp,
+    panelCount: state.panelCount,
     panelProductId: state.panelProductId,
     inverters,
     batteryProductId: battery,

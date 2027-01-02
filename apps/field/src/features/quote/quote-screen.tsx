@@ -106,6 +106,7 @@ export function QuoteScreen() {
         panelId={panelId}
         site={site}
         distance={distance}
+        siteLoading={loading}
         errors={errors}
       />
       <CostingDetail

@@ -98,6 +98,6 @@ export function useQuoteSite(leadId: string | undefined) {
     site,
     setSite,
     distance: distance.data,
-    loading: property.isLoading || distance.isLoading,
+    loading: lead.isLoading || property.isLoading || distance.isLoading,
   };
 }

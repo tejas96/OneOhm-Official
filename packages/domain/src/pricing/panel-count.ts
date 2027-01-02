@@ -42,3 +42,15 @@ export function withPanel(
   const panelCount = Math.min(max, Math.max(min, state.panelCount));
   return { ...pick, panelCount, targetKw: sizeForPanels(panelCount, panel) };
 }
+
+/**
+ * The size in watts with another panel in place of the one picked: as `withPanel`, so a
+ * comparison shows the price a switch will give.
+ */
+export function targetWpWith(
+  size: { readonly targetWp: number; readonly panelCount?: number | null | undefined },
+  panel: QuoteProduct,
+): number {
+  const { targetKw } = withPanel({ panelCount: size.panelCount ?? null }, panel);
+  return targetKw === undefined ? size.targetWp : Math.round(Number(targetKw) * 1000);
+}
