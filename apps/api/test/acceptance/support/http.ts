@@ -98,15 +98,21 @@ export class Session {
   async download(
     path: string,
     body?: Body,
-  ): Promise<{ status: number; type: string; bytes: Buffer }> {
+    headers: Record<string, string> = {},
+  ): Promise<{ status: number; type: string; bytes: Buffer; headers: Headers }> {
     const init: RequestInit = {
       method: body ? 'POST' : 'GET',
-      headers: this.headers(Boolean(body)),
+      headers: { ...this.headers(Boolean(body)), ...headers },
     };
     if (body) init.body = JSON.stringify(body);
     const res = await fetch(API + path, init);
     const bytes = Buffer.from(await res.arrayBuffer());
-    return { status: res.status, type: res.headers.get('content-type') ?? '', bytes };
+    return {
+      status: res.status,
+      type: res.headers.get('content-type') ?? '',
+      bytes,
+      headers: res.headers,
+    };
   }
 
   private async ok<T>(method: string, path: string, body?: Body): Promise<T> {

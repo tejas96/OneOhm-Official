@@ -1,15 +1,11 @@
 import { Controller, Req, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import {
-  EVIDENCE_FILE_TYPES,
-  MAX_UPLOAD_BYTES,
-  safeFileName,
-  uploadLimitFor,
-} from '@oneohm/domain';
+import { EVIDENCE_FILE_TYPES, MAX_UPLOAD_BYTES, uploadLimitFor } from '@oneohm/domain';
 import { TsRestHandler, tsRestHandler } from '@ts-rest/nest';
 import type { Request } from 'express';
 import type { Actor } from '../../common/auth/actor';
 import { CurrentActor } from '../../common/auth/auth.decorators';
+import { byteRange, contentDisposition } from '../../common/http/file-headers';
 import { apiContract } from '../../contract';
 import { CompanyAssetsService } from './company-assets.service';
 import { canViewAllDocuments } from './document-access';
@@ -25,15 +21,6 @@ const singleFile = (fileSize = MAX_UPLOAD_BYTES) =>
   UseInterceptors(FileInterceptor('file', { limits: { fileSize, files: 1 } }));
 /** Task evidence may be a video (60 MB); each type's own cap is checked after reading. */
 const evidenceFile = () => singleFile(uploadLimitFor(EVIDENCE_FILE_TYPES));
-
-/** One plain byte range ("bytes=0-1023", "bytes=500-", "bytes=-500"); anything else is ignored. */
-export function byteRange(header: string | undefined): string | undefined {
-  return header && /^bytes=(\d+-\d*|-\d+)$/.test(header.trim()) ? header.trim() : undefined;
-}
-
-function contentDisposition(kind: 'inline' | 'attachment', name: string): string {
-  return `${kind}; filename="${safeFileName(name)}"; filename*=UTF-8''${encodeURIComponent(name)}`;
-}
 
 @Controller()
 export class DocumentsController {

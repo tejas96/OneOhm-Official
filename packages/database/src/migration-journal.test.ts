@@ -27,6 +27,14 @@ describe('migration journal', () => {
     );
   });
 
+  it('the migration gives managers the permission to write guides', () => {
+    // Also by hand: the seed never changes a role that exists, so without it nobody on live
+    // could write a guide.
+    const file = entries.find((entry) => entry.tag.endsWith('_knowledge'))?.tag;
+    expect(file).toBeDefined();
+    expect(readFileSync(join(FOLDER, `${file}.sql`), 'utf8')).toContain("'knowledge.manage'");
+  });
+
   it('has one SQL file for each entry', () => {
     const files = readdirSync(FOLDER)
       .filter((file) => file.endsWith('.sql'))

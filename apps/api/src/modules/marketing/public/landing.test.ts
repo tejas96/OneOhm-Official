@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { byteRange } from '../../../common/http/file-headers';
 import { esc } from './html';
 import { checkForm, leadSourceOf, readForm } from './landing-lead';
 import { renderEnded, renderLanding, renderPrivacy, whatsappLink } from './landing-page';
-import { byteRange } from './media-range';
 
 const view = {
   brand: 'Sun <Power>',
