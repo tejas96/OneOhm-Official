@@ -50,7 +50,8 @@
       "someone": "Someone who left",
       "done": "Done",
       "doneToast": "Request closed",
-      "failed": "The request was not closed"
+      "failed": "The request was not closed",
+      "write": "Write this guide"
     },
     "ask": {
       "title": "Can’t find it?",
@@ -182,6 +183,166 @@
         "thanksYes": "Thanks. Glad it helped.",
         "thanksNo": "Thanks. The editor can now improve this guide.",
         "change": "Change my answer"
+      }
+    },
+    "editor": {
+      "newTitle": "New guide",
+      "editTitle": "Edit guide",
+      "pageTitle": "Write a guide",
+      "title": "Title",
+      "titleHint": "Start with a verb. People search for what they want to do.",
+      "titleExample": "Create a quotation",
+      "department": "Department",
+      "pickDepartment": "Pick a department",
+      "screen": "Show as help on screen",
+      "screenHint": "The Help button on that screen shows this guide.",
+      "noScreen": "No screen",
+      "summary": "Short summary",
+      "summaryHint": "One line: what does the reader have at the end?",
+      "beforeStart": "Before you start",
+      "beforeStartHint": "What the reader must have ready. You can leave this empty.",
+      "beforeStartLine": "Thing to have ready {number}",
+      "addLine": "Add a line",
+      "removeLine": "Remove line {number}",
+      "pin": "Show under Start here",
+      "pinHint": "People of this department see it first.",
+      "preview": "Preview",
+      "previewNote": "This is how readers see the guide.",
+      "saveDraft": "Save draft",
+      "publish": "Publish",
+      "saveChanges": "Save changes",
+      "published": "The guide is published",
+      "changesSaved": "Your changes are saved",
+      "notReady": "The guide is not ready yet",
+      "notReadyBody": "See what is missing under “Ready to publish?”.",
+      "tooManyFiles": "A guide can have up to {max} files",
+      "archived": "This guide is in the archive",
+      "archivedBody": "Bring it back as a draft first. Then you can change it.",
+      "openGuide": "Open the guide",
+      "save": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "In the archive",
+        "saving": "Saving…",
+        "unsaved": "Changes are not saved yet",
+        "saved": "Saved at {time}",
+        "same": "All changes are saved",
+        "never": "Not saved yet"
+      },
+      "missing": {
+        "title": "Add a title.",
+        "department": "Pick a department.",
+        "summary": "Say in one line what the guide is for.",
+        "steps": "Add at least 2 steps.",
+        "roles": "Pick at least one role."
+      },
+      "audience": {
+        "title": "Who can see it",
+        "label": "Who can see it",
+        "everyone": "Everyone",
+        "roles": "Some roles",
+        "everyoneHint": "All staff of the company. Partners never see it.",
+        "rolesHint": "Only people with these roles, and the people who write guides.",
+        "rolesFailed": "The roles did not load. Reload the page."
+      },
+      "ready": {
+        "title": "Ready to publish?",
+        "basics": "Title, department and summary",
+        "steps": "At least 2 steps, each with a title",
+        "audience": "A role that can see it",
+        "uploads": "All files are in",
+        "uploading": "A file is not in yet",
+        "done": " (done)",
+        "missing": " (missing)",
+        "note": "After you publish, people find the guide in the search.",
+        "noteScreen": "After you publish, people find the guide in the search and in Help on the {screen} screen."
+      },
+      "archive": {
+        "button": "Archive",
+        "title": "Put this guide in the archive?",
+        "body": "Readers do not see it any more. You can bring it back later.",
+        "keep": "Keep it",
+        "done": "The guide is in the archive"
+      },
+      "stale": {
+        "title": "Someone else changed this guide",
+        "body": "They saved it while you were writing. Your words are still here. Which version do you want to keep?",
+        "keepMine": "Save mine",
+        "takeTheirs": "Use theirs",
+        "look": "See their version",
+        "toast": "Go to the top of the page and pick a version."
+      },
+      "steps": {
+        "title": "Steps",
+        "hint": "Drag to change the order",
+        "add": "Add step {number}",
+        "needsTitle": "Give this step a title.",
+        "untitled": "Step without a title",
+        "moved": "Step {from} is now step {to}",
+        "full": "A guide can have up to {max} steps. Write a second guide for the rest.",
+        "removeTitle": "Remove this step?",
+        "removeBody": "“{title}” and its text go away.",
+        "remove": "Remove step",
+        "keep": "Keep it"
+      },
+      "step": {
+        "number": "Step {number}",
+        "title": "Step title",
+        "titleExample": "What to do: Open the lead",
+        "body": "What to do",
+        "bodyExample": "Say where to press and what happens then.",
+        "drag": "Drag to move",
+        "up": "Move step {number} up",
+        "down": "Move step {number} down",
+        "remove": "Remove step {number}",
+        "addPicture": "Add picture",
+        "replacePicture": "Replace",
+        "removePicture": "Remove",
+        "pictureAlt": "Picture of step {number}",
+        "addTip": "Add tip",
+        "addWarning": "Add warning",
+        "tip": "Tip",
+        "tipExample": "Something that helps",
+        "warning": "Warning",
+        "warningExample": "What can go wrong",
+        "removeNote": "Remove"
+      },
+      "video": {
+        "title": "Video",
+        "drop": "Drop a video here, or browse",
+        "hint": "MP4, MOV or WebM · up to 100 MB. It shows at the top of the guide."
+      },
+      "files": {
+        "title": "Files",
+        "drop": "Drop files here, or browse",
+        "hint": "PDF, Word, Excel, PowerPoint, images and video · up to 100 MB each",
+        "remove": "Remove {name}"
+      },
+      "upload": {
+        "progress": "Uploading {name}",
+        "checking": "Checking…",
+        "retry": "Try again",
+        "cancel": "Stop the upload",
+        "dismiss": "Take it off the list",
+        "tooBig": "This file is over 100 MB.",
+        "empty": "This file is empty.",
+        "notPicture": "A step takes a JPG, PNG or WebP picture.",
+        "notVideo": "This is not a video."
+      },
+      "uploadFile": {
+        "title": "Upload a file",
+        "body": "For a file that belongs to no guide, like a price list.",
+        "drop": "Drop a file here, or browse",
+        "another": "Press to pick another file",
+        "name": "Name",
+        "nameHint": "People see and search this name.",
+        "department": "Department",
+        "pickDepartment": "Pick a department",
+        "pickFile": "Pick a file.",
+        "pickRoles": "Pick at least one role.",
+        "send": "Upload",
+        "cancel": "Cancel",
+        "done": "File added"
       }
     }
   }

@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { BlockedPage, ListSkeleton, LoadError } from '@/components/query-state';
 import { useChoiceParam } from '@/lib/use-choice-param';
 import { useSearchParam } from '@/lib/use-search-param';
+import { UploadFile } from './editor/upload-file-dialog';
 import { FileList } from './file-list';
 import { FilePreview } from './file-preview';
 import { GuideList } from './guide-list';
@@ -48,12 +49,15 @@ function HomeContent() {
         description={t('home.intro')}
         actions={
           canWrite && (
-            <Button asChild variant="primary">
-              <Link href="/knowledge/guides/new">
-                <Plus aria-hidden className="size-4" />
-                {t('home.newGuide')}
-              </Link>
-            </Button>
+            <>
+              <UploadFile />
+              <Button asChild variant="primary">
+                <Link href="/knowledge/guides/new">
+                  <Plus aria-hidden className="size-4" />
+                  {t('home.newGuide')}
+                </Link>
+              </Button>
+            </>
           )
         }
       />

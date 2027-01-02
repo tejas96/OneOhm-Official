@@ -89,7 +89,8 @@ export class PeopleController {
         };
       },
       listRoles: async () => {
-        assertCan(actor, 'people.view', 'people.manage', 'roles.manage');
+        // Who writes guides picks the roles that see one.
+        assertCan(actor, 'people.view', 'people.manage', 'roles.manage', 'knowledge.manage');
         return { status: 200, body: await this.roles.list() };
       },
       createRole: async ({ body }) => {
