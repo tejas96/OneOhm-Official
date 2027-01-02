@@ -39,10 +39,10 @@ export function ArchiveButton({ editor }: { readonly editor: GuideEditor }) {
   const [asking, setAsking] = useState(false);
   const { store, state, uploads } = editor;
   const archive = async () => {
-    uploads.stop();
     const done = await store.setStatus('archived');
     setAsking(false);
     if (!done) return;
+    uploads.stop();
     toast({ title: t('done'), tone: 'success' });
     router.push('/knowledge?tab=archive');
   };

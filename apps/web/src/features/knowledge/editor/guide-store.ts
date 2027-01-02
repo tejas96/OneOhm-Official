@@ -1,4 +1,5 @@
 import type { GuideDetail, GuideInput, GuideStatus, GuideUpdate } from '@oneohm/api-contracts';
+import { hashKey } from '@tanstack/react-query';
 import { ApiError, describeError } from '@/lib/api/api-error';
 import { worthRetrying } from '@/lib/api/worth-retrying';
 import { bodyOf, draftOf, type GuideDraft } from './guide-draft';
@@ -29,6 +30,8 @@ export interface EditorState {
   readonly savedAt: Date | null;
   /** Someone else saved this guide in between: nothing saves until the writer decides. */
   readonly stale: boolean;
+  /** My words are kept but not sent: the guide went live, or to the archive, meanwhile. */
+  readonly held: Exclude<GuideStatus, 'draft'> | null;
   readonly error: string | null;
   readonly fieldErrors: Readonly<Record<string, string>>;
 }
@@ -41,6 +44,17 @@ interface StoreOptions {
 }
 
 const sameAs = (draft: GuideDraft) => JSON.stringify(bodyOf(draft));
+const isStale = (error: unknown) => error instanceof ApiError && error.code === 'stale';
+/** The server gives the keys back in its own order, so the order must not count. */
+const sameWords = (one: GuideInput, other: GuideInput) => hashKey([one]) === hashKey([other]);
+
+/** Their limit on who can see the guide, unless I changed it too: it must not get lost. */
+function withTheirRoles(mine: GuideDraft, base: GuideInput, theirs: GuideDetail): GuideDraft {
+  const changed = bodyOf(mine).roleKeys.join() !== base.roleKeys.join();
+  if (changed || theirs.roleKeys.join() === base.roleKeys.join()) return mine;
+  const { audience, roleKeys } = draftOf(theirs);
+  return { ...mine, audience, roleKeys };
+}
 
 /**
  * The guide being written, and its saves. Saves go out one after the other, so two never
@@ -56,9 +70,12 @@ export function createGuideStore({ start, guide, sender, onSaved }: StoreOptions
     busy: false,
     savedAt: null,
     stale: false,
+    held: null,
     error: null,
     fieldErrors: {},
   };
+  /** Sent, but the answer never came: the server may have them or not. */
+  let unanswered: GuideInput[] = [];
   let savedBody = sameAs(start);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
@@ -85,9 +102,10 @@ export function createGuideStore({ start, guide, sender, onSaved }: StoreOptions
       } catch (caught) {
         const error = caught instanceof ApiError ? caught : null;
         set({
-          error: describeError(caught),
+          // The card about the other person says it already.
+          error: isStale(caught) ? null : describeError(caught),
           fieldErrors: error?.fieldErrors ?? {},
-          stale: state.stale || error?.code === 'stale',
+          stale: state.stale || isStale(caught),
         });
         if (worthRetrying(caught)) plan(RETRY_MS);
         return undefined;
@@ -107,8 +125,24 @@ export function createGuideStore({ start, guide, sender, onSaved }: StoreOptions
       error: null,
       fieldErrors: {},
       stale: false,
+      held: null,
     });
     onSaved?.(saved);
+  };
+
+  /** Saves over `version`. My own save whose answer was lost is not another person's. */
+  const update = async (id: string, body: GuideInput, version: number): Promise<GuideDetail> => {
+    try {
+      return await sender.update(id, { ...body, version });
+    } catch (caught) {
+      if (worthRetrying(caught)) unanswered.push(body);
+      if (!isStale(caught) || unanswered.length === 0) throw caught;
+      const now = await sender.read(id);
+      const words = bodyOf(draftOf(now));
+      const mine = now.version === version + 1 && unanswered.some((one) => sameWords(one, words));
+      if (!mine) throw caught;
+      return sender.update(id, { ...body, version: now.version });
+    }
   };
 
   /** Sends the draft when it has changes, or was never saved. */
@@ -116,7 +150,8 @@ export function createGuideStore({ start, guide, sender, onSaved }: StoreOptions
     if (state.id && !state.dirty) return;
     const { draft, id, version } = state;
     const body = bodyOf(draft);
-    const saved = id ? await sender.update(id, { ...body, version }) : await sender.create(body);
+    const saved = id ? await update(id, body, version) : await sender.create(body);
+    unanswered = [];
     savedBody = JSON.stringify(body);
     set({ dirty: sameAs(state.draft) !== savedBody, savedAt: new Date() });
     took(saved);
@@ -149,23 +184,34 @@ export function createGuideStore({ start, guide, sender, onSaved }: StoreOptions
       plan(AUTOSAVE_MS);
     },
     save,
-    /** Saves the last words first; the status changes only when that worked. */
+    /**
+     * Saves the last words first; the status changes only when that worked. Into the archive
+     * it is the other way round: readers must not see unfinished words on the way out.
+     */
     setStatus(status: GuideStatus): Promise<GuideDetail | undefined> {
       clearTimeout(timer);
       return inLine(async () => {
-        await send();
+        const first = status !== 'archived' || !state.id;
+        if (first) await send();
         if (!state.id) return undefined;
         const saved = await sender.setStatus(state.id, { status, version: state.version });
         took(saved);
+        if (!first) await send();
         return saved;
       });
     },
-    /** After `stale`: my words replace what the other person saved. */
+    /**
+     * After `stale`: my words replace what the other person saved. A guide that is no draft
+     * any more waits for the writer's own press on Save, which checks it first.
+     */
     keepMine: () =>
       inLine(async () => {
         const theirs = await readCurrent();
-        set({ version: theirs.version, status: theirs.status, dirty: true });
-        await send();
+        const base = JSON.parse(savedBody) as GuideInput;
+        const { version, status } = theirs;
+        set({ version, status, draft: withTheirRoles(state.draft, base, theirs), dirty: true });
+        if (status === 'draft') return send();
+        set({ stale: false, held: status, error: null, fieldErrors: {} });
       }),
     /** After `stale`: their words replace mine. */
     takeTheirs: () =>

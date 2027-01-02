@@ -4,7 +4,7 @@ import { cn, Tooltip } from '@oneohm/design-system/web';
 import { CircleHelp } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCanReadGuides } from '../use-knowledge';
 import { SHOW_KNOWLEDGE } from '../visibility';
 import { HelpSheet } from './help-sheet';
@@ -23,6 +23,7 @@ export function HelpButton({
   const screen = screenOfPath(pathname);
   const staff = useCanReadGuides();
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another page is another screen's help.
   useEffect(() => setOpen(false), [pathname]);
   if (!SHOW_KNOWLEDGE || !staff || !screen) return null;
@@ -30,6 +31,7 @@ export function HelpButton({
     <>
       <Tooltip content={t('open')} side={side}>
         <button
+          ref={button}
           type="button"
           aria-label={t('open')}
           aria-haspopup="dialog"
@@ -42,7 +44,12 @@ export function HelpButton({
           <CircleHelp aria-hidden className="size-[1.125rem]" />
         </button>
       </Tooltip>
-      <HelpSheet screen={screen} open={open} onOpenChange={setOpen} />
+      <HelpSheet
+        screen={screen}
+        open={open}
+        onOpenChange={setOpen}
+        onClosed={() => button.current?.focus({ preventScroll: true })}
+      />
     </>
   );
 }

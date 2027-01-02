@@ -6,7 +6,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Upload as UploadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { UnsavedMark } from '@/components/unsaved-guard';
 import { uploadKnowledgeFile } from '@/lib/api/upload';
+import { leaveSafely } from '@/lib/forms/leave-page';
 import { knowledgeKeys } from '../use-knowledge';
 import { AudiencePicker } from './audience-picker';
 import type { GuideDraft } from './guide-draft';
@@ -73,13 +75,14 @@ function UploadDialog({
     event.preventDefault();
     setTried(true);
     const roles = details.audience === 'everyone' || details.roleKeys.length > 0;
-    if (file && details.department && roles) upload.store.add([file], { kind: 'file' });
+    if (file && details.department && roles) upload.store.only(file, { kind: 'file' });
   };
   const sending = upload.current !== undefined && !hasFailed(upload.current);
   return (
     <Dialog
       open
-      onOpenChange={(open) => !open && onClose()}
+      // Escape or a press beside the window must not throw away a long upload.
+      onOpenChange={(open) => !open && leaveSafely(onClose)}
       title={t('title')}
       description={t('body')}
       footer={
@@ -93,6 +96,7 @@ function UploadDialog({
         </>
       }
     >
+      <UnsavedMark dirty={sending} />
       <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-5">
         {upload.current ? (
           <UploadRow upload={upload.current} uploads={upload.store} />

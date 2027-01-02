@@ -26,13 +26,15 @@ interface HelpSheetProps {
   readonly screen: KnowledgeScreen;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  /** The sheet is gone: the keyboard goes back to where it was. */
+  readonly onClosed: () => void;
 }
 
 /**
  * The guides for one screen, over that screen. A guide is read right here: the form the
  * person was filling in stays open below.
  */
-export function HelpSheet({ screen, open, onOpenChange }: HelpSheetProps) {
+export function HelpSheet({ screen, open, onOpenChange, onClosed }: HelpSheetProps) {
   const t = useTranslations('knowledge.help');
   const nav = useTranslations('nav.items');
   const [guideId, setGuideId] = useState<string | null>(null);
@@ -42,6 +44,7 @@ export function HelpSheet({ screen, open, onOpenChange }: HelpSheetProps) {
   const closed = () => {
     setGuideId(null);
     setTyped('');
+    onClosed();
   };
   return (
     <Sheet

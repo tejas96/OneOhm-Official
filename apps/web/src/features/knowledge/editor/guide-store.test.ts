@@ -164,6 +164,56 @@ describe('a save answered with stale', () => {
     expect(store.get()).toMatchObject({ stale: false, dirty: false });
   });
 
+  it('never sends my words by itself into a guide that went live meanwhile', async () => {
+    const { server, store } = open();
+    server.read.mockResolvedValue({ ...saved('published'), roleKeys: ['accounts'], version: 9 });
+    await store.save();
+    await store.keepMine();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(server.update).toHaveBeenCalledTimes(1);
+    expect(store.get()).toMatchObject({
+      stale: false,
+      held: 'published',
+      status: 'published',
+      dirty: true,
+      draft: { title: 'My words', audience: 'roles', roleKeys: ['accounts'] },
+    });
+    await store.save();
+    expect(server.update.mock.calls[1]?.[1]).toMatchObject({
+      title: 'My words',
+      roleKeys: ['accounts'],
+      version: 9,
+    });
+    expect(store.get()).toMatchObject({ held: null, dirty: false });
+  });
+
+  it('keeps their limit on who can see it, unless I changed that too', async () => {
+    const { server, store } = open();
+    server.read.mockResolvedValue({ ...saved('draft'), roleKeys: ['accounts'], version: 9 });
+    await store.save();
+    await store.keepMine();
+    expect(server.update.mock.calls[1]?.[1]).toMatchObject({ roleKeys: ['accounts'] });
+
+    const mine = open();
+    mine.server.read.mockResolvedValue({ ...saved('draft'), roleKeys: ['accounts'], version: 9 });
+    mine.store.edit((draft) => ({ ...draft, audience: 'roles', roleKeys: ['hr'] }));
+    await mine.store.save();
+    await mine.store.keepMine();
+    expect(mine.server.update.mock.calls[1]?.[1]).toMatchObject({ roleKeys: ['hr'] });
+  });
+
+  it('says why when "Save mine" did not work, and can be pressed again', async () => {
+    const { server, store } = open();
+    await store.save();
+    expect(store.get().error).toBeNull();
+    server.update.mockRejectedValueOnce(networkError());
+    await store.keepMine();
+    expect(store.get().error).toBeTruthy();
+    expect(store.get().stale).toBe(true);
+    await store.keepMine();
+    expect(store.get()).toMatchObject({ stale: false, dirty: false, error: null });
+  });
+
   it('can take theirs', async () => {
     const { store } = open();
     await store.save();
@@ -174,6 +224,56 @@ describe('a save answered with stale', () => {
       version: 9,
       draft: { title: 'Their words' },
     });
+  });
+});
+
+describe('a save whose answer was lost', () => {
+  const lost = () => {
+    const server = fakeServer();
+    const guide = saved('draft');
+    const store = createGuideStore({ start: draftOf(guide), guide, sender: server });
+    store.edit(title('My words'));
+    let stored = guide;
+    // The server keeps the words and their keys in its own order, but the answer never comes.
+    server.update.mockImplementationOnce(async (_id, body) => {
+      const { fileIds: _, videoFileId: __, ...rest } = body;
+      stored = { ...guide, ...Object.fromEntries(Object.entries(rest).reverse()), version: 5 };
+      throw networkError();
+    });
+    server.update.mockRejectedValueOnce(stale());
+    server.read.mockImplementation(async () => stored);
+    return { server, store };
+  };
+
+  it('is not taken for another person, and what was typed since is saved', async () => {
+    const { server, store } = lost();
+    await store.save();
+    store.edit(title('My words, more'));
+    await store.save();
+    expect(store.get()).toMatchObject({ stale: false, dirty: false });
+    expect(server.update.mock.calls[2]?.[1]).toMatchObject({ title: 'My words, more', version: 5 });
+  });
+
+  it('still asks when another person really changed it', async () => {
+    const { server, store } = lost();
+    await store.save();
+    server.read.mockResolvedValue({ ...saved('draft'), title: 'Their words', version: 6 });
+    await store.save();
+    expect(store.get()).toMatchObject({ stale: true, dirty: true, draft: { title: 'My words' } });
+  });
+});
+
+describe('archiving', () => {
+  it('never shows readers unfinished edits first, and keeps the edits', async () => {
+    const server = fakeServer('published');
+    const guide = saved('published');
+    const store = createGuideStore({ start: draftOf(guide), guide, sender: server });
+    store.edit(title('Half a sent'));
+    await store.setStatus('archived');
+    const [archived] = server.setStatus.mock.invocationCallOrder;
+    const [sent] = server.update.mock.invocationCallOrder;
+    expect(archived).toBeLessThan(sent ?? 0);
+    expect(store.get()).toMatchObject({ status: 'archived', dirty: false });
   });
 });
 

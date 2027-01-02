@@ -81,13 +81,13 @@ function FileActions({
   onRemove,
 }: {
   readonly file: ListedFile;
-  readonly onRemove: () => void;
+  readonly onRemove: (() => void) | null;
 }) {
   const t = useTranslations('knowledge.file');
   const canWrite = useCanWriteGuides();
   return (
     <>
-      {canWrite && file.usedIn.length === 0 && (
+      {canWrite && onRemove && file.usedIn.length === 0 && (
         <Button
           variant="quiet"
           leadingIcon={<Trash2 aria-hidden />}
@@ -116,9 +116,12 @@ function FileActions({
 /** A file opened from a list: what it holds, a download, and the guides that use it. */
 export function FilePreview({
   id,
+  removable = true,
   onClose,
 }: {
   readonly id: string | null;
+  /** False inside a guide: its files are taken out in the editor. */
+  readonly removable?: boolean;
   readonly onClose: () => void;
 }) {
   const t = useTranslations('knowledge.file');
@@ -141,7 +144,11 @@ export function FilePreview({
         width="lg"
         title={file?.name ?? t('kinds.file')}
         description={file && <Added file={file} />}
-        footer={file && <FileActions file={file} onRemove={() => setConfirming(true)} />}
+        footer={
+          file && (
+            <FileActions file={file} onRemove={removable ? () => setConfirming(true) : null} />
+          )
+        }
       >
         {valid && query.isError ? (
           <LoadError error={query.error} onRetry={() => query.refetch()} />
