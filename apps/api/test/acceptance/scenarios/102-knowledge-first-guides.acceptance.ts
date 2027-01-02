@@ -56,7 +56,7 @@ describe('The first guides', () => {
     expect(await drafts()).toEqual([]);
   });
 
-  it('makes 12 drafts that are ready to publish, and a second run adds nothing', async () => {
+  it('makes a draft of each guide, ready to publish, and a second run adds nothing', async () => {
     const photo = await testPhoto();
     const names = new Set(files.flatMap((file) => file.steps.map((step) => step.picture)));
     for (const name of names) if (name) await writeFile(join(pictures, name), photo);
@@ -64,7 +64,7 @@ describe('The first guides', () => {
     await load('--pictures', pictures);
 
     const made = await drafts();
-    expect(made).toHaveLength(12);
+    expect(made).toHaveLength(files.length);
     for (const card of made) {
       const guide = await admin.get<GuideDetail>(`/knowledge/guides/${card.id}`);
       expect(publishProblems(guide)).toEqual([]);

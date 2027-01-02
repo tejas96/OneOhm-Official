@@ -1,9 +1,10 @@
-# Knowledge Centre: first guides and videos
+# Knowledge Centre: guides and videos
 
-`guides/` holds the first 12 how-to guides. `load-guides.mjs` puts them into the app as
+`guides/` holds the how-to guides. `load-guides.mjs` puts them into the app as
 **drafts**. A person reads each draft in the app and presses Publish.
 
-After that, change a guide in the app, not here. These files are only the start.
+When a feature changes, change its guide here in the same pull request, and then in the app. The
+rule is in [CLAUDE.md](../../CLAUDE.md). The loader never changes a guide that is already there.
 
 ## Load the guides
 
