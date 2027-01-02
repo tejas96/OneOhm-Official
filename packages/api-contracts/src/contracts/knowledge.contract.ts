@@ -11,7 +11,10 @@ import {
   guideStatusInputSchema,
   guidesQuerySchema,
   guideUpdateSchema,
+  knowledgeFileSchema,
+  knowledgeFilesQuerySchema,
   knowledgeHomeSchema,
+  listedFileSchema,
 } from '../schemas/knowledge.schema';
 
 const c = initContract();
@@ -72,6 +75,40 @@ export const knowledgeContract = c.router({
     body: guideProgressInputSchema,
     responses: { 204: c.noBody() },
     summary: 'The reader’s own ticks, and whether the guide helped.',
+  },
+  uploadFile: {
+    method: 'POST',
+    path: '/knowledge/files',
+    contentType: 'multipart/form-data',
+    body: c.type<FormData>(),
+    responses: { 201: knowledgeFileSchema },
+    summary: 'One paper, picture or video of up to 100 MB; see `knowledgeFileFieldsSchema`.',
+  },
+  files: {
+    method: 'GET',
+    path: '/knowledge/files',
+    query: knowledgeFilesQuerySchema,
+    responses: { 200: z.array(listedFileSchema) },
+    summary: 'Files and videos to look for, newest first, with the guides that show them.',
+  },
+  fileContent: {
+    method: 'GET',
+    path: '/knowledge/files/:id/content',
+    pathParams: byId,
+    query: z.object({ disposition: z.enum(['inline', 'attachment']).default('inline') }),
+    responses: {
+      200: c.otherResponse({ contentType: 'application/octet-stream', body: c.type<Blob>() }),
+      206: c.otherResponse({ contentType: 'application/octet-stream', body: c.type<Blob>() }),
+    },
+    summary: 'The file, or the byte range asked for.',
+  },
+  removeFile: {
+    method: 'DELETE',
+    path: '/knowledge/files/:id',
+    pathParams: byId,
+    body: c.noBody(),
+    responses: { 204: c.noBody() },
+    summary: 'Takes a file away; 409 `in_use` while a guide shows it.',
   },
   requestGuide: {
     method: 'POST',

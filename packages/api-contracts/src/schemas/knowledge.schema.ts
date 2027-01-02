@@ -36,6 +36,47 @@ export const knowledgeFileSchema = z.object({
 });
 export type KnowledgeFile = z.infer<typeof knowledgeFileSchema>;
 
+/** A file in a list, with the guides that show it. */
+export const listedFileSchema = knowledgeFileSchema.extend({
+  usedIn: z.array(z.object({ id: idSchema, title: z.string() })),
+});
+export type ListedFile = z.infer<typeof listedFileSchema>;
+
+export const knowledgeFilesQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  department: knowledgeDepartmentSchema.optional(),
+  /** Files of the guides that help on this screen. */
+  screen: knowledgeScreenSchema.optional(),
+  kind: z.enum(['file', 'video']).optional(),
+});
+export type KnowledgeFilesQuery = z.infer<typeof knowledgeFilesQuerySchema>;
+
+/** The text fields beside the file in an upload. */
+export const knowledgeFileFieldsSchema = z
+  .object({
+    /** What people see; a form field, because a file name in a form loses Hindi letters. */
+    name: text(150).optional(),
+    department: knowledgeDepartmentSchema.optional(),
+    /** Added on its own, not for a guide. */
+    standalone: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    /** Who may open a standalone file, with commas between; empty for all staff. */
+    roleKeys: z
+      .string()
+      .max(2000)
+      .default('')
+      .transform((value) =>
+        [...new Set(value.split(',').map((key) => key.trim()))].filter(Boolean),
+      ),
+    durationSeconds: z.coerce.number().int().min(0).max(86_400).optional(),
+  })
+  .refine((fields) => !fields.standalone || fields.department, {
+    path: ['department'],
+    message: 'Pick a department.',
+  });
+
 export const guideCardSchema = z.object({
   id: idSchema,
   title: z.string(),

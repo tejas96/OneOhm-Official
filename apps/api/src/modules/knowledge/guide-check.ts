@@ -8,7 +8,7 @@ import {
   type PublishProblem,
   publishProblems,
 } from '@oneohm/domain';
-import { and, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { invalid } from '../../common/http/errors';
 
 const PROBLEMS: Readonly<Record<PublishProblem, readonly [field: string, words: string]>> = {
@@ -29,6 +29,20 @@ export function assertPublishable(draft: GuideDraft): void {
   );
 }
 
+/** Each key is a role of OneOhm's staff that is still in use. */
+export async function checkStaffRoles(
+  db: DatabaseExecutor,
+  keys: readonly string[],
+): Promise<void> {
+  if (keys.length === 0) return;
+  const known = await db
+    .select({ key: roles.key })
+    .from(roles)
+    .where(and(inArray(roles.key, [...keys]), eq(roles.kind, 'staff'), isNull(roles.archivedAt)));
+  if (!keys.every((key) => known.some((role) => role.key === key)))
+    throw invalid('Pick who can see it from the list.', { roleKeys: 'Pick roles of staff.' });
+}
+
 /**
  * Everything the guide points to is there: roles of staff, and files of the right sort that
  * were not removed. `keep` are roles already on the guide: one archived since may stay.
@@ -38,15 +52,10 @@ export async function checkGuideLinks(
   input: GuideInput,
   keep: readonly string[] = [],
 ): Promise<void> {
-  const asked = input.roleKeys.filter((key) => !keep.includes(key));
-  if (asked.length > 0) {
-    const known = await db
-      .select({ key: roles.key, kind: roles.kind })
-      .from(roles)
-      .where(and(inArray(roles.key, asked), isNull(roles.archivedAt)));
-    if (!asked.every((key) => known.some((role) => role.key === key && role.kind === 'staff')))
-      throw invalid('Pick who can see it from the list.', { roleKeys: 'Pick roles of staff.' });
-  }
+  await checkStaffRoles(
+    db,
+    input.roleKeys.filter((key) => !keep.includes(key)),
+  );
 
   const pictures = input.steps.flatMap((step) => step.pictureFileId ?? []);
   const ids = [

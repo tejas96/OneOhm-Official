@@ -18,6 +18,7 @@ import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 import { Public } from '../../../common/auth/auth.decorators';
 import { AppError } from '../../../common/http/errors';
+import { byteRange } from '../../../common/http/file-headers';
 import { DATABASE, type Database, ENVIRONMENT } from '../../../config/core.module';
 import type { Environment } from '../../../config/environment';
 import { LeadIntakeService } from '../../crm/lead-intake.service';
@@ -33,7 +34,7 @@ import {
   renderPrivacy,
   renderThanks,
 } from './landing-page';
-import { byteRange, MEDIA_ID } from './media-range';
+import { MEDIA_ID } from './media-range';
 
 const html = (res: Response, status = 200) => {
   res.status(status);

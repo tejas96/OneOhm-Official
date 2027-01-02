@@ -6,12 +6,23 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
 	}
-	request_body /api/* {
+	# Every matching limit applies, so the smallest would win: each path gets exactly one.
+	@media path /api/v1/marketing/media
+	@knowledge path /api/v1/knowledge/files
+	@papers {
+		path /api/*
+		not path /api/v1/marketing/media /api/v1/knowledge/files
+	}
+	request_body @papers {
 		max_size 25MB
 	}
-	# Campaign videos (Marketing) may be up to 60 MB; the more specific path wins.
-	request_body /api/v1/marketing/media {
+	# Campaign videos (Marketing) may be up to 60 MB.
+	request_body @media {
 		max_size 70MB
+	}
+	# Knowledge centre videos may be up to 100 MB.
+	request_body @knowledge {
+		max_size 110MB
 	}
 	handle_path /api/* {
 		reverse_proxy api:4200

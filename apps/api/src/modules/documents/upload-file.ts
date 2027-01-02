@@ -4,8 +4,8 @@ import {
   detectFileType,
   isMediaType,
   megabytes,
+  PPTX_TYPE,
   safeFileName,
-  uploadLimitFor,
   uploadLimitOf,
 } from '@oneohm/domain';
 import { invalid } from '../../common/http/errors';
@@ -46,6 +46,8 @@ const EXTENSION: Readonly<Record<DetectedFileType, string>> = {
 };
 
 function kindsOf(allowed: readonly DetectedFileType[]): string {
+  if (allowed.includes(PPTX_TYPE))
+    return 'a PDF, Word, Excel or PowerPoint file, a picture (JPEG, PNG, WebP) or a video (MP4, MOV, WebM)';
   if (allowed.some(isMediaType)) {
     const parts = [
       'a photo',
@@ -59,8 +61,8 @@ function kindsOf(allowed: readonly DetectedFileType[]): string {
     : 'a PNG, JPEG or WebP image';
 }
 
-function tooLarge(contentType: DetectedFileType): string {
-  const cap = megabytes(uploadLimitOf(contentType));
+function tooLarge(contentType: DetectedFileType, limit: number): string {
+  const cap = megabytes(limit);
   if (contentType.startsWith('audio/')) return `This voice note is larger than ${cap}.`;
   if (contentType.startsWith('video/')) return `This video is larger than ${cap}. Keep it short.`;
   return `This file is larger than ${cap}.`;
@@ -69,25 +71,25 @@ function tooLarge(contentType: DetectedFileType): string {
 /**
  * The file's real type comes from its bytes; the name only labels it. Anything outside
  * the allowed list, or larger than its type's cap (voice notes 10 MB, videos 60 MB,
- * everything else 25 MB), is refused before it reaches storage.
+ * everything else 25 MB; `limitOf` sets others), is refused before it reaches storage.
  */
 export function checkFile(
   file: IncomingFile | undefined,
   allowed: readonly DetectedFileType[] = ACCEPTED_FILE_TYPES,
   label?: string,
+  limitOf: (contentType: string) => number = uploadLimitOf,
 ): CheckedFile {
   if (!file || file.size === 0) throw invalid('Choose a file to upload.', { file: 'Required.' });
-  if (file.size > uploadLimitFor(allowed)) {
-    throw invalid(`This file is larger than ${megabytes(uploadLimitFor(allowed))}.`, {
-      file: 'Too large.',
-    });
+  const most = Math.max(...allowed.map(limitOf));
+  if (file.size > most) {
+    throw invalid(`This file is larger than ${megabytes(most)}.`, { file: 'Too large.' });
   }
   const contentType = detectFileType(file.buffer);
   if (!contentType || !allowed.includes(contentType)) {
     throw invalid(`Upload ${kindsOf(allowed)}.`, { file: 'This file type is not accepted.' });
   }
-  if (file.size > uploadLimitOf(contentType)) {
-    throw invalid(tooLarge(contentType), { file: 'Too large.' });
+  if (file.size > limitOf(contentType)) {
+    throw invalid(tooLarge(contentType, limitOf(contentType)), { file: 'Too large.' });
   }
   const original = (file.originalname || 'file').split(/[\\/]/).pop() ?? 'file';
   const base = (label?.trim() || original).replace(/\.[a-z0-9]{1,5}$/i, '').slice(0, 150);

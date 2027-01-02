@@ -54,3 +54,30 @@ export async function published(
     version: draft.version,
   });
 }
+
+/** A file as the editor sends it: its name goes as its own field, so Hindi letters stay. */
+export function knowledgeForm(
+  bytes: Buffer,
+  name: string,
+  fields: Record<string, string> = {},
+): FormData {
+  const form = new FormData();
+  form.set('name', name);
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  form.set('file', new Blob([new Uint8Array(bytes)]), name);
+  return form;
+}
+
+/** Bytes that are an MP4 with a picture track, `size` bytes long. */
+export function testVideo(size = 4096): Buffer {
+  const bytes = Buffer.alloc(size, 1);
+  Buffer.concat([
+    Buffer.from([0, 0, 0, 24]),
+    Buffer.from('ftypisom'),
+    Buffer.alloc(12),
+    Buffer.from('hdlr'),
+    Buffer.alloc(8),
+    Buffer.from('vide'),
+  ]).copy(bytes);
+  return bytes;
+}

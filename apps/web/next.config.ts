@@ -19,8 +19,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*'],
   agentRules: false,
   experimental: {
-    // Uploads pass through this server to the API; the largest is a 60 MB site video.
-    proxyClientMaxBodySize: '64mb',
+    // Uploads pass through this server to the API; the largest is a 100 MB guide video.
+    proxyClientMaxBodySize: '110mb',
   },
   // The design system's web components ship as TypeScript source.
   transpilePackages: ['@oneohm/design-system'],
