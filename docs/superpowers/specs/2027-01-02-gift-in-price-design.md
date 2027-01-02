@@ -5,7 +5,7 @@ Asked for by the owner on 2 January 2027.
 **Why:** a gift is free on the quotation and its cost comes out of OneOhm's margin. Sometimes the
 owner wants the price to carry that cost, without the customer seeing what the gift costs.
 
-**What:** a gift has a switch, "Add its cost to the price". Off (the default) is today's rule.
+**What:** a gift has a switch, "Charge this gift to the customer". Off (the default) is today's rule.
 
 | | Off | On |
 |---|---|---|

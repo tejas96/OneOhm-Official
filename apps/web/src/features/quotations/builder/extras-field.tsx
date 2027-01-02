@@ -43,42 +43,51 @@ export function ExtrasField({
           {extras.map((line, index) => (
             <li
               key={`${index}-${line.kind}-${line.description}`}
-              className="flex items-start gap-3 px-4 py-3"
+              className="flex flex-col gap-3 px-4 py-3"
             >
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <Badge variant="soft" className="py-0">
-                    {t(`kinds.${line.kind}`)}
-                  </Badge>
-                  <span className="type-body text-ink">{line.description}</span>
-                </span>
-                {line.reason && <span className="type-body-sm text-ink-faint">{line.reason}</span>}
-                {line.kind === 'gift' && (
-                  <Switch
-                    checked={line.addToPrice === true}
-                    onCheckedChange={(on) => setInPrice(index, on)}
-                    label={t('addToPrice')}
-                    description={
-                      line.addToPrice && seesCost && line.unitCostPaise > 0
-                        ? t('addedToPrice', { amount: formatInr(giftCost(line)) })
-                        : t(line.addToPrice ? 'addToPriceOn' : 'addToPriceOff')
-                    }
-                  />
+              <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <Badge variant="soft" className="py-0">
+                      {t(`kinds.${line.kind}`)}
+                    </Badge>
+                    <span className="type-body text-ink">{line.description}</span>
+                  </span>
+                  {line.reason && (
+                    <span className="type-body-sm text-ink-faint">{line.reason}</span>
+                  )}
+                </div>
+                {line.kind !== 'gift' && (
+                  <span className="shrink-0 type-body text-ink tabular-nums">
+                    {formatSigned(shownAmount(line))}
+                  </span>
                 )}
+                {/* Pulled out by its own padding, so the cross ends where the switch ends. */}
+                <IconButton
+                  label={t('remove', { item: line.description })}
+                  size="sm"
+                  variant="quiet"
+                  className="-mr-2"
+                  onClick={() => onChange(extras.filter((_, at) => at !== index))}
+                >
+                  <X />
+                </IconButton>
               </div>
-              <span className="shrink-0 type-body text-ink tabular-nums">
-                {line.kind === 'gift'
-                  ? t(line.addToPrice ? 'included' : 'free')
-                  : formatSigned(shownAmount(line))}
-              </span>
-              <IconButton
-                label={t('remove', { item: line.description })}
-                size="sm"
-                variant="quiet"
-                onClick={() => onChange(extras.filter((_, at) => at !== index))}
-              >
-                <X />
-              </IconButton>
+              {line.kind === 'gift' && (
+                <Switch
+                  checked={line.addToPrice === true}
+                  onCheckedChange={(on) => setInPrice(index, on)}
+                  label={t('addToPrice')}
+                  description={
+                    seesCost && line.unitCostPaise > 0
+                      ? t(line.addToPrice ? 'addedToPrice' : 'paidByUs', {
+                          amount: formatInr(giftCost(line)),
+                        })
+                      : t(line.addToPrice ? 'addToPriceOn' : 'addToPriceOff')
+                  }
+                  className="border-t border-hairline pt-3"
+                />
+              )}
             </li>
           ))}
         </ul>
