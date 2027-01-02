@@ -40,6 +40,7 @@ export const CAPABILITIES = [
   'documents.download',
   'documents.print',
   'documents.manage',
+  'knowledge.manage',
   'reports.generate',
   'people.view',
   'people.manage',

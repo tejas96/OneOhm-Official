@@ -78,8 +78,9 @@ function zipOf(entries: Entry[], { streamed = false } = {}): Uint8Array {
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
-describe('detectFileType Word and Excel', () => {
+describe('detectFileType Word, Excel and PowerPoint', () => {
   it('recognises a Word file by its word/ entry and an Excel file by its xl/ entry', () => {
     expect(detectFileType(zipOf(['[Content_Types].xml', '_rels/.rels', 'word/document.xml']))).toBe(
       DOCX,
@@ -108,15 +109,15 @@ describe('detectFileType Word and Excel', () => {
     ).toBeNull();
   });
 
-  it('refuses a presentation that carries a Word file inside it', () => {
+  it('recognises a presentation, also one that carries a Word file inside it', () => {
     const inner = zipOf(['[Content_Types].xml', 'word/document.xml']);
     const deck: Entry[] = [
       '[Content_Types].xml',
       'ppt/presentation.xml',
       ['ppt/embeddings/a.docx', inner],
     ];
-    expect(detectFileType(zipOf(deck))).toBeNull();
-    expect(detectFileType(zipOf(deck, { streamed: true }))).toBeNull();
+    expect(detectFileType(zipOf(deck))).toBe(PPTX);
+    expect(detectFileType(zipOf(deck, { streamed: true }))).toBe(PPTX);
   });
 });
 

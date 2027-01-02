@@ -8,8 +8,11 @@ import {
 
 const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+/** PowerPoint: accepted by the Knowledge Centre only. */
+export const PPTX_TYPE =
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
-/** Word and Excel files: kept when a customer sends them on WhatsApp, never accepted elsewhere. */
+/** Word and Excel files: kept when a customer sends them on WhatsApp, and taken by the Knowledge Centre. */
 export const OFFICE_FILE_TYPES = [DOCX_TYPE, XLSX_TYPE] as const;
 export type OfficeFileType = (typeof OFFICE_FILE_TYPES)[number];
 
@@ -44,7 +47,7 @@ export const COMPANY_ASSET_FILE_TYPES: readonly AcceptedFileType[] = [
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
 /** Any type OneOhm can recognise: papers and photos, voice notes and videos. */
-export type DetectedFileType = AcceptedFileType | MediaFileType | OfficeFileType;
+export type DetectedFileType = AcceptedFileType | MediaFileType | OfficeFileType | typeof PPTX_TYPE;
 
 /** A task's or service visit's evidence: photos and papers, voice notes and short videos. */
 export const EVIDENCE_FILE_TYPES: readonly DetectedFileType[] = [
@@ -90,8 +93,8 @@ function findEndRecord(bytes: Uint8Array): number {
 }
 
 /**
- * Word and Excel files are ZIPs: `PK\x03\x04` first, then a central directory (found from the
- * end of the file) that lists `[Content_Types].xml` and entries under `word/` or `xl/`.
+ * Word, Excel and PowerPoint files are ZIPs: `PK\x03\x04` first, then a central directory (found from the
+ * end of the file) that lists `[Content_Types].xml` and entries under `word/`, `xl/` or `ppt/`.
  * The directory lists only top-level entries, so a file stored inside another one never
  * shows; it also names entries whose local headers hold no size (streaming writers).
  */
@@ -111,13 +114,14 @@ function detectOffice(bytes: Uint8Array): DetectedFileType | null {
     if (name === '[Content_Types].xml') types = true;
     else if (name.startsWith('word/')) kind ??= DOCX_TYPE;
     else if (name.startsWith('xl/')) kind ??= XLSX_TYPE;
+    else if (name.startsWith('ppt/')) kind ??= PPTX_TYPE;
     at += 46 + nameLength + u16(bytes, at + 30) + u16(bytes, at + 32);
   }
   return types ? kind : null;
 }
 
 /**
- * Detects JPEG, PNG, WebP, HEIC/HEIF, PDF, Word and Excel files, and the accepted audio and video formats,
+ * Detects JPEG, PNG, WebP, HEIC/HEIF, PDF, Word, Excel and PowerPoint files, and the accepted audio and video formats,
  * from their signatures; anything else is null.
  */
 export function detectFileType(bytes: Uint8Array): DetectedFileType | null {

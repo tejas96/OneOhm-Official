@@ -34,6 +34,7 @@ const EXTENSION: Readonly<Record<DetectedFileType, string>> = {
   'application/pdf': 'pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
   'audio/mp4': 'm4a',
   'audio/mpeg': 'mp3',
   'audio/aac': 'aac',

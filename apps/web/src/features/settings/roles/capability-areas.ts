@@ -34,6 +34,7 @@ const AREA_OF_PREFIX: Readonly<Record<string, CapabilityArea>> = {
   contractors: 'field',
   service: 'field',
   documents: 'documents',
+  knowledge: 'documents',
   reports: 'documents',
   people: 'people',
   leave: 'people',

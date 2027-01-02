@@ -184,6 +184,9 @@
         "print": "Print documents",
         "manage": "Replace, remove and manage all documents"
       },
+      "knowledge": {
+        "manage": "Write guides and upload knowledge files"
+      },
       "reports": {
         "generate": "Generate statutory reports"
       },
