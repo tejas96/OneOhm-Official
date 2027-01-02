@@ -74,9 +74,12 @@ function Line({
 export function Comparison({
   comparison,
   dcrSelected,
+  onChoose,
 }: {
   readonly comparison: NonNullable<QuotationPreview['comparison']>;
   readonly dcrSelected: boolean;
+  /** Switch the quote to the other kind of panel. */
+  readonly onChoose: (dcr: boolean) => void;
 }) {
   const theme = useTheme();
   const columns = [
@@ -94,6 +97,12 @@ export function Comparison({
           <Card
             key={column.key}
             tone={column.selected ? 'raised' : 'sunken'}
+            {...(column.selected
+              ? {}
+              : {
+                  onPress: () => onChoose(column.key === 'dcr'),
+                  accessibilityLabel: QUOTE.switchTo(column.label),
+                })}
             style={[
               styles.column,
               column.selected ? { borderColor: theme.colors.accent, borderWidth: 1.5 } : null,

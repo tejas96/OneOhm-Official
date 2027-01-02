@@ -1,5 +1,10 @@
 /** Words for the system on a quick quote: type, counts, battery, warnings and gifts. */
 export const QUOTE_SYSTEM = {
+  category: {
+    label: 'Customer category',
+    hint: 'From the site; it decides the subsidy rule.',
+    choices: { individual: 'Home', society: 'Society', commercial: 'Commercial' },
+  },
   type: {
     label: 'System type',
     choices: { on_grid: 'On-grid', hybrid: 'Hybrid', off_grid: 'Off-grid' },

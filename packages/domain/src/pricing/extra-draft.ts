@@ -1,9 +1,29 @@
-import type { ExtraLineInput, Product } from '@oneohm/api-contracts';
-import { asUnit, EXTRA_KINDS, type ExtraKind, type Unit } from '@oneohm/domain';
 import { rupeesToPaise } from '@oneohm/shared';
+import type { ExtraKind } from './quote-pricing';
+import { asUnit, type Unit } from './units';
 
-export type { ExtraKind };
-export { EXTRA_KINDS };
+/** The line a finished draft gives, as the API takes it. */
+export interface ExtraDraftLine {
+  readonly kind: ExtraKind;
+  readonly productId: string | null;
+  readonly description: string;
+  readonly quantity: number;
+  readonly unit: Unit;
+  readonly unitPricePaise: number;
+  readonly unitCostPaise: number;
+  readonly reason: string;
+  readonly addToPrice?: boolean;
+}
+
+/** What a draft takes from a catalog product. */
+interface ExtraProduct {
+  readonly id: string;
+  readonly brand: string;
+  readonly name: string;
+  readonly unit: string;
+  readonly pricePaise: number;
+  readonly costPaise: number;
+}
 
 /** What the "Add a line" sheet holds, as typed. */
 export interface ExtraDraft {
@@ -39,7 +59,7 @@ export const EMPTY_EXTRA: ExtraDraft = {
  * Picking a catalog product fills its name, unit, price and cost. The cost comes as 0 to
  * people who may not see it: the box stays empty and the server uses the real one.
  */
-export function withProduct(draft: ExtraDraft, product: Product | undefined): ExtraDraft {
+export function withProduct(draft: ExtraDraft, product: ExtraProduct | undefined): ExtraDraft {
   if (!product) return { ...draft, productId: null };
   const name =
     product.brand === 'Starter catalog' ? product.name : `${product.brand} ${product.name}`;
@@ -94,7 +114,7 @@ function problems(draft: ExtraDraft, numbers: Numbers): ExtraDraftError[] {
 /** The line for the quotation input, or the fields still to fix. */
 export function extraFromDraft(
   draft: ExtraDraft,
-): { readonly line: ExtraLineInput } | { readonly errors: readonly ExtraDraftError[] } {
+): { readonly line: ExtraDraftLine } | { readonly errors: readonly ExtraDraftError[] } {
   const quantity = draft.kind === 'adjustment' ? 1 : Number(draft.quantity);
   const price = amount(draft.price);
   const cost = amount(draft.cost);

@@ -1,4 +1,4 @@
-import type { ExtraLineInput } from '@oneohm/api-contracts';
+import type { ExtraLineInput, Product } from '@oneohm/api-contracts';
 import { Button, Card, formatInr, Text, useTheme } from '@oneohm/mobile-ui';
 import { Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
@@ -15,16 +15,18 @@ const shown = (line: ExtraLineInput) => {
 
 /** Lines have no id until saved; what they say tells them apart. */
 const lineKey = (line: ExtraLineInput) =>
-  `${line.kind}:${line.description}:${line.unitPricePaise}:${line.unitCostPaise}:${line.reason}`;
+  `${line.kind}:${line.description}:${line.quantity}:${line.unitPricePaise}:${line.unitCostPaise}:${line.reason}`;
 
 /** Gifts, optional items, site charges and adjustments added on site. */
 export function ExtrasBlock({
   extras,
   onChange,
+  products,
   error,
 }: {
   readonly extras: readonly ExtraLineInput[];
   readonly onChange: (extras: readonly ExtraLineInput[]) => void;
+  readonly products: readonly Product[];
   /** The price cuts here are more than the price, say. */
   readonly error?: string | undefined;
 }) {
@@ -41,7 +43,9 @@ export function ExtrasBlock({
               <Text variant="label" tone="tertiary">
                 {copy.kinds[line.kind]}
               </Text>
-              <Text variant="bodySm">{line.description}</Text>
+              <Text variant="bodySm">
+                {line.quantity === 1 ? line.description : `${line.quantity} × ${line.description}`}
+              </Text>
               {line.reason ? (
                 <Text variant="bodySm" tone="secondary">
                   {line.reason}
@@ -88,6 +92,7 @@ export function ExtrasBlock({
       <ExtraSheet
         open={adding}
         onClose={() => setAdding(false)}
+        products={products}
         onAdd={(line) => onChange([...extras, line])}
       />
     </View>

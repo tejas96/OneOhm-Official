@@ -16,6 +16,8 @@ export interface QuoteSite {
   /** The supply at the site, when recorded: inverters and panels are checked against it. */
   readonly phase: ElectricPhase | null;
   readonly sanctionedLoadW: number | null;
+  /** The size the lead asked for. */
+  readonly sizeWp: number | null;
 }
 
 export const SIZE_CHOICES_KW = ['2', '3', '3.3', '5', '7.5', '10'] as const;
@@ -27,10 +29,13 @@ export function parseKw(value: string): number | null {
   return Math.round(kw * 1000);
 }
 
-/** Rupees typed by a person into paise (whole rupees only). */
+/** Keeps the digits and the point of a typed amount or length. */
+export const decimalText = (text: string) => text.replace(/[^\d.]/g, '');
+
+/** Rupees typed by a person ("5,000", "99.50") into paise. */
 export function rupeesToPaise(value: string): number {
-  const rupees = Number.parseInt(value.replace(/[^\d]/g, ''), 10);
-  return Number.isFinite(rupees) ? rupees * 100 : 0;
+  const rupees = Number(decimalText(value));
+  return Number.isFinite(rupees) ? Math.round(rupees * 100) : 0;
 }
 
 /** The value after it has stopped changing for `delayMs` (live preview without flooding). */

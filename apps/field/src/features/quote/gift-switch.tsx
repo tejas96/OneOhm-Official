@@ -1,7 +1,8 @@
 import { formatInr, Text, useTheme } from '@oneohm/mobile-ui';
-import { Platform, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { QUOTE_SYSTEM } from '@/copy/quote-system';
 import { useCan } from '@/session/session-provider';
+import { switchColors } from './switch-colors';
 
 /**
  * Who pays for a gift: on, its cost goes into the total price and the customer sees only
@@ -35,9 +36,7 @@ export function GiftSwitch({
         accessibilityLabel={copy.addToPrice}
         value={on}
         onValueChange={onChange}
-        trackColor={{ true: colors.accent, false: colors.borderStrong }}
-        thumbColor={colors.surfaceRaised}
-        {...(Platform.OS === 'web' ? { activeThumbColor: colors.surfaceRaised } : {})}
+        {...switchColors(colors)}
       />
     </View>
   );

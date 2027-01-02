@@ -4,32 +4,32 @@ import {
   dcCapacityWp,
   type InverterRow,
   loadWarnings,
-  panelCountFor,
-  panelLimits,
-  panelWattageText,
   type QuoteSystemType,
+  type SubsidyCategory,
 } from '@oneohm/domain';
-import { ChoiceChips, Field, formatKwp, Input, SearchPicker, Text } from '@oneohm/mobile-ui';
+import { ChoiceChips, Field, Input } from '@oneohm/mobile-ui';
 import { StyleSheet, View } from 'react-native';
 import { QUOTE } from '@/copy/quote';
 import { QUOTE_SYSTEM } from '@/copy/quote-system';
 import { BatteryField } from './battery-field';
-import { CountRow } from './count-row';
 import { InverterRows } from './inverter-rows';
-import { productOptions, SEARCH_WORDS } from './products';
-import { countedPanels, pickedSystem, type QuoteForm, sizeText, usedPanel } from './quote-form';
+import { PanelField } from './panel-field';
+import { pickedSystem, type QuoteForm, sizeText } from './quote-form';
 import { type QuoteSite, SIZE_CHOICES_KW } from './quote-options';
 import { SystemWarningList } from './system-warning-list';
 
+const CATEGORIES: readonly SubsidyCategory[] = ['individual', 'society', 'commercial'];
 const SYSTEM_TYPES: readonly QuoteSystemType[] = ['on_grid', 'hybrid', 'off_grid'];
 
 export interface QuoteCatalog {
+  /** Everything on sale, for optional items and gifts. */
+  readonly products: readonly Product[];
   readonly panels: readonly Product[];
   readonly inverters: readonly Product[];
   readonly batteries: readonly Product[];
 }
 
-/** System type, size, panels, inverters and battery, each with what to check about it. */
+/** Customer category, system type, size, panels, inverters and battery, each with what to check about it. */
 export function SystemInputs({
   form,
   patch,
@@ -55,6 +55,18 @@ export function SystemInputs({
   const copy = QUOTE_SYSTEM.type;
   return (
     <>
+      <Field label={QUOTE_SYSTEM.category.label} hint={QUOTE_SYSTEM.category.hint}>
+        <ChoiceChips
+          kind="segmented"
+          label={QUOTE_SYSTEM.category.label}
+          choices={CATEGORIES.map((value) => ({
+            value,
+            label: QUOTE_SYSTEM.category.choices[value],
+          }))}
+          value={form.category}
+          onChange={(category) => patch({ category })}
+        />
+      </Field>
       <Field label={copy.label} hint={copy.hint[form.systemType]}>
         <ChoiceChips
           kind="segmented"
@@ -64,6 +76,19 @@ export function SystemInputs({
           onChange={(systemType) => patch({ systemType })}
         />
       </Field>
+      {form.category === 'society' ? (
+        <Field label={QUOTE.households} error={errors.households}>
+          <Input
+            value={form.households}
+            onChangeText={(households) => patch({ households })}
+            keyboardType="number-pad"
+            maxLength={6}
+            invalid={Boolean(errors.households)}
+            mono
+            accessibilityLabel={QUOTE.households}
+          />
+        </Field>
+      ) : null}
       <Field label={QUOTE.size}>
         <ChoiceChips
           label={QUOTE.size}
@@ -124,76 +149,5 @@ const inverterError = (errors: Readonly<Record<string, string>>): string | undef
   errors.inverters ??
   errors.inverterProductId ??
   Object.entries(errors).find(([key]) => key.startsWith('inverters.'))?.[1];
-
-/** DCR or not, which panel, and how many of it. */
-function PanelField({
-  form,
-  patch,
-  panels,
-  panel,
-  errors,
-}: {
-  readonly form: QuoteForm;
-  readonly patch: (patch: Partial<QuoteForm>) => void;
-  readonly panels: readonly Product[];
-  readonly panel: Product | undefined;
-  readonly errors: Readonly<Record<string, string>>;
-}) {
-  const sameType = panels.filter((entry) => entry.dcr === form.dcr);
-  const size = sizeText(form.sizeKw);
-  const capacityWp = dcCapacityWp(size, panel);
-  return (
-    <Field label={QUOTE.panels} error={errors.panelProductId}>
-      <ChoiceChips
-        kind="segmented"
-        label={QUOTE.panels}
-        choices={[
-          { value: 'dcr', label: QUOTE.dcr },
-          { value: 'nonDcr', label: QUOTE.nonDcr },
-        ]}
-        value={form.dcr ? 'dcr' : 'nonDcr'}
-        onChange={(value) => {
-          const dcr = value === 'dcr';
-          const first = panels.find((entry) => entry.dcr === dcr);
-          patch({ dcr, panelId: null, ...usedPanel(form, first) });
-        }}
-      />
-      {sameType.length > 1 ? (
-        <SearchPicker
-          label={QUOTE.panels}
-          value={panel?.id ?? null}
-          options={productOptions(sameType, (entry) => panelWattageText(entry) || undefined)}
-          onChange={(panelId) =>
-            patch({
-              panelId,
-              ...usedPanel(
-                form,
-                panels.find((entry) => entry.id === panelId),
-              ),
-            })
-          }
-          words={SEARCH_WORDS}
-        />
-      ) : null}
-      <CountRow
-        {...panelLimits(panel)}
-        title={QUOTE_SYSTEM.panelCount}
-        label={QUOTE_SYSTEM.panelCount}
-        disabled={!panel?.wattageWp}
-        value={panelCountFor(size, panel)}
-        onChange={(count) => patch(countedPanels(count, panel))}
-      />
-      {panel?.wattageWp ? (
-        <Text variant="bodySm" tone="tertiary">
-          {QUOTE_SYSTEM.panelFacts(
-            panelWattageText(panel),
-            panel.dcr ? QUOTE_SYSTEM.dcr : QUOTE_SYSTEM.nonDcr,
-            capacityWp > 0 ? formatKwp(capacityWp) : null,
-          )}
-        </Text>
-      ) : null}
-    </Field>
-  );
-}
 
 const styles = StyleSheet.create({ group: { gap: 8 } });

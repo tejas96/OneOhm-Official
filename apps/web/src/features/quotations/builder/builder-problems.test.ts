@@ -1,5 +1,5 @@
+import { builderProblems } from '@oneohm/domain';
 import { describe, expect, it } from 'vitest';
-import { builderProblems } from './builder-problems';
 import { EMPTY_BUILDER } from './builder-state';
 
 const problems = (over: Partial<typeof EMPTY_BUILDER>) =>

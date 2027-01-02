@@ -11,12 +11,6 @@ import {
   Switch,
   Textarea,
 } from '@oneohm/design-system/web';
-import { useQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
-import { type FormEvent, useEffect, useId, useState } from 'react';
-import { productOptions, useSearchWords } from '@/components/product-search';
-import { api, expectStatus } from '@/lib/api/api-client';
-import { AmountFields } from './extra-line-amount-fields';
 import {
   EMPTY_EXTRA,
   EXTRA_KINDS,
@@ -26,7 +20,13 @@ import {
   takesProduct,
   takesReason,
   withProduct,
-} from './extra-line-draft';
+} from '@oneohm/domain';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { type FormEvent, useEffect, useId, useState } from 'react';
+import { productOptions, useSearchWords } from '@/components/product-search';
+import { api, expectStatus } from '@/lib/api/api-client';
+import { AmountFields } from './extra-line-amount-fields';
 
 const NO_PRODUCT = 'typed';
 

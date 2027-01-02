@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_EXTRA, extraFromDraft } from './extra-line-draft';
+import { EMPTY_EXTRA, extraFromDraft } from './extra-draft';
 
 describe('extraFromDraft', () => {
   it('turns a lowered adjustment into a negative amount', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { PageHeader, pageEnter } from '@oneohm/design-system/web';
-import { withPanel } from '@oneohm/domain';
+import { builderProblems, panelOfKind, withPanel } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { ArrowLeft, Calculator } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -17,7 +17,6 @@ import { DcrComparison } from '../dcr-comparison';
 import { PriceStack } from '../price-stack';
 import { QuotationLines } from '../quotation-lines';
 import { BuilderActions } from './builder-actions';
-import { builderProblems } from './builder-problems';
 import { CostingDetail } from './costing-detail';
 import { ExtrasField } from './extras-field';
 import { PropertyPicker } from './property-picker';
@@ -49,12 +48,7 @@ export function QuotationBuilder() {
 
   const chosenPanel = catalog.data?.panels.find((panel) => panel.id === state.panelProductId);
   const switchPanel = (kind: 'dcr' | 'nonDcr') => {
-    const wattage = chosenPanel?.wattageWp ?? 0;
-    const other = catalog.data?.panels
-      .filter((panel) => panel.dcr === (kind === 'dcr'))
-      .sort(
-        (a, b) => Math.abs((a.wattageWp ?? 0) - wattage) - Math.abs((b.wattageWp ?? 0) - wattage),
-      )[0];
+    const other = panelOfKind(catalog.data?.panels ?? [], kind === 'dcr', chosenPanel);
     if (other) patch(withPanel(state, other));
   };
 

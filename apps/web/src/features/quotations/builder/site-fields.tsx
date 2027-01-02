@@ -2,6 +2,7 @@
 
 import type { QuotationPreview, SiteDistance } from '@oneohm/api-contracts';
 import { cn, Field, Input, Select } from '@oneohm/design-system/web';
+import { hasFloors } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { ChevronRight, ShieldAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -48,20 +49,14 @@ export function SiteFields({
       <Field label={t('structure')} hint={t('structureHint')} error={errors.structureType}>
         <Select
           value={state.structureType}
-          // QA F49: a ground-mount site has no floors to climb.
-          onValueChange={(value) =>
-            patch(
-              value === 'ground_mount'
-                ? { structureType: value, floors: '0' }
-                : { structureType: value },
-            )
-          }
+          onValueChange={(structureType) => patch({ structureType })}
           options={structures}
           className="w-full sm:max-w-sm"
         />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
-        {state.structureType !== 'ground_mount' && (
+        {/* QA F49: a ground-mount site has no floors to climb; it is priced with 0. */}
+        {hasFloors(state.structureType) && (
           <Field label={t('floors')} hint={t('floorsHint')} error={errors.floors} required>
             <Input
               inputMode="numeric"

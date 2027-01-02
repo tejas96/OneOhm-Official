@@ -11,6 +11,7 @@ describe('quick quote helpers', () => {
 
   it('reads rupees into paise', () => {
     expect(rupeesToPaise('5,000')).toBe(500_000);
+    expect(rupeesToPaise('100.50')).toBe(10_050);
     expect(rupeesToPaise('')).toBe(0);
   });
 });

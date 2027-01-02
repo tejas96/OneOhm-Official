@@ -12,6 +12,7 @@ import {
   EMPTY_BUILDER,
   fromQuotation,
   toInput,
+  withoutSiteFacts,
   withProperty,
 } from './builder-state';
 import { withGpsDistance, withSuggestions } from './builder-suggestions';
@@ -55,6 +56,9 @@ export function useBuilder() {
   );
   const applied = useRef<{ property?: string | undefined; revision?: boolean; lead?: boolean }>({});
 
+  /** The site the typed distance and measured detail belong to, kept after "Change". */
+  const lastSite = useRef<string | null>(null);
+
   const catalog = useCatalog();
   const property = useProperty(state.propertyId);
   const revision = useQuery({
@@ -75,6 +79,7 @@ export function useBuilder() {
       revision: true,
       property: revision.data.input.propertyId,
     };
+    lastSite.current = revision.data.input.propertyId;
     setState(fromQuotation(revision.data));
   }, [revision.data]);
 
@@ -82,6 +87,7 @@ export function useBuilder() {
     const site = property.data;
     if (!site || applied.current.property === site.id) return;
     applied.current = { ...applied.current, property: site.id };
+    lastSite.current = site.id;
     setState((current) => withProperty(current, site));
   }, [property.data]);
 
@@ -124,8 +130,10 @@ export function useBuilder() {
   ]);
 
   const selectProperty = useCallback((site: Property) => {
+    const moved = lastSite.current !== null && lastSite.current !== site.id;
+    lastSite.current = site.id;
     applied.current = { ...applied.current, property: site.id };
-    setState((current) => withProperty(current, site));
+    setState((current) => withProperty(moved ? withoutSiteFacts(current) : current, site));
   }, []);
   const clearProperty = useCallback(() => {
     applied.current = { ...applied.current, property: undefined };
@@ -144,7 +152,7 @@ export function useBuilder() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when typing is undone
   useEffect(() => {
     if (gpsKm !== null) setState((current) => withGpsDistance(current, gpsKm));
-  }, [gpsKm, state.distanceTouched]);
+  }, [gpsKm, state.distanceTouched, state.propertyId]);
 
   const input = useMemo(() => toInput(state), [state]);
   const site = property.data;

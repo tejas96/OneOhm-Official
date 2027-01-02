@@ -1,9 +1,11 @@
 import type { QuotationPreviewInput } from '@oneohm/api-contracts';
 import {
   dcCapacityWp,
+  hasFloors,
   type InverterRow,
   picksFromRows,
   suggestInverters,
+  suggestPanel,
   systemWarnings,
 } from '@oneohm/domain';
 import { unwrap } from '@oneohm/mobile-ui';
@@ -23,21 +25,21 @@ export function buildQuoteInput(
 ): QuotationPreviewInput | null {
   const inverters = picksFromRows(inverterRows);
   const targetWp = parseKw(form.sizeKw);
-  const floors = whole(form.floors);
-  const distanceKm = whole(form.distanceKm);
+  const floors = hasFloors(form.structure) ? whole(form.floors) : 0;
+  const distanceKm = whole(form.distanceKm ?? '0');
   if (!site || !targetWp || !panelId || !inverters || floors === null || distanceKm === null) {
     return null;
   }
   // Out of range: no request until it is fixed; the inputs say what to change.
-  if (Object.keys(quoteFormChecks(form, site.subsidyCategory === 'society')).length > 0) {
+  if (Object.keys(quoteFormChecks(form)).length > 0) {
     return null;
   }
   const battery = form.systemType === 'on_grid' ? null : form.batteryProductId;
   return {
     propertyId: site.propertyId,
     leadId: site.leadId,
-    subsidyCategory: site.subsidyCategory,
-    households: site.subsidyCategory === 'society' ? whole(form.households) : null,
+    subsidyCategory: form.category,
+    households: form.category === 'society' ? whole(form.households) : null,
     systemType: form.systemType,
     targetWp,
     panelProductId: panelId,
@@ -47,24 +49,37 @@ export function buildQuoteInput(
     structureType: form.structure,
     floors,
     distanceKm,
+    dcCableMeters: Number(form.dcCableMeters) || null,
+    acCableMeters: Number(form.acCableMeters) || null,
     discountPaise: rupeesToPaise(form.discount),
     extras: [...form.extras],
+    costing: form.costing,
   };
 }
 
 /** Catalog choices plus the live preview, debounced so typing never floods the API. */
-export function useQuotePreview(site: QuoteSite | null, form: QuoteForm) {
+export function useQuotePreview(
+  site: QuoteSite | null,
+  form: QuoteForm,
+  /** Floors, phase or distance still loading: a price now would change by itself. */
+  siteLoading: boolean,
+) {
   const products = useQuery({
     queryKey: keys.products,
     queryFn: () => unwrap(api.catalog.listProducts({ query: {} })),
   });
   const catalog = useMemo(() => {
-    const on = (category: string) =>
-      (products.data ?? []).filter((product) => product.category === category && product.active);
-    return { panels: on('panel'), inverters: on('inverter'), batteries: on('battery') };
+    const active = (products.data ?? []).filter((product) => product.active);
+    const on = (category: string) => active.filter((product) => product.category === category);
+    return {
+      products: active,
+      panels: on('panel'),
+      inverters: on('inverter'),
+      batteries: on('battery'),
+    };
   }, [products.data]);
-  const panelId =
-    form.panelId ?? catalog.panels.find((panel) => panel.dcr === form.dcr)?.id ?? null;
+  // The same start as the web form: the cheapest panel the category needs.
+  const panelId = form.panelId ?? suggestPanel(catalog.panels, form.category)?.id ?? null;
   const capacityWp = dcCapacityWp(
     sizeText(form.sizeKw),
     catalog.panels.find((panel) => panel.id === panelId),
@@ -75,7 +90,7 @@ export function useQuotePreview(site: QuoteSite | null, form: QuoteForm) {
     [catalog.inverters, capacityWp, form.systemType, sitePhase],
   );
   const inverterRows = form.inverters ?? auto;
-  const input = buildQuoteInput(site, form, panelId, inverterRows);
+  const input = siteLoading ? null : buildQuoteInput(site, form, panelId, inverterRows);
   const settled = useDebounced(input);
   const preview = useQuery({
     queryKey: ['quote-preview', settled],

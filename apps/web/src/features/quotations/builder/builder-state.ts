@@ -5,9 +5,14 @@ import type {
   QuotationDetail,
   QuotationInput,
 } from '@oneohm/api-contracts';
-import { type InverterRow, picksFromRows, rowsFromInput } from '@oneohm/domain';
+import {
+  builderProblems,
+  hasFloors,
+  type InverterRow,
+  picksFromRows,
+  rowsFromInput,
+} from '@oneohm/domain';
 import { rupeesToPaise } from '@oneohm/shared';
-import { builderProblems } from './builder-problems';
 
 export type SubsidyCategory = QuotationInput['subsidyCategory'];
 export type SystemType = QuotationInput['systemType'];
@@ -87,6 +92,19 @@ export function withProperty(state: BuilderState, property: Property): BuilderSt
   };
 }
 
+/**
+ * Another site was picked: a distance typed for, or cables and detail measured at, the
+ * site before say nothing about this one.
+ */
+export const withoutSiteFacts = (state: BuilderState): BuilderState => ({
+  ...state,
+  distanceKm: EMPTY_BUILDER.distanceKm,
+  distanceTouched: false,
+  dcCableMeters: '',
+  acCableMeters: '',
+  costing: null,
+});
+
 /** A revision starts from the quotation it replaces. */
 export function fromQuotation(quotation: QuotationDetail): BuilderState {
   const input = quotation.input;
@@ -153,7 +171,8 @@ export function toInput(state: BuilderState): QuotationInput | null {
     batteryProductId: battery,
     batteryQuantity: battery ? state.batteryQuantity : 1,
     structureType: state.structureType,
-    floors,
+    // A ground mount has no floors to climb, whatever the site's own record says.
+    floors: hasFloors(state.structureType) ? floors : 0,
     distanceKm,
     dcCableMeters: positive(state.dcCableMeters),
     acCableMeters: positive(state.acCableMeters),
