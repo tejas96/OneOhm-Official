@@ -12,6 +12,7 @@ import {
   type PanelProduct,
   type PricedProduct,
   panelArray,
+  panelOfKind,
   type RateCard,
   ruleInForce,
   type StateTopUpRule,
@@ -228,7 +229,7 @@ export class QuotationPricingService {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
-  /** The closest panel of the other kind (DCR ↔ non-DCR), for the side-by-side comparison. */
+  /** The panel a switch to the other kind gives (DCR ↔ non-DCR), for the comparison. */
   private async alternativePanel(panel: ProductRow): Promise<ProductRow | null> {
     const candidates = await this.db
       .select()
@@ -240,13 +241,7 @@ export class QuotationPricingService {
           eq(products.dcr, !panel.dcr),
         ),
       );
-    const target = panel.wattageWp ?? 0;
-    return (
-      candidates.sort(
-        (left, right) =>
-          Math.abs((left.wattageWp ?? 0) - target) - Math.abs((right.wattageWp ?? 0) - target),
-      )[0] ?? null
-    );
+    return panelOfKind(candidates, !panel.dcr, panel) ?? null;
   }
 
   private async product(
