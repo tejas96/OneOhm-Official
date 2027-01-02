@@ -1,0 +1,43 @@
+{
+  "title": "Receive and issue stock",
+  "department": "inventory",
+  "screen": "inventory",
+  "summary": "Put new goods in the store, keep them for a project, and give them to the contractor.",
+  "pinned": true,
+  "beforeStart": [
+    "The purchase order was sent to the vendor",
+    "The vendor invoice",
+    "The serial numbers of panels and inverters"
+  ],
+  "steps": [
+    {
+      "title": "Open the purchase order",
+      "body": "Open Inventory and press “Purchase orders”. Press the order that came."
+    },
+    {
+      "title": "Press “Receive goods”",
+      "body": "Count the goods first. Write the good ones in “Accepted” and the bad ones in “Failed inspection”. Write the vendor invoice number.",
+      "tip": "Paste all serial numbers in one go, one on each line.",
+      "warning": "DCR panels need the cell manufacturer and the cell invoice number. The subsidy papers use them.",
+      "picture": "receive-goods.png"
+    },
+    {
+      "title": "Press “Record receipt”",
+      "body": "The stock goes up. Finance gets the bill of the vendor."
+    },
+    {
+      "title": "Reserve the goods for a project",
+      "body": "Open the project and press the Material tab. Press “Reserve from store”. If the store has only a part, press “Reserve what is free now”.",
+      "picture": "material.png"
+    },
+    {
+      "title": "Ask for what is missing",
+      "body": "Press “Request material”. Procurement gets an alert and raises the order."
+    },
+    {
+      "title": "Give the goods to the contractor",
+      "body": "On the same tab, press “Issue to contractor”. Write a quantity for each item they take. Add a photo of the handover. Press “Issue”.",
+      "picture": "issue.png"
+    }
+  ]
+}

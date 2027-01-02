@@ -1,0 +1,39 @@
+{
+  "title": "Attendance and leave",
+  "department": "team_hr",
+  "screen": "team",
+  "summary": "Check in and out each day on your phone, and ask for leave the right way.",
+  "pinned": true,
+  "beforeStart": ["The OneOhm app on your phone", "You are signed in to the app"],
+  "steps": [
+    {
+      "title": "Phone: check in when you start",
+      "body": "Open the app. On Today, find the Attendance card and press “Check in”.",
+      "tip": "No network? Press it. The app saves the time and sends it later."
+    },
+    {
+      "title": "Phone: check out when you finish",
+      "body": "Press “Check out”, then “End day”. If you start again the same day, press “Resume duty”."
+    },
+    {
+      "title": "Phone: fix a wrong time",
+      "body": "On the Attendance card, press “Wrong time? Ask for a correction”. Pick the day, write the correct times and say what happened. Your manager approves it."
+    },
+    {
+      "title": "Phone: ask for leave",
+      "body": "Open the Leave tab and press “Request leave”. Pick the kind of leave, the first day and the last day. Press “Send request”.",
+      "tip": "The app shows how many days count, what is left, and which work is due on those days."
+    },
+    {
+      "title": "Computer: ask for leave",
+      "body": "If you have Team in your menu, open it and press the Leave tab. Press “Apply for leave”, pick the days and press “Send request”.",
+      "picture": "leave-apply.png"
+    },
+    {
+      "title": "Managers and HR: decide",
+      "body": "Open Team and press Leave, or open Today and press “Waiting for my approval”. Press “Approve” or “Decline”.",
+      "tip": "When you approve, the open work of those days moves to the backup person.",
+      "picture": "leave-decide.png"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "title": "Create a quotation",
+  "department": "sales",
+  "screen": "quotations",
+  "summary": "Turn a lead into a customer, then make a price with the subsidy in it.",
+  "pinned": true,
+  "beforeStart": [
+    "The lead is in OneOhm",
+    "The address of the site",
+    "The electricity bill, if you have it"
+  ],
+  "steps": [
+    {
+      "title": "Open the lead and press “Convert to customer”",
+      "body": "OneOhm finds the customer by the phone number, so you do not make the same person twice.",
+      "picture": "convert.png"
+    },
+    {
+      "title": "Add the site and press “Create customer”",
+      "body": "Fill in the site name, address, town, district and state. From the bill, add the DISCOM, the consumer number and the sanctioned load.",
+      "tip": "Only the address is needed now. You can add the rest after the survey."
+    },
+    {
+      "title": "Press “Create quotation”",
+      "body": "The button is on the lead page, in the “Customer created” card.",
+      "picture": "lead-converted.png"
+    },
+    {
+      "title": "Set the size and the panels",
+      "body": "Write the size in kWp, or press 2, 3, 5 or 10 kW. Pick the panels. Leave the inverters on Auto.",
+      "warning": "Non-DCR panels get no subsidy. Choose DCR panels if the customer wants the subsidy.",
+      "picture": "quote-form.png"
+    },
+    {
+      "title": "Check the site",
+      "body": "Pick the mounting structure. Fill in the floors to the roof and the distance from our base. These change the price."
+    },
+    {
+      "title": "Add extras or a discount",
+      "body": "Press “Add a line” for an extra item or a gift. Write the discount in rupees.",
+      "tip": "A large discount needs the approval of a manager."
+    },
+    {
+      "title": "Check the price and press “Save draft”",
+      "body": "The price card shows the total price, the expected subsidy, and the cost to the customer after the subsidy.",
+      "warning": "“Save and send” also sends the quotation to the customer. Press it only when the price is final.",
+      "picture": "quote-draft.png"
+    }
+  ]
+}

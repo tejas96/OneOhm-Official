@@ -1,0 +1,46 @@
+{
+  "title": "Turn an accepted quotation into a project",
+  "department": "projects",
+  "screen": "projects",
+  "summary": "Start the project. OneOhm makes the tasks, the team and the payment plan for you.",
+  "pinned": true,
+  "beforeStart": [
+    "The quotation is accepted",
+    "You know who will be the project manager",
+    "Your role may create projects. If you see no “Create project” button, ask an admin."
+  ],
+  "steps": [
+    {
+      "title": "Open the quotation",
+      "body": "Open Quotations and press “Accepted, no project yet”. Press the quotation."
+    },
+    {
+      "title": "Press “Create project”",
+      "body": "The button is at the top of the quotation.",
+      "picture": "quote-accepted.png"
+    },
+    {
+      "title": "Check the DISCOM and the dates",
+      "body": "Check the DISCOM and the start date. The target finish is optional. Keep the payment terms “As in the quotation”, unless you agreed something else."
+    },
+    {
+      "title": "Pick the project manager",
+      "body": "This is required. The project manager starts the project and sends the advance link.",
+      "tip": "Leave the team empty to use everyone. OneOhm can also pick the contractor with the least work.",
+      "picture": "create-project.png"
+    },
+    {
+      "title": "Turn on what this project needs",
+      "body": "There are switches for Loan, Battery, Ground mount and Meter name change. Each one adds its own tasks."
+    },
+    {
+      "title": "Press “Create project”",
+      "body": "The project page opens. It shows the next task and the open payments.",
+      "picture": "project-page.png"
+    },
+    {
+      "title": "Confirm the people of the critical tasks",
+      "body": "Look for “Confirm who does these”. Press “Confirm”, or “Pick someone else”. OneOhm tells the person only after you confirm."
+    }
+  ]
+}

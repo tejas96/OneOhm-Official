@@ -1,0 +1,42 @@
+{
+  "title": "Close a service request",
+  "department": "service",
+  "screen": "service",
+  "summary": "Log the problem, plan the visit, and tell the customer when it is fixed.",
+  "pinned": true,
+  "beforeStart": ["The name or phone number of the customer", "What the customer told you"],
+  "steps": [
+    {
+      "title": "Open Service and press “Log a request”",
+      "body": "Requests from the customer app and WhatsApp come here on their own. Use this button when a customer calls or comes in."
+    },
+    {
+      "title": "Fill in the request",
+      "body": "Pick the customer, the project and the kind of problem. Write what the customer said, in their words. Press “Log request”.",
+      "picture": "service-new.png"
+    },
+    {
+      "title": "Look at the promised times",
+      "body": "Each request has a time for the first answer and a time for the fix. Start with the one that is due first.",
+      "picture": "service-open.png"
+    },
+    {
+      "title": "Book the visit",
+      "body": "Pick a “Visit day” and press “Book visit”. Or press “Ask the customer to pick a day”."
+    },
+    {
+      "title": "Press “Start” when you begin",
+      "body": "The first answer is then met."
+    },
+    {
+      "title": "Write what was done and press “Resolve”",
+      "body": "Write it in simple words, because the customer reads it.",
+      "warning": "The customer gets a message that the problem is solved. Press “Resolve” only when it is.",
+      "picture": "service-resolve.png"
+    },
+    {
+      "title": "Look at the rating",
+      "body": "The customer can give stars after you resolve it. You see them in the same request."
+    }
+  ]
+}

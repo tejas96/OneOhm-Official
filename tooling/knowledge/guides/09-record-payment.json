@@ -1,0 +1,42 @@
+{
+  "title": "Record a customer payment",
+  "department": "finance",
+  "screen": "finance",
+  "summary": "Save the money that came in, so the project and the books are correct.",
+  "pinned": true,
+  "beforeStart": [
+    "The money is in our bank, or you have the cash or cheque",
+    "The UTR, cheque number or receipt number"
+  ],
+  "steps": [
+    {
+      "title": "Open Finance and press “Receivables”",
+      "body": "“Due now” shows who must pay today. Find the customer or the project.",
+      "picture": "receivables.png"
+    },
+    {
+      "title": "Press “Record payment” in the row",
+      "body": "The Payments tab of the project opens. Press “Record payment” there."
+    },
+    {
+      "title": "Check the milestone and the amount",
+      "body": "OneOhm fills in the next milestone and its amount. Change the amount if the customer paid more or less.",
+      "warning": "Write only the money that arrived. If a business customer kept TDS, write that amount in the TDS box.",
+      "picture": "record-payment.png"
+    },
+    {
+      "title": "Say how it was paid",
+      "body": "Pick UPI, Bank transfer, Cheque, Cash or Online. Set the date. Write the UTR or cheque number in Reference."
+    },
+    {
+      "title": "Press “Record payment”",
+      "body": "The milestone changes to Paid. The payment shows under “Payments received”.",
+      "tip": "If the customer paid too much, OneOhm keeps the rest as credit.",
+      "picture": "payment-done.png"
+    },
+    {
+      "title": "If the customer has not paid, press “Send pay link”",
+      "body": "The customer gets a link and can pay online."
+    }
+  ]
+}

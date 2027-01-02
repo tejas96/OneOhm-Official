@@ -1,0 +1,42 @@
+{
+  "title": "Your first day: a tour of OneOhm",
+  "department": "using_oneohm",
+  "screen": "today",
+  "summary": "See where your work is, find any record fast, and get help on any screen.",
+  "pinned": true,
+  "beforeStart": [
+    "Your email or mobile number",
+    "Your password. For the first time, press “First time here, or forgot your password?” on the sign-in page."
+  ],
+  "steps": [
+    {
+      "title": "Open Today",
+      "body": "Today is your start page. It shows your work in four groups: Overdue, Due today, Waiting on others and Coming up. Start at the top.",
+      "picture": "tour-today.png"
+    },
+    {
+      "title": "Look at the menu",
+      "body": "The menu is on the left. On a phone, press the menu button at the top right. You see only the screens that your role needs.",
+      "tip": "If a screen is missing, ask an admin. Your role decides what you see."
+    },
+    {
+      "title": "Find a record with “Jump to…”",
+      "body": "Press “Jump to…” at the top of the menu. Type a name, a phone number, a project code or a file name. Press a result to open it.",
+      "tip": "On a computer, press ⌘K on a Mac or Ctrl K on Windows.",
+      "picture": "tour-search.png"
+    },
+    {
+      "title": "Read your alerts",
+      "body": "Press the bell. Each alert opens the work it is about."
+    },
+    {
+      "title": "Ask for help on any screen",
+      "body": "Press the “?” button next to “Jump to…”. You see the guides for the screen you are on. Your page stays open below.",
+      "picture": "tour-help.png"
+    },
+    {
+      "title": "Ask for a guide",
+      "body": "If you do not find a guide, press “Request a guide” and write what you want to do."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Send a quotation to the customer",
+  "department": "sales",
+  "screen": "quotations",
+  "summary": "Check the PDF, send it on WhatsApp, and write down the answer of the customer.",
+  "pinned": false,
+  "beforeStart": ["The quotation is saved", "The phone number of the customer is correct"],
+  "steps": [
+    {
+      "title": "Open the quotation and press “PDF”",
+      "body": "Read the PDF first. Check the name, the size and the price.",
+      "picture": "quote-draft.png"
+    },
+    {
+      "title": "Press “Send”",
+      "body": "The quotation goes to the customer on WhatsApp. Its status changes to Sent.",
+      "warning": "OneOhm does not ask you again. The message goes when you press “Send”.",
+      "picture": "quote-sent.png"
+    },
+    {
+      "title": "To change the price, press “Revise”",
+      "body": "OneOhm makes a new version. The customer must get the new one, so send it again."
+    },
+    {
+      "title": "If the customer did not get it, press “Send again”",
+      "body": "Check the phone number first."
+    },
+    {
+      "title": "When the customer says yes, press “Mark accepted”",
+      "body": "Then press “Yes, they accepted”. The price is locked and the lead moves to Won.",
+      "warning": "Do this only when the customer said yes.",
+      "picture": "quote-accept.png"
+    },
+    {
+      "title": "If the customer says no, press “Mark rejected”",
+      "body": "The quotation stays in the list, so you can read it later."
+    }
+  ]
+}
