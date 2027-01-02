@@ -34,6 +34,7 @@ const asChangeInput = (input: QuotationInput, reason: string): ProjectChangeInpu
   // Changes raised before inverter lists carry one inverter; it reads as one row.
   inverters: inverterPicks(input),
   batteryProductId: input.batteryProductId ?? null,
+  batteryQuantity: input.batteryQuantity ?? 1,
   structureType: input.structureType,
   extras: input.extras ?? [],
   reason,

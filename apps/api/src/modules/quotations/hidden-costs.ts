@@ -21,7 +21,9 @@ export const withKnownCosts = (extras: readonly Extra[], known: readonly KnownCo
         line.description === extra.description &&
         line.unitPricePaise === extra.unitPricePaise,
     );
-    return same && !extra.productId ? { ...extra, unitCostPaise: same.unitCostPaise } : extra;
+    return same && !extra.productId && extra.unitCostPaise === 0
+      ? { ...extra, unitCostPaise: same.unitCostPaise }
+      : extra;
   });
 
 /**
@@ -29,12 +31,10 @@ export const withKnownCosts = (extras: readonly Extra[], known: readonly KnownCo
  * when they revise the quotation. The cost of the home's last quotation is kept, so the
  * margin stays right.
  */
-export async function keepHiddenCosts(
-  db: DatabaseExecutor,
-  actor: Actor,
-  input: QuotationInput,
-): Promise<QuotationInput> {
-  if (seesCost(actor) || !input.extras?.length) return input;
+export async function keepHiddenCosts<
+  T extends Pick<QuotationInput, 'extras'> & { readonly propertyId?: string | null | undefined },
+>(db: DatabaseExecutor, actor: Actor, input: T): Promise<T> {
+  if (seesCost(actor) || !input.extras?.length || !input.propertyId) return input;
   const [last] = await db
     .select({ id: quotations.id })
     .from(quotations)

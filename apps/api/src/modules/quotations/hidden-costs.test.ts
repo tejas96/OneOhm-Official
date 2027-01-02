@@ -19,6 +19,11 @@ describe('withKnownCosts', () => {
     expect(withKnownCosts([crane], known)[0]?.unitCostPaise).toBe(400_000);
   });
 
+  it('keeps a new cost that was typed', () => {
+    const typed = { ...crane, unitCostPaise: 450_000 };
+    expect(withKnownCosts([typed], known)[0]?.unitCostPaise).toBe(450_000);
+  });
+
   it('leaves a changed or a catalog line alone', () => {
     const dearer = { ...crane, unitPricePaise: 600_000 };
     const picked = { ...crane, productId: 'a0000000-0000-4000-8000-000000000001' };

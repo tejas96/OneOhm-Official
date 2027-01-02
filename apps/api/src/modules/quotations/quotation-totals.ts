@@ -1,5 +1,6 @@
 import type {
   QuotationCosting,
+  QuotationPreview,
   QuotationPreviewInput,
   QuotationTotals,
 } from '@oneohm/api-contracts';
@@ -19,6 +20,7 @@ import {
   type StateTopUpRule,
   type SubsidyRule,
   type UsedDetail,
+  withGiftsInPrice,
   withSolarGst,
 } from '@oneohm/domain';
 import type { SiteFacts } from './site-facts';
@@ -64,6 +66,7 @@ export function quoteTotals(parts: QuoteParts, discountPaise: number): QuoteResu
     panel: parts.panel,
     inverters: parts.inverters,
     battery: parts.battery,
+    batteryQuantity: input.batteryQuantity,
     site: {
       floors: input.floors,
       structureType: input.structureType,
@@ -75,7 +78,10 @@ export function quoteTotals(parts: QuoteParts, discountPaise: number): QuoteResu
     detail: input.costing,
   });
   const pricing = priceQuote(
-    withSolarGst(rates, [...design.lines, ...extraQuoteLines(parts.extras)]),
+    withGiftsInPrice(
+      withSolarGst(rates, [...design.lines, ...extraQuoteLines(parts.extras)]),
+      rates.contingencyBp,
+    ),
     { contingencyBp: rates.contingencyBp, discountPaise },
   );
   const subsidy = calculateSubsidy(
@@ -125,6 +131,10 @@ export function quoteTotals(parts: QuoteParts, discountPaise: number): QuoteResu
     build: costBuildup(rates, pricing.lines),
   };
 }
+
+/** The lines as the screens get them: no unit cost, product id or hidden part of a rate. */
+export const shownLines = (lines: readonly QuotedLine[]): QuotationPreview['lines'] =>
+  lines.map(({ unitCostPaise: _cost, productId: _product, giftUnitPaise: _gift, ...line }) => line);
 
 /** How the price was reached, for the people who see cost (PRD 3.9 success condition). */
 export function costingView(rates: RateCard, result: QuoteResult): QuotationCosting {

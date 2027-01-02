@@ -58,6 +58,7 @@ export * from './project-change.schema';
 export * from './project-team.schema';
 export * from './purchasing.schema';
 export * from './quotation.schema';
+export * from './quotation-extra.schema';
 export * from './receipt-papers.schema';
 export * from './reports';
 export * from './reseller-portal.schema';

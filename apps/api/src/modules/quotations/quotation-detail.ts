@@ -60,6 +60,7 @@ export async function loadQuotationDetail(db: Database, id: string): Promise<Quo
       inverters,
       inverterProductId: inverters[0]?.productId ?? row.inverterProductId,
       batteryProductId: row.batteryProductId,
+      batteryQuantity: row.batteryQuantity,
       structureType: row.structureType,
       floors: row.floors,
       distanceKm: row.distanceKm,
@@ -96,6 +97,7 @@ export async function loadQuotationDetail(db: Database, id: string): Promise<Quo
         position: _p,
         unitCostPaise: _c,
         productId: _product,
+        giftUnitPaise: _gift,
         extraKind,
         ...line
       }) => ({ ...line, extra: asExtraKind(extraKind) }),
@@ -167,6 +169,7 @@ function extrasOf(lines: readonly LineRow[]): ExtraLineInput[] {
         unitPricePaise: line.unitPricePaise,
         unitCostPaise: line.unitCostPaise,
         reason: line.reason ?? '',
+        ...(line.addToPrice ? { addToPrice: true } : {}),
       },
     ];
   });

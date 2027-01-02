@@ -30,8 +30,10 @@ export class QuotationsController {
       previewQuotation: async ({ body }) => {
         assertCan(actor, 'quotations.create');
         if (body.propertyId) await assertSiteAccess(this.db, actor, body.propertyId);
-        const { preview } = await this.pricing.price(body);
-        assertWorthSelling(body, preview.totals);
+        // The same costs as saving uses: a gift in the price must not change it on save.
+        const input = await keepHiddenCosts(this.db, actor, body);
+        const { preview } = await this.pricing.price(input);
+        assertWorthSelling(input, preview.totals);
         return { status: 200, body: previewFor(actor, preview) };
       },
       createQuotation: async ({ body }) => {

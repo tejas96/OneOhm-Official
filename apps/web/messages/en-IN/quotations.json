@@ -164,11 +164,10 @@
         "nonDcr": "non-DCR",
         "choose": "Choose…",
         "inverter": "Inverter",
-        "inverterHint": "Suggested for this size. Change it if needed.",
-        "battery": "Battery",
+        "inverterHint": "Auto picks the lowest-cost inverters that fit. Change one to pick by hand.",
         "batteryHint": "For hybrid and off-grid systems.",
-        "noBattery": "No battery",
-        "overLoad": "{size} kW of panels is more than the site’s sanctioned load of {load} kW. The DISCOM may ask for a load change first."
+        "panelCount": "Number of panels",
+        "panelFacts": "{watt} each · {kind}{size, select, none {} other { · {size} in all}}"
       },
       "site": {
         "structure": "Mounting structure",
@@ -202,6 +201,7 @@
         "sendFailed": "The quotation was saved but not sent"
       },
       "checks": {
+        "cable": "Enter the metres as a number above 0, or leave it blank.",
         "size": "Type a size from 0.5 to 2,000 kW.",
         "floors": "Type the floors, from 0 to 40.",
         "distance": "Type the distance, from 0 to 1,000 km.",
@@ -311,6 +311,12 @@
       "addLine": "Add a line",
       "remove": "Remove {item}",
       "free": "Free",
+      "included": "Included",
+      "addToPrice": "Charge this gift to the customer",
+      "addToPriceOn": "Its cost + GST is added to the total price. The customer sees only “Included”, not the amount.",
+      "addToPriceOff": "Free for the customer. We pay for it from our margin.",
+      "paidByUs": "Free for the customer. We pay {amount} from our margin.",
+      "addedToPrice": "{amount} + GST is added to the total price. The customer sees only “Included”, not the amount.",
       "sheetTitle": "Add a line",
       "sheetDescription": "Anything that changes the price or our cost needs a reason. A lower price counts toward the discount limit.",
       "kind": "Kind of line",
@@ -322,7 +328,7 @@
       },
       "kindHint": {
         "optional": "Shown on the quotation for the customer to choose; not in the total.",
-        "gift": "Free to the customer. Its cost still counts against the margin.",
+        "gift": "The quotation shows the gift, never its cost.",
         "charge": "Extra work this site needs, such as a crane or a longer cable route.",
         "adjustment": "Raises or lowers the price by hand."
       },
@@ -352,12 +358,13 @@
         "quantity": "Enter a quantity above zero.",
         "price": "Enter an amount.",
         "cost": "Enter a valid cost.",
+        "giftCost": "Enter the cost, so it can be added to the price.",
         "reason": "Say why this line is here."
       },
       "groups": {
         "charge": "Site charges",
         "adjustment": "Adjustments",
-        "gift": "Gifts, free to the customer",
+        "gift": "Gifts",
         "optional": "Optional items"
       },
       "optionalNote": "Not in the total. Prices are before GST; adding one makes a new revision."
@@ -371,8 +378,6 @@
       "add": "Add another inverter",
       "total": "{ac} AC in all",
       "totalAgainst": "{ac} AC for {dc} of panels",
-      "gridOnly": "An on-grid inverter cannot run a battery. Pick a hybrid inverter.",
-      "phaseMismatch": "{name} is {inverter}, but the site is {site}. Check before sending.",
       "phaseShort": {
         "single": "1-ph",
         "three": "3-ph"
@@ -381,10 +386,9 @@
         "single": "single phase",
         "three": "three phase"
       },
-      "fit": {
-        "small": "The panels are more than 130% of the inverters. Power will be clipped at midday. Add an inverter or pick a larger one.",
-        "large": "The inverters are more than 120% of the panels. The extra capacity is never used. A smaller inverter costs less."
-      }
+      "mode": "How the inverters are picked",
+      "auto": "Auto",
+      "manual": "Manual"
     },
     "notes": {
       "title": "Notes",
@@ -404,6 +408,25 @@
       "amount": "{customer} pays {amount}.",
       "cancel": "Not yet",
       "confirm": "Yes, they accepted"
+    },
+    "battery": {
+      "label": "Battery",
+      "none": "No battery",
+      "count": "Number of batteries",
+      "total": "{total} in all"
+    },
+    "warnings": {
+      "title": "{count, plural, one {Check this first} other {Check these # things first}}",
+      "description": "You can still go on if this is what you want.",
+      "back": "Go back",
+      "continue": "{action} anyway",
+      "overLoad": "{size} kW of panels is more than the site’s sanctioned load of {load} kW. The DISCOM may ask for a load change first.",
+      "phaseMismatch": "{name} is {inverter}, but the site is {site}. Check before sending.",
+      "gridOnly": "An on-grid inverter cannot run a battery. Pick a hybrid inverter.",
+      "tooSmall": "The panels are more than 130% of the inverters. Power will be clipped at midday. Add an inverter or pick a larger one.",
+      "tooLarge": "The inverters are more than 120% of the panels. The extra capacity is never used. A smaller inverter costs less.",
+      "noBattery": "This system has no battery. Add one, or change the system type to on-grid.",
+      "batteryTwice": "{name} already includes a battery. The battery added here is charged on top."
     }
   }
 }

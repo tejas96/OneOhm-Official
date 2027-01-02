@@ -21,6 +21,11 @@ export function changedInput(accepted: QuotationInput, change: ProjectChangeInpu
     inverters: change.inverters,
     inverterProductId: change.inverters[0]?.productId,
     batteryProductId: change.batteryProductId,
+    batteryQuantity:
+      change.batteryQuantity ??
+      (change.batteryProductId === (accepted.batteryProductId ?? null)
+        ? accepted.batteryQuantity
+        : 1),
     structureType: change.structureType,
     extras: change.extras,
   };
@@ -43,6 +48,7 @@ export function choicesOf(input: QuotationInput): ScopeChoices {
     panelProductId: input.panelProductId,
     inverters: inverterPicks(input),
     batteryProductId: input.batteryProductId ?? null,
+    batteryQuantity: input.batteryQuantity ?? 1,
     structureType: input.structureType,
     extras: (input.extras ?? []).map((line) => ({
       kind: line.kind,
@@ -50,6 +56,7 @@ export function choicesOf(input: QuotationInput): ScopeChoices {
       description: line.description,
       quantity: line.quantity,
       unitPricePaise: line.unitPricePaise,
+      addToPrice: line.addToPrice === true,
     })),
   };
 }
@@ -92,7 +99,12 @@ export async function scopeViews(
         dcr: quoted.get(input.panelProductId)?.dcr ?? false,
       },
       inverter: inverterSummary(inverterPicks(input), named),
-      battery: input.batteryProductId ? named(input.batteryProductId) : null,
+      battery: input.batteryProductId
+        ? inverterSummary(
+            [{ productId: input.batteryProductId, quantity: input.batteryQuantity ?? 1 }],
+            named,
+          )
+        : null,
       structureType: input.structureType,
       extras: (input.extras ?? []).map((line) => line.description),
     };

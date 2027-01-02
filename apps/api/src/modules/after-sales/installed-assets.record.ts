@@ -44,6 +44,7 @@ interface Sources {
   /** Every inverter model with how many; recorded as one inverter asset (one per kind). */
   readonly inverters: readonly { readonly product: Product; readonly quantity: number }[];
   readonly battery: Product | undefined;
+  readonly batteryQuantity?: number | undefined;
   readonly moduleCount: number;
   readonly lines: ReadonlyMap<string, string>;
   readonly facts: ReadonlyMap<string, string>;
@@ -163,7 +164,10 @@ export function assetsFrom(sources: Sources): NewAsset[] {
       asset(
         sources,
         'battery',
-        productFields(sources.battery, facts.get('battery_serial_number')),
+        {
+          ...productFields(sources.battery, facts.get('battery_serial_number')),
+          quantity: sources.batteryQuantity ?? 1,
+        },
         sources.battery.warrantyYears,
       ),
     );
@@ -237,6 +241,7 @@ export async function recordInstalledAssets(
       return product ? [{ product, quantity: pick.quantity }] : [];
     }),
     battery: items.find((item) => item.id === quotation.batteryProductId),
+    batteryQuantity: quotation.batteryQuantity,
     moduleCount: quotation.moduleCount,
     lines: new Map(lines.map((line) => [line.key, line.description])),
     facts: new Map(facts.map((fact) => [fact.key, fact.value])),

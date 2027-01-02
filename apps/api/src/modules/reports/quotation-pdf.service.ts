@@ -81,6 +81,7 @@ export class QuotationPdfService {
       panel,
       inverters,
       battery: label(detail.input.batteryProductId),
+      batteryQuantity: detail.input.batteryQuantity,
       comparison: (row.snapshot as Snapshot | null)?.comparison ?? null,
       // The terms saved when it was sent; a draft shows today's default.
       paymentSteps: readQuotedTerms(row.snapshot)?.steps ?? (await planSteps(this.db, null)),

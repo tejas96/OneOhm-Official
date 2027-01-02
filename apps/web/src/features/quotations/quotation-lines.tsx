@@ -134,7 +134,9 @@ function LineRow({ line }: { readonly line: Line }) {
         {signedInr(line.unitPricePaise)}
       </span>
       <span className="text-right type-body text-ink tabular-nums">
-        {line.extra === 'gift' ? extraT('free') : signedInr(line.amountPaise)}
+        {line.extra === 'gift'
+          ? extraT(line.addToPrice ? 'included' : 'free')
+          : signedInr(line.amountPaise)}
       </span>
     </li>
   );

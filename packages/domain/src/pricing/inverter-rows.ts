@@ -1,14 +1,13 @@
-import type { Product } from '@oneohm/api-contracts';
+import { autoInverters, includesBattery } from './inverter-auto';
 import {
-  INVERTER_TYPES,
   type InverterPick,
-  type InverterType,
   inverterPicks,
-  inverterTypeFromName,
   MAX_INVERTER_MODELS,
   MAX_INVERTERS_PER_MODEL,
-  suggestInverterMix,
-} from '@oneohm/domain';
+} from './inverter-picks';
+import { INVERTER_TYPES, type InverterType, inverterTypeFromName } from './product-categories';
+import type { ElectricPhase } from './product-fields';
+import type { QuoteProduct, QuoteSystemType } from './quote-product';
 
 /** One inverter row as typed: a model (or none yet) and how many. */
 export interface InverterRow {
@@ -17,7 +16,6 @@ export interface InverterRow {
 }
 
 export const EMPTY_INVERTER_ROW: InverterRow = { productId: null, quantity: '1' };
-export { MAX_INVERTER_MODELS };
 
 /** Rows from saved picks; an older quotation with one inverter gives one row. */
 export function rowsFromInput(input: {
@@ -58,7 +56,7 @@ export const sameRows = (left: readonly InverterRow[], right: readonly InverterR
       row.productId === right[index]?.productId && row.quantity === right[index]?.quantity,
   );
 
-export type InverterKind = 'on_grid' | 'hybrid' | 'off_grid';
+export type InverterKind = QuoteSystemType;
 const KINDS: Readonly<Record<InverterType, InverterKind>> = {
   'On-grid': 'on_grid',
   Hybrid: 'hybrid',
@@ -69,7 +67,9 @@ const KINDS: Readonly<Record<InverterType, InverterKind>> = {
  * What an inverter can run (QA F47): the type set in Settings → Products, else read from
  * its name ("Hybrid inverter 5 kW"), else on-grid.
  */
-export function inverterKind(product: Pick<Product, 'technology' | 'sku' | 'name'>): InverterKind {
+export function inverterKind(
+  product: Pick<QuoteProduct, 'technology' | 'sku' | 'name'>,
+): InverterKind {
   const set = product.technology?.trim().toLowerCase();
   const type =
     INVERTER_TYPES.find((value) => value.toLowerCase() === set) ??
@@ -82,9 +82,9 @@ export const runsBattery = (kind: InverterKind) => kind !== 'on_grid';
 
 /** The inverters that suit the system type, or all of them when none in the catalog do. */
 function suited(
-  inverters: readonly Product[],
-  systemType: 'on_grid' | 'hybrid' | 'off_grid',
-): readonly Product[] {
+  inverters: readonly QuoteProduct[],
+  systemType: QuoteSystemType,
+): readonly QuoteProduct[] {
   const fits = inverters.filter((product) =>
     systemType === 'on_grid'
       ? inverterKind(product) === 'on_grid'
@@ -94,32 +94,35 @@ function suited(
 }
 
 /**
- * The inverters suggested for a size: the smallest single model that carries the array
- * (DC up to 110% of AC), else the largest model as many times as fill it plus one
- * smaller for the rest. Battery systems get only inverters that run a battery and grid-only
- * systems only on-grid ones, when the catalog has any (QA F47); then the cheapest.
+ * The Auto pick for an array: the cheapest inverters that carry it, on the site's phase.
+ * Battery systems get only inverters that run a battery and grid-only systems only on-grid
+ * ones, when the catalog has any (QA F47). The selling price stands for the cost, which
+ * sales do not see; both come from the same margin.
  */
 export function suggestInverters(
-  inverters: readonly Product[],
-  targetWp: number,
-  systemType: 'on_grid' | 'hybrid' | 'off_grid',
+  inverters: readonly QuoteProduct[],
+  capacityWp: number,
+  systemType: QuoteSystemType,
+  sitePhase: ElectricPhase | null = null,
 ): InverterRow[] {
-  const sized = [
-    ...suited(
-      inverters.filter((product) => product.active && product.ratedW),
-      systemType,
-    ),
-  ].sort(
-    (left, right) => (left.ratedW ?? 0) - (right.ratedW ?? 0) || left.pricePaise - right.pricePaise,
-  );
-  return suggestInverterMix(
-    sized.map((product) => ({ id: product.id, ratedW: product.ratedW ?? 0 })),
-    targetWp,
-  ).map((pick) => ({ productId: pick.productId, quantity: String(pick.quantity) }));
+  const models = suited(
+    inverters.filter((product) => product.active && product.ratedW),
+    systemType,
+  ).map((product) => ({
+    id: product.id,
+    ratedW: product.ratedW ?? 0,
+    pricePaise: product.pricePaise,
+    phase: product.phase ?? null,
+    includesBattery: includesBattery(product.name),
+  }));
+  return autoInverters(models, capacityWp, sitePhase).map((pick) => ({
+    productId: pick.productId,
+    quantity: String(pick.quantity),
+  }));
 }
 
 /** Total AC rating of the rows that are complete, in watts. */
-export function rowsTotalW(rows: readonly InverterRow[], catalog: readonly Product[]): number {
+export function rowsTotalW(rows: readonly InverterRow[], catalog: readonly QuoteProduct[]): number {
   return rows.reduce((sum, row) => {
     const product = catalog.find((entry) => entry.id === row.productId);
     const quantity = count(row.quantity) ?? 0;
@@ -128,9 +131,13 @@ export function rowsTotalW(rows: readonly InverterRow[], catalog: readonly Produ
 }
 
 /** The panels' DC size for a typed size, rounded up to whole panels; 0 until both are known. */
-export function dcCapacityWp(targetKw: string, panel: Product | undefined): number {
+export function dcCapacityWp(
+  targetKw: string,
+  panel: Pick<QuoteProduct, 'wattageWp'> | undefined,
+): number {
   const wattage = panel?.wattageWp;
-  const target = Number(targetKw) * 1000;
+  // Whole watts, as the API gets it: 1.635 kW must not become 1,635.0000000000002 W.
+  const target = Math.round(Number(targetKw) * 1000);
   if (!wattage || !Number.isFinite(target) || target <= 0) return 0;
   return Math.ceil(target / wattage) * wattage;
 }

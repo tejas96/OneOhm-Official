@@ -1,18 +1,25 @@
-import type { ExtraLineInput } from '@oneohm/api-contracts';
-import { EXTRA_KINDS, type ExtraKind } from '@oneohm/domain';
-import { Button, ChoiceChips, Field, Input, Sheet } from '@oneohm/mobile-ui';
+import type { ExtraLineInput, Product } from '@oneohm/api-contracts';
+import {
+  EMPTY_EXTRA,
+  EXTRA_KINDS,
+  type ExtraDraft,
+  type ExtraDraftError,
+  extraFromDraft,
+  takesProduct,
+  takesReason,
+  withProduct,
+} from '@oneohm/domain';
+import { Button, ChoiceChips, Field, Input, SearchPicker, Sheet } from '@oneohm/mobile-ui';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { COMMON } from '@/copy/common';
 import { QUOTE } from '@/copy/quote';
-import {
-  EMPTY_EXTRA_FORM,
-  type ExtraForm,
-  type ExtraProblem,
-  extraFromForm,
-  takesAmount,
-  takesCost,
-} from './quote-extras';
+import { ExtraAmounts } from './extra-amounts';
+import { GiftSwitch } from './gift-switch';
+import { productOptions, SEARCH_WORDS } from './products';
+import { rupeesToPaise } from './quote-options';
+
+const TYPED = 'typed';
 
 /**
  * Add an extra on site (PRD 3.5, 3.9): a gift, an optional item, a charge this site
@@ -22,27 +29,30 @@ export function ExtraSheet({
   open,
   onClose,
   onAdd,
+  products,
 }: {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly onAdd: (line: ExtraLineInput) => void;
+  /** Everything on sale, for optional items and gifts. */
+  readonly products: readonly Product[];
 }) {
   const copy = QUOTE.extras;
-  const [form, setForm] = useState<ExtraForm>(EMPTY_EXTRA_FORM);
-  const [problems, setProblems] = useState<readonly ExtraProblem[]>([]);
+  const [draft, setDraft] = useState<ExtraDraft>(EMPTY_EXTRA);
+  const [errors, setErrors] = useState<readonly ExtraDraftError[]>([]);
   useEffect(() => {
     if (!open) return;
-    setForm(EMPTY_EXTRA_FORM);
-    setProblems([]);
+    setDraft(EMPTY_EXTRA);
+    setErrors([]);
   }, [open]);
-  const set = <K extends keyof ExtraForm>(key: K, value: ExtraForm[K]) =>
-    setForm((current) => ({ ...current, [key]: value }));
-  const error = (field: ExtraProblem) =>
-    problems.includes(field) ? copy.errors[field] : undefined;
+  const patch = (next: Partial<ExtraDraft>) => setDraft((current) => ({ ...current, ...next }));
+  const error = (field: ExtraDraftError) =>
+    errors.includes(field) ? copy.errors[field] : undefined;
+  const picked = draft.productId !== null && takesProduct(draft.kind);
   const add = () => {
-    const result = extraFromForm(form);
-    if ('problems' in result) {
-      setProblems(result.problems);
+    const result = extraFromDraft(draft);
+    if ('errors' in result) {
+      setErrors(result.errors);
       return;
     }
     onAdd(result.line);
@@ -53,73 +63,61 @@ export function ExtraSheet({
       open={open}
       onClose={onClose}
       title={copy.title}
-      description={copy.hints[form.kind]}
+      description={copy.hints[draft.kind]}
       closeLabel={COMMON.close}
       footer={<Button label={copy.add} onPress={add} fullWidth />}
     >
       <View style={styles.root}>
         <ChoiceChips
           label={copy.kind}
-          choices={EXTRA_KINDS.map((value: ExtraKind) => ({ value, label: copy.kinds[value] }))}
-          value={form.kind}
-          onChange={(value) => set('kind', value)}
+          choices={EXTRA_KINDS.map((value) => ({ value, label: copy.kinds[value] }))}
+          value={draft.kind}
+          onChange={(kind) => patch({ kind })}
         />
+        {takesProduct(draft.kind) ? (
+          <Field label={copy.product} hint={copy.productHint}>
+            <SearchPicker
+              label={copy.product}
+              value={draft.productId ?? TYPED}
+              options={[
+                { value: TYPED, label: copy.typed },
+                ...productOptions(products, (product) => product.sku),
+              ]}
+              onChange={(id) =>
+                setDraft((current) =>
+                  withProduct(
+                    current,
+                    products.find((product) => product.id === id),
+                  ),
+                )
+              }
+              words={SEARCH_WORDS}
+            />
+          </Field>
+        ) : null}
         <Field label={copy.description} error={error('description')}>
           <Input
-            value={form.description}
-            onChangeText={(value) => set('description', value)}
+            value={draft.description}
+            onChangeText={(description) => patch({ description })}
+            editable={!picked}
             maxLength={160}
             invalid={Boolean(error('description'))}
             accessibilityLabel={copy.description}
           />
         </Field>
-        {form.kind === 'adjustment' ? (
-          <ChoiceChips
-            kind="segmented"
-            label={copy.direction}
-            choices={[
-              { value: 'lower', label: copy.lower },
-              { value: 'raise', label: copy.raise },
-            ]}
-            value={form.lowers ? 'lower' : 'raise'}
-            onChange={(value) => set('lowers', value === 'lower')}
+        <ExtraAmounts draft={draft} picked={picked} patch={patch} error={error} />
+        {draft.kind === 'gift' ? (
+          <GiftSwitch
+            on={draft.addToPrice}
+            onChange={(addToPrice) => patch({ addToPrice })}
+            costPaise={Math.round(rupeesToPaise(draft.cost) * (Number(draft.quantity) || 0))}
           />
         ) : null}
-        <View style={styles.pair}>
-          {takesAmount(form.kind) ? (
-            <View style={styles.flex}>
-              <Field label={copy.amount[form.kind]} error={error('amount')}>
-                <Input
-                  value={form.amount}
-                  onChangeText={(value) => set('amount', value)}
-                  invalid={Boolean(error('amount'))}
-                  keyboardType="decimal-pad"
-                  mono
-                  accessibilityLabel={copy.amount[form.kind]}
-                />
-              </Field>
-            </View>
-          ) : null}
-          {takesCost(form.kind) ? (
-            <View style={styles.flex}>
-              <Field label={copy.cost} error={error('cost')} optional={COMMON.optional}>
-                <Input
-                  value={form.cost}
-                  onChangeText={(value) => set('cost', value)}
-                  invalid={Boolean(error('cost'))}
-                  keyboardType="decimal-pad"
-                  mono
-                  accessibilityLabel={copy.cost}
-                />
-              </Field>
-            </View>
-          ) : null}
-        </View>
-        {form.kind !== 'optional' ? (
+        {takesReason(draft.kind) ? (
           <Field label={copy.reason} error={error('reason')}>
             <Input
-              value={form.reason}
-              onChangeText={(value) => set('reason', value)}
+              value={draft.reason}
+              onChangeText={(reason) => patch({ reason })}
               multiline
               maxLength={300}
               invalid={Boolean(error('reason'))}
@@ -134,6 +132,4 @@ export function ExtraSheet({
 
 const styles = StyleSheet.create({
   root: { gap: 16 },
-  pair: { flexDirection: 'row', gap: 12 },
-  flex: { flex: 1 },
 });

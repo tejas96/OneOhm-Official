@@ -1,6 +1,7 @@
 'use client';
 
 import { PageHeader, pageEnter } from '@oneohm/design-system/web';
+import { builderProblems, panelOfKind, withPanel } from '@oneohm/domain';
 import { formatInr } from '@oneohm/shared';
 import { ArrowLeft, Calculator } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -16,7 +17,6 @@ import { DcrComparison } from '../dcr-comparison';
 import { PriceStack } from '../price-stack';
 import { QuotationLines } from '../quotation-lines';
 import { BuilderActions } from './builder-actions';
-import { builderProblems } from './builder-problems';
 import { CostingDetail } from './costing-detail';
 import { ExtrasField } from './extras-field';
 import { PropertyPicker } from './property-picker';
@@ -48,13 +48,8 @@ export function QuotationBuilder() {
 
   const chosenPanel = catalog.data?.panels.find((panel) => panel.id === state.panelProductId);
   const switchPanel = (kind: 'dcr' | 'nonDcr') => {
-    const wattage = chosenPanel?.wattageWp ?? 0;
-    const other = catalog.data?.panels
-      .filter((panel) => panel.dcr === (kind === 'dcr'))
-      .sort(
-        (a, b) => Math.abs((a.wattageWp ?? 0) - wattage) - Math.abs((b.wattageWp ?? 0) - wattage),
-      )[0];
-    if (other) patch({ panelProductId: other.id, panelChosen: true });
+    const other = panelOfKind(catalog.data?.panels ?? [], kind === 'dcr', chosenPanel);
+    if (other) patch(withPanel(state, other));
   };
 
   if (catalog.isError) return <LoadError error={catalog.error} onRetry={() => catalog.refetch()} />;
@@ -77,7 +72,7 @@ export function QuotationBuilder() {
         }
         description={t('description')}
       />
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)] lg:items-start">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)] lg:items-start">
         <div className="flex flex-col gap-12">
           <Step index="01" title={t('sections.customer')}>
             <PropertyPicker
@@ -128,6 +123,7 @@ export function QuotationBuilder() {
             input={input}
             refused={refused}
             needsApproval={preview?.discountNeedsApproval ?? false}
+            warnings={builder.warnings}
             onFieldErrors={setSaveErrors}
           />
         </aside>

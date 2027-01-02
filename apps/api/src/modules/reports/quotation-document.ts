@@ -22,6 +22,8 @@ export interface QuotationExtras {
   /** Every inverter model with how many, in the order picked. */
   readonly inverters: readonly { readonly label: ProductLabel; readonly quantity: number }[];
   readonly battery: ProductLabel | null;
+  /** How many of the battery; left out means one. */
+  readonly batteryQuantity?: number | undefined;
   readonly comparison: { readonly dcr: QuotationTotals; readonly nonDcr: QuotationTotals } | null;
   /** The default payment terms shown on the quotation (Settings → Payment terms). */
   readonly paymentSteps?: readonly MilestoneShare[];
@@ -186,7 +188,9 @@ export function quotationView(quotation: QuotationDetail, extras: QuotationExtra
         name: quantity > 1 ? `${quantity} × ${productLine(label)}` : productLine(label),
         specs: specsLine(label),
       })),
-      battery: extras.battery ? productLine(extras.battery) : null,
+      battery: extras.battery
+        ? `${(extras.batteryQuantity ?? 1) > 1 ? `${extras.batteryQuantity} × ` : ''}${productLine(extras.battery)}`
+        : null,
       structure: quotation.structureName ?? STRUCTURE[input.structureType] ?? input.structureType,
       panelSpecs: specsLine(extras.panel),
       batterySpecs: specsLine(extras.battery),

@@ -50,6 +50,7 @@ function pricingInput(
     inverters,
     inverterProductId: row.inverterProductId,
     batteryProductId: row.batteryProductId,
+    batteryQuantity: row.batteryQuantity,
     structureType: row.structureType,
     floors: row.floors,
     distanceKm: row.distanceKm,

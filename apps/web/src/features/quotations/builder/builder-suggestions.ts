@@ -1,7 +1,12 @@
 import type { Product } from '@oneohm/api-contracts';
-import { suggestPanel } from '@oneohm/domain';
-import { sameRows } from '../inverter-rows-state';
-import { type BuilderState, suggestInverter } from './builder-state';
+import {
+  dcCapacityWp,
+  type ElectricPhase,
+  sameRows,
+  suggestInverters,
+  suggestPanel,
+} from '@oneohm/domain';
+import type { BuilderState } from './builder-state';
 
 /**
  * The panel and inverters suggested for the size, unless a person (or the quotation being
@@ -11,13 +16,22 @@ import { type BuilderState, suggestInverter } from './builder-state';
 export function withSuggestions(
   state: BuilderState,
   products: { readonly panels: readonly Product[]; readonly inverters: readonly Product[] },
+  sitePhase: ElectricPhase | null = null,
 ): BuilderState {
   const panelProductId = state.panelChosen
     ? state.panelProductId
     : (suggestPanel(products.panels, state.subsidyCategory)?.id ?? null);
   const suggested = state.inverterChosen
     ? state.inverters
-    : suggestInverter(products.inverters, state.targetKw, state.systemType);
+    : suggestInverters(
+        products.inverters,
+        dcCapacityWp(
+          state.targetKw,
+          products.panels.find((panel) => panel.id === panelProductId),
+        ),
+        state.systemType,
+        sitePhase,
+      );
   const inverters = sameRows(suggested, state.inverters) ? state.inverters : suggested;
   if (panelProductId === state.panelProductId && inverters === state.inverters) return state;
   return { ...state, panelProductId, inverters };

@@ -2,6 +2,7 @@
 
 import type { CostingDetailInput, QuotationCosting } from '@oneohm/api-contracts';
 import { Badge, cn, Field, Input } from '@oneohm/design-system/web';
+import { cleanedDetail } from '@oneohm/domain';
 import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -12,12 +13,6 @@ import { DetailStructure } from './detail-structure';
 
 type Detail = CostingDetailInput;
 type Patch = (patch: Partial<BuilderState>) => void;
-
-/** Drops parts left empty, so an untouched detail stays "site-type defaults". */
-function cleaned(detail: Detail): Detail | null {
-  const entries = Object.entries(detail).filter(([, value]) => value !== undefined && value !== '');
-  return entries.length === 0 ? null : (Object.fromEntries(entries) as Detail);
-}
 
 /**
  * The detail behind a quick quote (PRD 3.9), closed until someone opens it: cable runs
@@ -37,7 +32,7 @@ export function CostingDetail({
   const t = useTranslations('costing.detail');
   const [open, setOpen] = useState(state.costing !== null);
   const detail: Detail = state.costing ?? {};
-  const set = (next: Partial<Detail>) => patch({ costing: cleaned({ ...detail, ...next }) });
+  const set = (next: Partial<Detail>) => patch({ costing: cleanedDetail({ ...detail, ...next }) });
   const used = costing?.used;
   const rates = costing?.rates ?? [];
 

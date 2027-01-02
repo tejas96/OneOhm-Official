@@ -71,6 +71,7 @@ async function material(
       moduleCount: priced.preview.totals.moduleCount,
       inverters: priced.inverters,
       batteryProductId: input.batteryProductId ?? null,
+      batteryQuantity: input.batteryQuantity ?? 1,
     },
     priced.lines.filter((line) => line.extra !== 'optional'),
   );

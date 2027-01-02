@@ -1,37 +1,26 @@
 import { startStructure } from '@oneohm/domain';
-import { Card, fieldErrorsOf, Screen, Text, useTheme } from '@oneohm/mobile-ui';
+import { fieldErrorsOf, Screen, Text } from '@oneohm/mobile-ui';
 import { useLocalSearchParams } from 'expo-router';
-import { MapPin } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { QUOTE } from '@/copy/quote';
 import { useCan } from '@/session/session-provider';
+import { CostBuildup } from './costing/cost-buildup';
+import { CostingDetail } from './costing/costing-detail';
+import { DiscountField } from './discount-field';
 import { ExtrasBlock } from './extras-block';
 import { quoteFormChecks } from './quote-checks';
 import { QuoteFooter } from './quote-footer';
-import { type QuoteForm, QuoteInputs } from './quote-inputs';
-import type { QuoteSite } from './quote-options';
+import { EMPTY_QUOTE, type QuoteForm, switchedPanel, withSite } from './quote-form';
+import { QuoteInputs } from './quote-inputs';
 import { QuoteLines, QuotePreviewBlock } from './quote-preview';
 import { SavedQuoteCard } from './saved-quote-card';
+import { SiteCard } from './site-card';
 import { SiteSheet } from './site-sheet';
 import { useQuotePreview } from './use-quote-input';
 import { useQuoteSite } from './use-quote-site';
 import { toQuotationInput, useSaveQuote } from './use-save-quote';
 import { useStructureKinds } from './use-structure-kinds';
-
-const INITIAL: QuoteForm = {
-  sizeKw: '',
-  dcr: true,
-  panelId: null,
-  inverters: null,
-  structure: 'rcc_elevated',
-  // A quick quote prices from defaults straight away (PRD 3.5); sales adjusts on site.
-  floors: '1',
-  households: '',
-  distanceKm: '0',
-  discount: '',
-  extras: [],
-};
 
 /**
  * Live price → subsidy → what the customer pays, from the same engine the office uses;
@@ -39,19 +28,18 @@ const INITIAL: QuoteForm = {
  */
 export function QuoteScreen() {
   const params = useLocalSearchParams<{ leadId?: string }>();
-  const { site, setSite } = useQuoteSite(params.leadId);
+  const { site, setSite, distance, loading } = useQuoteSite(params.leadId);
   const [picking, setPicking] = useState(false);
-  const [form, setForm] = useState<QuoteForm>(INITIAL);
-  const set = <K extends keyof QuoteForm>(key: K, value: QuoteForm[K]) =>
-    setForm((current) => ({ ...current, [key]: value }));
+  const [form, setForm] = useState<QuoteForm>(EMPTY_QUOTE);
+  const patch = (next: Partial<QuoteForm>) => setForm((current) => ({ ...current, ...next }));
 
+  // The site whose distance and measurements are on the form.
+  const lastSite = useRef<string | null>(null);
   useEffect(() => {
     if (!site) return;
-    setForm((current) => ({
-      ...current,
-      floors: site.floors === null ? current.floors : String(site.floors),
-      households: site.households === null ? current.households : String(site.households),
-    }));
+    const moved = lastSite.current !== null && lastSite.current !== site.propertyId;
+    lastSite.current = site.propertyId;
+    setForm((current) => withSite(current, site, moved));
   }, [site]);
 
   // An archived structure cannot go on a new quote: start from one on offer.
@@ -64,17 +52,20 @@ export function QuoteScreen() {
     });
   }, [kinds]);
 
-  const { panels, inverters, inverterRows, panelId, input, ready, preview } = useQuotePreview(
+  const filled = { ...form, distanceKm: form.distanceKm ?? String(distance?.distanceKm ?? 0) };
+  const { catalog, inverterRows, panelId, warnings, input, ready, preview } = useQuotePreview(
     site,
-    form,
+    filled,
+    loading,
   );
+  const panel = catalog.panels.find((entry) => entry.id === panelId);
   const saveInput = toQuotationInput(input);
   const quote = useSaveQuote(saveInput);
   const priced = ready && preview.data !== undefined && !preview.error;
   const canCreate = useCan('quotations.create');
-  const society = site?.subsidyCategory === 'society';
+  const showMargin = useCan('quotations.approve_discount');
   // The server's messages land under the matching inputs; the footer keeps the sentence.
-  const checks = quoteFormChecks(form, society);
+  const checks = quoteFormChecks(form);
   const errors: Readonly<Record<string, string>> = {
     ...fieldErrorsOf(preview.error),
     ...fieldErrorsOf(quote.save.error ?? quote.send.error),
@@ -83,7 +74,11 @@ export function QuoteScreen() {
 
   return (
     <Screen
-      footer={canCreate && priced ? <QuoteFooter input={saveInput} quote={quote} /> : undefined}
+      footer={
+        canCreate && priced ? (
+          <QuoteFooter input={saveInput} quote={quote} warnings={warnings} />
+        ) : undefined
+      }
     >
       <View style={styles.header}>
         <Text variant="displayLg">{QUOTE.title}</Text>
@@ -98,69 +93,52 @@ export function QuoteScreen() {
         ready={ready}
         fetching={preview.isFetching}
         error={preview.error}
-        dcr={form.dcr}
+        dcr={panel?.dcr !== false}
+        onPanelKind={(dcr) => patch(switchedPanel(form, catalog.panels, dcr, panel))}
         approved={quote.approved}
         problem={Object.values(checks)[0]}
       />
       <QuoteInputs
         form={form}
-        set={set}
-        panels={panels}
-        inverters={inverters}
+        patch={patch}
+        catalog={catalog}
         inverterRows={inverterRows}
         panelId={panelId}
-        society={society}
+        site={site}
+        distance={distance}
+        siteLoading={loading}
         errors={errors}
+      />
+      <CostingDetail
+        value={form.costing}
+        onChange={(costing) => patch({ costing })}
+        costing={preview.data?.costing}
       />
       <ExtrasBlock
         extras={form.extras}
-        onChange={(extras) => set('extras', extras)}
+        onChange={(extras) => patch({ extras })}
+        products={catalog.products}
         error={errors.extras}
       />
-      {preview.data && ready ? <QuoteLines lines={preview.data.lines} /> : null}
+      <DiscountField
+        value={form.discount}
+        onChange={(discount) => patch({ discount })}
+        totals={preview.data?.totals}
+        error={errors.discountPaise}
+      />
+      {preview.data && ready ? (
+        <QuoteLines
+          lines={preview.data.lines}
+          totals={preview.data.totals}
+          showMargin={showMargin}
+        />
+      ) : null}
+      {showMargin && ready && preview.data?.costing ? (
+        <CostBuildup costing={preview.data.costing} />
+      ) : null}
       <SiteSheet open={picking} onClose={() => setPicking(false)} onPick={setSite} />
     </Screen>
   );
 }
 
-function SiteCard({
-  site,
-  onPress,
-}: {
-  readonly site: QuoteSite | null;
-  readonly onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Card onPress={onPress} accessibilityLabel={QUOTE.pickSite} style={styles.site}>
-      <View style={[styles.pin, { backgroundColor: theme.colors.accentSoft }]}>
-        <MapPin size={18} color={theme.colors.onAccentSoft} />
-      </View>
-      <View style={styles.flex}>
-        <Text variant="label" tone="tertiary">
-          {QUOTE.site}
-        </Text>
-        <Text variant="titleMd" numberOfLines={1}>
-          {site?.title ?? QUOTE.pickSite}
-        </Text>
-        {site ? (
-          <Text variant="bodySm" tone="secondary" numberOfLines={1}>
-            {site.subtitle}
-          </Text>
-        ) : null}
-      </View>
-      {site ? (
-        <Text variant="label" tone="accent">
-          {QUOTE.changeSite}
-        </Text>
-      ) : null}
-    </Card>
-  );
-}
-
-const styles = StyleSheet.create({
-  header: { gap: 4, paddingTop: 8 },
-  site: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
-  pin: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  flex: { flex: 1 },
-});
+const styles = StyleSheet.create({ header: { gap: 4, paddingTop: 8 } });

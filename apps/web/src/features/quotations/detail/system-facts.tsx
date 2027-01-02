@@ -66,7 +66,15 @@ export function SystemFacts({
         }
       />
       <Fact label={t('inverter')} value={inverterSummary(inverterPicks(input), (id) => name(id))} />
-      {input.batteryProductId && <Fact label={t('battery')} value={name(input.batteryProductId)} />}
+      {input.batteryProductId && (
+        <Fact
+          label={t('battery')}
+          value={inverterSummary(
+            [{ productId: input.batteryProductId, quantity: input.batteryQuantity ?? 1 }],
+            (id) => name(id),
+          )}
+        />
+      )}
       <Fact label={t('structure')} value={structureName ?? structureOf(input.structureType)} />
       <Fact
         label={t('site')}

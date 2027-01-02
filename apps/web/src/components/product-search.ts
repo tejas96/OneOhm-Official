@@ -5,7 +5,7 @@ import type { SearchOption } from '@oneohm/design-system/web';
 import { useTranslations } from 'next-intl';
 
 /** Catalog names as people say them; the starter catalog has no real brand yet. */
-export const catalogName = (product: Product) =>
+export const catalogName = (product: Pick<Product, 'brand' | 'name'>) =>
   product.brand && product.brand !== 'Starter catalog'
     ? `${product.brand} ${product.name}`
     : product.name;

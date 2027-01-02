@@ -8,6 +8,17 @@ export interface PanelLike {
   readonly pricePaise: number;
 }
 
+/** The panel to switch to for the other kind (DCR or not): the nearest in wattage. */
+export function panelOfKind<T extends { readonly dcr: boolean; readonly wattageWp: number | null }>(
+  panels: readonly T[],
+  dcr: boolean,
+  from: T | undefined,
+): T | undefined {
+  const wattage = from?.wattageWp ?? 0;
+  const away = (panel: T) => Math.abs((panel.wattageWp ?? 0) - wattage);
+  return panels.filter((panel) => panel.dcr === dcr).sort((a, b) => away(a) - away(b))[0];
+}
+
 /**
  * The panel to start a quotation with: the cheapest active DCR panel where a subsidy is
  * possible (it needs DCR), otherwise the cheapest active non-DCR panel. When no panel is

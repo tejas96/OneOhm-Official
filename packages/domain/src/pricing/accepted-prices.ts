@@ -5,6 +5,8 @@ import type { PricedProduct } from './rate-card';
 export interface SavedLinePrice {
   readonly key: string;
   readonly unitPricePaise: number;
+  /** The part of the rate that paid for gifts; it is shared again, so it comes off first. */
+  readonly giftUnitPaise?: number | undefined;
   readonly unitCostPaise: number;
   readonly taxRateBp: number;
   /** The catalog product on the line; tells a quotation's inverters apart. */
@@ -32,7 +34,7 @@ export function atAcceptedPrice<T extends PricedProduct>(
   if (!saved) return product;
   return {
     ...product,
-    pricePaise: saved.unitPricePaise,
+    pricePaise: saved.unitPricePaise - (saved.giftUnitPaise ?? 0),
     costPaise: saved.unitCostPaise,
     taxRateBp: saved.taxRateBp,
   };

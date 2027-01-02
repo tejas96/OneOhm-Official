@@ -50,6 +50,11 @@ describe('what a change asks for', () => {
   it('tells adding, removing and swapping a battery apart', () => {
     const withBattery = { ...accepted, batteryProductId: 'bat-5' };
     expect(changeKinds(withBattery, accepted)).toEqual(['battery_removed']);
+    expect(changeKinds(withBattery, { ...withBattery, batteryQuantity: 1 })).toEqual([]);
+    expect(changeKinds(withBattery, { ...withBattery, batteryQuantity: 2 })).toEqual([
+      'battery_changed',
+    ]);
+    expect(changeKinds(accepted, { ...accepted, batteryQuantity: 2 })).toEqual([]);
     expect(changeKinds(withBattery, { ...withBattery, batteryProductId: 'bat-10' })).toEqual([
       'battery_changed',
     ]);

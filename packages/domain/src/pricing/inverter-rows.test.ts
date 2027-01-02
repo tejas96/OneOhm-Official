@@ -1,8 +1,8 @@
-import type { Product } from '@oneohm/api-contracts';
 import { describe, expect, it } from 'vitest';
-import { picksFromRows, rowsFromInput, rowsTotalW, suggestInverters } from './inverter-rows-state';
+import { picksFromRows, rowsFromInput, rowsTotalW, suggestInverters } from './inverter-rows';
+import type { QuoteProduct } from './quote-product';
 
-const inverter = (id: string, ratedW: number, extra: Partial<Product> = {}) =>
+const inverter = (id: string, ratedW: number, extra: Partial<QuoteProduct> = {}) =>
   ({
     id,
     sku: id,
@@ -11,7 +11,7 @@ const inverter = (id: string, ratedW: number, extra: Partial<Product> = {}) =>
     ratedW,
     pricePaise: ratedW * 10,
     ...extra,
-  }) as Product;
+  }) as QuoteProduct;
 
 const catalog = [inverter('i3', 3000), inverter('i5', 5000), inverter('i50', 50_000)];
 
@@ -47,15 +47,16 @@ describe('inverter rows', () => {
     ).toEqual([{ productId: 'i5', quantity: 3 }]);
   });
 
-  it('suggests one inverter that fits, else several of the largest', () => {
+  it('suggests one inverter that fits, else the cheapest mix', () => {
     expect(suggestInverters(catalog, 4800, 'on_grid')).toEqual([
       { productId: 'i5', quantity: '1' },
     ]);
     expect(suggestInverters(catalog, 115_000, 'on_grid')).toEqual([
       { productId: 'i50', quantity: '2' },
-      { productId: 'i5', quantity: '3' },
+      { productId: 'i5', quantity: '1' },
     ]);
     expect(suggestInverters([], 5000, 'on_grid')).toEqual([]);
+    expect(suggestInverters(catalog, 0, 'on_grid')).toEqual([]);
   });
 
   it('adds up the AC rating of complete rows', () => {

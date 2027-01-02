@@ -2,19 +2,29 @@
 
 import type { Product } from '@oneohm/api-contracts';
 import { cn, Field, Input, SearchSelect, SegmentedControl } from '@oneohm/design-system/web';
-import { panelWattageText } from '@oneohm/domain';
-import { CircleAlert } from 'lucide-react';
+import {
+  batteryWarnings,
+  dcCapacityWp,
+  loadWarnings,
+  panelCountFor,
+  panelLimits,
+  panelWattageText,
+  sizeForPanels,
+  withPanel,
+} from '@oneohm/domain';
+import { formatKwp } from '@oneohm/shared';
 import { useTranslations } from 'next-intl';
-import { batteryLine, productOptions, useSearchWords, withHint } from '@/components/product-search';
+import { CountStepper } from '@/components/count-stepper';
+import { productOptions, useSearchWords, withHint } from '@/components/product-search';
+import { BatteryField } from '../battery-field';
 import { InverterRowsField } from '../inverter-rows';
-import { dcCapacityWp } from '../inverter-rows-state';
+import { SystemWarningList } from '../system-warning-list';
 import type { BuilderState, SubsidyCategory, SystemType } from './builder-state';
 import { useProperty } from './property-summary';
 
 const CATEGORIES: readonly SubsidyCategory[] = ['individual', 'society', 'commercial'];
 const SYSTEM_TYPES: readonly SystemType[] = ['on_grid', 'hybrid', 'off_grid'];
 const QUICK_SIZES = ['2', '3', '5', '10'] as const;
-const NO_BATTERY = 'none';
 
 export interface Catalog {
   readonly panels: readonly Product[];
@@ -41,12 +51,8 @@ export function SystemFields({
   const typeT = useTranslations('quotations.systemType');
   const words = useSearchWords();
   const site = useProperty(state.propertyId);
-  const capacityWp = dcCapacityWp(
-    state.targetKw,
-    catalog.panels.find((panel) => panel.id === state.panelProductId),
-  );
-  const loadW = site.data?.sanctionedLoadW ?? 0;
-  const overLoad = loadW > 0 && capacityWp > loadW;
+  const panel = catalog.panels.find((entry) => entry.id === state.panelProductId);
+  const capacityWp = dcCapacityWp(state.targetKw, panel);
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-5 md:grid-cols-2">
@@ -86,7 +92,9 @@ export function SystemFields({
           <Input
             inputMode="decimal"
             value={state.targetKw}
-            onChange={(event) => patch({ targetKw: event.target.value.replace(/[^\d.]/g, '') })}
+            onChange={(event) =>
+              patch({ targetKw: event.target.value.replace(/[^\d.]/g, ''), panelCount: null })
+            }
             trailing={<span className="pr-2 type-body-sm text-ink-faint">kWp</span>}
             className="w-40 font-mono"
           />
@@ -94,7 +102,7 @@ export function SystemFields({
             <button
               key={size}
               type="button"
-              onClick={() => patch({ targetKw: size })}
+              onClick={() => patch({ targetKw: size, panelCount: null })}
               aria-pressed={state.targetKw === size}
               className={cn(
                 'h-9 rounded-full border px-3.5 font-mono text-[0.8125rem] transition-colors',
@@ -109,28 +117,50 @@ export function SystemFields({
         </div>
       </Field>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <Field label={t('panel')} hint={t('panelHint')} error={errors.panelProductId} required>
+      <Field
+        label={t('panel')}
+        hint={
+          panel
+            ? t('panelFacts', {
+                watt: panelWattageText(panel) || '0 Wp',
+                kind: panel.dcr ? 'DCR' : t('nonDcr'),
+                size: capacityWp > 0 ? formatKwp(capacityWp) : 'none',
+              })
+            : t('panelHint')
+        }
+        error={errors.panelProductId}
+        required
+      >
+        <div className="flex items-center gap-2">
           <SearchSelect
             {...words}
+            label={t('panel')}
             value={state.panelProductId ?? undefined}
-            onValueChange={(value) => patch({ panelProductId: value, panelChosen: true })}
+            onValueChange={(value) => {
+              const next = catalog.panels.find((entry) => entry.id === value);
+              if (next) patch(withPanel(state, next));
+            }}
             options={productOptions(catalog.panels, (product) =>
               withHint(
                 product,
                 `${panelWattageText(product) || '0 Wp'} · ${product.dcr ? 'DCR' : t('nonDcr')}`,
               ),
             )}
+            className="min-w-0 flex-1"
           />
-        </Field>
-      </div>
+          <CountStepper
+            {...panelLimits(panel)}
+            label={t('panelCount')}
+            disabled={!panel?.wattageWp}
+            value={panelCountFor(state.targetKw, panel)}
+            onChange={(count) =>
+              patch({ panelCount: count, targetKw: sizeForPanels(count, panel) })
+            }
+          />
+        </div>
+      </Field>
 
-      {overLoad && (
-        <p className="flex items-start gap-1.5 rounded-md bg-at-risk-tint px-3 py-2 type-body-sm text-at-risk">
-          <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          {t('overLoad', { size: capacityWp / 1000, load: loadW / 1000 })}
-        </p>
-      )}
+      <SystemWarningList warnings={loadWarnings(capacityWp, site.data?.sanctionedLoadW)} />
 
       <InverterRowsField
         rows={state.inverters}
@@ -139,27 +169,27 @@ export function SystemFields({
         capacityWp={capacityWp}
         error={inverterError(errors)}
         hint={state.inverterChosen ? undefined : t('inverterHint')}
-        needsBattery={state.systemType !== 'on_grid' || state.batteryProductId !== null}
+        needsBattery={state.systemType !== 'on_grid'}
         sitePhase={site.data?.phase ?? null}
+        auto={{
+          on: !state.inverterChosen,
+          onChange: (on) => patch({ inverterChosen: !on }),
+        }}
       />
 
       {state.systemType !== 'on_grid' && (
-        <Field label={t('battery')} hint={t('batteryHint')} error={errors.batteryProductId}>
-          <SearchSelect
-            {...words}
-            value={state.batteryProductId ?? NO_BATTERY}
-            onValueChange={(value) =>
-              patch({ batteryProductId: value === NO_BATTERY ? null : value })
-            }
-            options={[
-              { value: NO_BATTERY, label: t('noBattery') },
-              ...productOptions(catalog.batteries, (product) =>
-                withHint(product, batteryLine(product)),
-              ),
-            ]}
-            className="md:max-w-[calc(50%-0.625rem)]"
+        <div className="flex flex-col gap-2">
+          <BatteryField
+            value={state}
+            onChange={patch}
+            batteries={catalog.batteries}
+            hint={t('batteryHint')}
+            error={errors.batteryProductId ?? errors.batteryQuantity}
           />
-        </Field>
+          <SystemWarningList
+            warnings={batteryWarnings(state.inverters, catalog.inverters, state)}
+          />
+        </div>
       )}
     </div>
   );

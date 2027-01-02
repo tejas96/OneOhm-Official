@@ -13,6 +13,8 @@ export interface ExtraLine {
   readonly unitCostPaise: number;
   readonly taxRateBp: number;
   readonly reason: string;
+  /** Gifts only: the price carries the cost instead of the margin. */
+  readonly addToPrice?: boolean | undefined;
 }
 
 export type ExtraLineProblem = 'reason_needed' | 'negative_price' | 'zero_adjustment';
@@ -42,5 +44,6 @@ export function extraQuoteLines(extras: readonly ExtraLine[]): QuoteLineInput[] 
     taxRateBp: extra.taxRateBp,
     basis: 'catalog',
     extra: extra.kind,
+    ...(extra.kind === 'gift' && extra.addToPrice ? { addToPrice: true } : {}),
   }));
 }

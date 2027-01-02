@@ -47,6 +47,7 @@ const choices = (row: QuotationRow, inverters: readonly InverterPick[]): ScopeCh
   panelProductId: row.panelProductId,
   inverters,
   batteryProductId: row.batteryProductId,
+  batteryQuantity: row.batteryQuantity,
   structureType: row.structureType,
   extras: [],
 });

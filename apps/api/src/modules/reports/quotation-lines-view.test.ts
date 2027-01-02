@@ -51,4 +51,9 @@ describe('customerLines', () => {
     ]);
     expect(rows.map((row) => row.index)).toEqual([1, 2, 3, 4, 5, 6]);
   });
+
+  it('says Included for a gift the price pays for, with no amount', () => {
+    const gift = { ...line('extra_1', 'other', 0, 'gift'), addToPrice: true };
+    expect(customerLines([gift])[0]).toMatchObject({ amount: 'Included', gst: '—', note: null });
+  });
 });

@@ -7,11 +7,12 @@ import {
 import { z } from 'zod';
 import { calendarDateSchema, idSchema, instantSchema, paiseSchema } from '../common/primitives';
 import {
-  extraLineInputSchema,
+  batteryQuantitySchema,
   inverterPickSchema,
   quotationStatusSchema,
   structureTypeSchema,
 } from './quotation.schema';
+import { extraLineInputSchema } from './quotation-extra.schema';
 
 export const projectChangeKindSchema = z.enum(PROJECT_CHANGE_KINDS);
 export const projectChangeStatusSchema = z.enum(PROJECT_CHANGE_STATUSES);
@@ -25,6 +26,8 @@ export const projectChangeInputSchema = z.object({
   panelProductId: idSchema,
   inverters: z.array(inverterPickSchema).min(1).max(MAX_INVERTER_MODELS),
   batteryProductId: idSchema.nullable(),
+  /** Left out (older clients), an unchanged battery keeps its count and a new one is one. */
+  batteryQuantity: batteryQuantitySchema.optional(),
   structureType: structureTypeSchema,
   extras: z.array(extraLineInputSchema).max(20),
   reason: z.string().trim().min(3, 'Say why the scope changes.').max(300),

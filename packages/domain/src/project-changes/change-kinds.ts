@@ -40,13 +40,17 @@ export interface ScopeChoices {
   /** Inverter models and counts; any difference in models or counts is an inverter change. */
   readonly inverters: readonly InverterPick[];
   readonly batteryProductId: string | null;
+  /** How many of the battery; left out means one. */
+  readonly batteryQuantity?: number | undefined;
   readonly structureType: string;
   /** The hand-added lines, compared as a whole. */
   readonly extras: readonly unknown[];
 }
 
 function batteryKind(before: ScopeChoices, after: ScopeChoices): ProjectChangeKind | null {
-  if (before.batteryProductId === after.batteryProductId) return null;
+  const sameCount = (before.batteryQuantity ?? 1) === (after.batteryQuantity ?? 1);
+  if (before.batteryProductId === after.batteryProductId)
+    return before.batteryProductId === null || sameCount ? null : 'battery_changed';
   if (!before.batteryProductId) return 'battery_added';
   if (!after.batteryProductId) return 'battery_removed';
   return 'battery_changed';

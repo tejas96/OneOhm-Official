@@ -1,9 +1,9 @@
 'use client';
 
 import { Field, Input, SegmentedControl } from '@oneohm/design-system/web';
+import { type ExtraDraft, type ExtraDraftError, takesCost, takesPrice } from '@oneohm/domain';
 import { useTranslations } from 'next-intl';
 import { useCan } from '@/providers/current-user';
-import { type ExtraDraft, type ExtraDraftError, takesCost, takesPrice } from './extra-line-draft';
 
 const decimal = (text: string) => text.replace(/[^\d.]/g, '');
 
@@ -87,7 +87,7 @@ export function AmountFields({
         <Field
           label={t('cost')}
           hint={picked && draft.cost === '' ? t('costFromCatalog') : undefined}
-          error={error('cost')}
+          error={error('cost') ?? error('giftCost')}
           className={cell}
         >
           <Input

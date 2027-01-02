@@ -2,14 +2,16 @@
 
 import type { QuotationInput } from '@oneohm/api-contracts';
 import { Button, useToast } from '@oneohm/design-system/web';
+import type { SystemWarning } from '@oneohm/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Save, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { api, expectStatus } from '@/lib/api/api-client';
 import { ApiError, describeError } from '@/lib/api/api-error';
 import { useCan } from '@/providers/current-user';
+import { WarningsDialog } from './warnings-dialog';
 
 /**
  * Save as a draft, or save and send in one step. A discount above the limit is saved
@@ -19,6 +21,7 @@ export function BuilderActions({
   input,
   refused,
   needsApproval,
+  warnings,
   onFieldErrors,
 }: {
   readonly input: QuotationInput | null;
@@ -26,6 +29,8 @@ export function BuilderActions({
   readonly refused: boolean;
   /** The discount is above the limit; approvers' own discounts are approved as they save. */
   readonly needsApproval: boolean;
+  /** Shown in one pop-up before saving; the person may still go on. */
+  readonly warnings: readonly SystemWarning[];
   readonly onFieldErrors: (errors: Readonly<Record<string, string>>) => void;
 }) {
   const t = useTranslations('quotations.builder.actions');
@@ -78,12 +83,20 @@ export function BuilderActions({
       toast({ tone: 'error', title: t('failed'), description: describeError(error) });
     },
   });
-  const run = (send: boolean) => {
+  // The button whose pop-up is open: send, or save as a draft.
+  const [asking, setAsking] = useState<{ readonly send: boolean } | null>(null);
+  const sendLabel = waits ? t('saveForApproval') : t('send');
+  const run = (send: boolean, checked = false) => {
     if (!input || save.isPending) return;
     if (savedId.current) {
       router.push(`/quotations/${savedId.current}`);
       return;
     }
+    if (warnings.length > 0 && !checked) {
+      setAsking({ send });
+      return;
+    }
+    setAsking(null);
     onFieldErrors({});
     save.mutate({ body: input, send });
   };
@@ -108,10 +121,16 @@ export function BuilderActions({
           pending={sending}
           onClick={() => run(true)}
         >
-          {waits ? t('saveForApproval') : t('send')}
+          {sendLabel}
         </Button>
       </div>
       <p className="type-label text-ink-faint">{waits ? t('approvalNote') : t('sendNote')}</p>
+      <WarningsDialog
+        warnings={warnings}
+        action={asking ? (asking.send ? sendLabel : t('draft')) : null}
+        onBack={() => setAsking(null)}
+        onContinue={() => run(asking?.send ?? false, true)}
+      />
     </div>
   );
 }
